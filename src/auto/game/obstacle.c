@@ -1,4 +1,5 @@
 #include "types.h"
+#include "game/gamemenu.h"
 
 extern s32 lbl_80409700;
 extern s32 lbl_8040B204;
@@ -3999,4 +4000,528 @@ void fn_800FEBEC(s32 arg0) {
         ForceCode((void *) arg0, 0, 0, -1, 0);
     }
     FallLandCode((void *) arg0);
+}
+
+f32 NuCosApprox(s32);
+f32 NuSinApprox(s32);
+void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
+s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+void fn_800DF6A0(s32, f32);
+s32 fn_800E2398(s32, f32);
+extern f32 lbl_801A58D4[];
+extern f32 lbl_801A58D8[];
+extern f32 lbl_801A58DC[];
+extern f32 lbl_801A58E0[];
+extern f32 lbl_801A58E4[];
+extern f32 lbl_80408F00;
+extern f32 lbl_804094A8;
+extern f32 lbl_804094D0;
+extern f32 lbl_804094D8;
+extern f32 lbl_804094DC;
+extern f32 lbl_8040A6E0;
+extern f32 lbl_8040A6E4;
+extern f32 lbl_8040AF74;
+extern s16 lbl_8040B0DA;
+extern u8 lbl_8040B0DD;
+extern s32 lbl_8040B174;
+
+void fn_800DF8A8(void)
+{
+    f32 zero;
+    f32 fullWeight;
+    f32 weight;
+    f32 leftWeight;
+    f32 rightWeight;
+    u32 phase;
+
+    if (lbl_8040AF74 > lbl_801A58D4[0]) {
+        lbl_8040AF74 = lbl_801A58D4[0];
+    }
+    phase = (u32)lbl_8040A6DC - 1U;
+    if ((phase > 1U) || !(lbl_80408F00 > lbl_801A58D8[0])) {
+        weight = lbl_801A58DC[0];
+        if (phase <= 1U) {
+            if (lbl_8040A6E0 < lbl_801A58E0[0]) {
+                weight -= NuSinApprox((s32) ((lbl_8040A6E0 / lbl_8040A6E4) * lbl_801A58E4[0]));
+            } else {
+                weight = lbl_801A58D4[0];
+            }
+        }
+        zero = lbl_801A58D4[0];
+        if (weight > zero) {
+            fn_800E2398(lbl_8040B174, weight);
+            leftWeight = weight;
+            if (lbl_8040B0DC[0] == 0) {
+                leftWeight = weight * lbl_804094A8;
+            }
+            fn_800D6968(lbl_8040B0D8.h[0], -lbl_804094DC, lbl_804094D0, zero, 0xC9, lbl_804094D8, leftWeight, leftWeight, 1);
+            rightWeight = weight;
+            if (lbl_8040B0DD == 0) {
+                rightWeight = weight * lbl_804094A8;
+            }
+            fn_800D6968(lbl_8040B0DA, lbl_804094DC, lbl_804094D0, zero, 0xC8, lbl_804094D8, rightWeight, rightWeight, 1);
+            if ((lbl_8040AF74 <= zero)) {
+                fn_800DF6A0(1, weight);
+            } else {
+                fullWeight = lbl_801A58DC[0];
+                if (lbl_8040AF74 < fullWeight) {
+                    fn_800DF6A0(0, weight * (fullWeight - NuCosApprox((s32) ((fullWeight - lbl_8040AF74) * lbl_801A58E4[0]))));
+                }
+            }
+            if (!(lbl_8040AF74 > lbl_801A58D4[0]) && (lbl_8040A6DC == 0) && (weight == lbl_801A58DC[0])) {
+                fn_800D6C50(lbl_8040B0DC[0], 0x2D6, lbl_801A58DC[0], -1, 0x2D7, lbl_8040B0DD, 0x2D6, lbl_801A58DC[0], -1, 0x2D7);
+            }
+        }
+    }
+}
+
+extern const f32 lbl_801A58B8[];
+extern const f32 lbl_801A58BC[];
+extern u8 lbl_80408A88;
+extern u8 lbl_80408A89;
+extern u8 lbl_80408A8A;
+extern u8 lbl_80408A8B;
+extern u8 lbl_80408A8C;
+extern u8 lbl_80408A8D;
+extern u8 lbl_80408A8E;
+extern u8 lbl_80408A8F;
+extern u8 lbl_80408A90;
+extern f32 lbl_80409664;
+extern s32 lbl_8040AF10;
+
+void fn_800DF6A0(s32 highlight, f32 weight)
+{
+    s32 opacity[2];
+    s32 textIds[2];
+    f32 lineY;
+    f32 lineStep;
+    f32 y;
+    f32 baseOpacity;
+    s32 alpha;
+    u8 flags;
+    struct Fn800E27CCA *level;
+    s32 idx;
+    s32 available;
+    char *text;
+    s32 textId;
+    s32 secondOpacity;
+    s32 lineCount;
+    s32 line;
+    s32 firstTextId;
+    u8 red;
+    u8 green;
+    u8 blue;
+
+    firstTextId = 0x337;
+    level = &lbl_801D68E0[lbl_8040B1B0];
+    idx = level->idx;
+    available = lbl_803E0298.e[idx][0];
+    if (available != 0) {
+        firstTextId = 0x33F;
+    }
+    textIds[0] = firstTextId;
+    opacity[0] = 0x80;
+    secondOpacity = 0x20;
+    if (available != 0) {
+        secondOpacity = 0x80;
+    }
+    opacity[1] = secondOpacity;
+    textIds[1] = 0x338;
+    flags = lbl_801DC074[idx].flags;
+    lineStep = lbl_801A58B8[0];
+    if (flags & 1) {
+        y = lbl_80409664;
+        lineCount = 1;
+    } else {
+        lineCount = 2;
+        y = lbl_80409664 - (lineStep * lbl_801A58BC[0]);
+    }
+    line = 0;
+    if (line < lineCount) {
+        do {
+            if ((highlight != 0) && (lbl_8040B1FC == line)) {
+                if (lbl_8040AF10 != 0) {
+                    red = lbl_80408A8B;
+                    green = lbl_80408A8C;
+                    blue = lbl_80408A8D;
+                } else {
+                    red = lbl_80408A8E;
+                    green = lbl_80408A8F;
+                    blue = lbl_80408A90;
+                }
+            } else {
+                red = lbl_80408A88;
+                green = lbl_80408A89;
+                blue = lbl_80408A8A;
+            }
+            baseOpacity = opacity[line];
+            alpha = (s32)(baseOpacity * weight);
+            textId = textIds[line];
+            text = ((Fn800E2BA4Strs *)&lbl_803DED88)->s[textId];
+            lineY = y;
+            line += 1;
+            y += lineStep;
+            fn_8007AC80(text, 0.0f, lineY, 1.0f, 0.7f, 0.7f, 0.7f,
+                        0, red, green, blue, (u8)alpha);
+        } while (line < lineCount);
+    }
+}
+
+struct socksys_list_s;
+f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component);
+extern s32 lbl_801A909C[];
+extern s32 lbl_801A90C8[];
+extern s32 lbl_801A90D4[];
+extern f32 lbl_801A91D8[];
+
+void fn_800F01C4(u8 *actor)
+{
+    f32 *frame;
+    f32 previousWeight;
+    f32 remaining;
+    f32 currentFrame;
+    f32 oldWeight;
+    f32 minFrame;
+    f32 endFrame;
+    f32 startFrame;
+    s32 flags;
+    u8 *state;
+    u8 *timerState;
+    u8 *updatedState;
+    u8 *durationState;
+    f32 duration;
+
+    state = *(u8 **)(actor + 0xEEC);
+    if (state[0x7DF] == 7) {
+        if (*(f32 *)(*(u8 **)(state + 0x61C) + 0x28) > 0.0f) {
+            state[0x7CC] = 2;
+            previousWeight = *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC);
+            if (previousWeight >= lbl_801A91D8[0]) {
+                flags = *(s32 *)(*(u8 **)(actor + 0x64) + 4);
+                if (flags & 8) {
+                    if (*(s32 *)(lbl_80409410 + 0x19C) != 9 || (s8)actor[0x284] != -1) {
+                        fn_8006DCD4(lbl_801A90C8, actor + 0x90);
+                    }
+                } else if (*(s16 *)(actor + 0x1074) == 0x3E) {
+                    fn_8006DCD4(lbl_801A909C, actor + 0x90);
+                } else if (flags & 0x80) {
+                    fn_8006DCD4(lbl_801A90D4, actor + 0x90);
+                }
+            }
+            *(s8 *)(*(u8 **)(actor + 0xEEC) + 0x7DF) = -1;
+            return;
+        }
+
+        if (actor[0x45] != 0) {
+            if (*(s16 *)(actor + 0x48) != 0x12) {
+                goto full_weight;
+            }
+            goto decrement_timer;
+        }
+        if (*(s16 *)(actor + 0x4A) != 0x12) {
+full_weight:
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 1.0f;
+            return;
+        }
+
+decrement_timer:
+        timerState = *(u8 **)(actor + 0xEEC);
+        *(f32 *)(timerState + 0x6B8) -= lbl_80408E9C;
+        updatedState = *(u8 **)(actor + 0xEEC);
+        remaining = *(f32 *)(updatedState + 0x6B8);
+        if (remaining <= 0.0f) {
+            *(s8 *)(updatedState + 0x7DF) = -1;
+            (*(u8 **)(actor + 0xEEC))[0x7B4] = 0;
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 0.0f;
+            return;
+        }
+
+        oldWeight = *(f32 *)(updatedState + 0x6BC);
+        startFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60), 0x12, 0);
+        minFrame = 1.0f;
+        if (startFrame < minFrame) {
+            startFrame = minFrame;
+        }
+        endFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60), 0x12, 1);
+        if (endFrame < minFrame) {
+            endFrame = minFrame;
+        }
+        if (endFrame <= minFrame || endFrame < startFrame) {
+            endFrame = fn_800215F0(*(void **)(*(u8 **)(*(u8 **)(actor + 0x60) + 0xC) + 0x48));
+        }
+        if (startFrame >= 1.0f && endFrame > 1.0f && *(s16 *)(actor + 0x4E) == 0x12) {
+            frame = (f32 *)(actor + 8);
+            if (actor[0x45] != 0) {
+                frame = (f32 *)(actor + 0x1C);
+            }
+            currentFrame = *frame;
+            if (currentFrame < startFrame) {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 1.0f;
+            } else if (currentFrame < endFrame) {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) =
+                    1.0f - (currentFrame - startFrame) / (endFrame - startFrame);
+            } else {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 0.0f;
+            }
+        } else {
+            duration = AnimDuration(*(s16 *)(actor + 0x1074), 0x12, 0.0f, 0.0f, 1);
+            durationState = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(durationState + 0x6BC) = *(f32 *)(durationState + 0x6B8) / duration;
+        }
+        if (oldWeight >= 1.0f && *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) < 1.0f) {
+            if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 8) {
+                if (*(s32 *)(lbl_80409410 + 0x19C) != 9 || (s8)actor[0x284] != -1) {
+                    fn_8006DCD4(lbl_801A90C8, actor + 0x90);
+                }
+            } else {
+                fn_8006DCD4(lbl_801A90D4, actor + 0x90);
+            }
+        }
+    }
+}
+
+extern s32 lbl_801A90B0[];
+extern s32 lbl_801A90A8[];
+extern s32 lbl_801A90BC[];
+
+void fn_800EFE7C(u8 *actor)
+{
+    f32 *frame;
+    f32 previousWeight;
+    f32 remaining;
+    f32 currentFrame;
+    f32 oldWeight;
+    f32 minFrame;
+    f32 endFrame;
+    f32 startFrame;
+    s32 flags;
+    u8 *state;
+    u8 *timerState;
+    u8 *updatedState;
+    u8 *durationState;
+    f32 duration;
+
+    state = *(u8 **)(actor + 0xEEC);
+    if (state[0x7DF] == 8) {
+        if (*(f32 *)(*(u8 **)(state + 0x61C) + 0x28) > 0.0f) {
+            state[0x7CC] = 1;
+            previousWeight = *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC);
+            if (previousWeight <= 0.0f) {
+                flags = *(s32 *)(*(u8 **)(actor + 0x64) + 4);
+                if (flags & 8) {
+                    if (*(s32 *)(lbl_80409410 + 0x19C) != 9 || (s8)actor[0x284] != -1) {
+                        fn_8006DCD4(lbl_801A90A8, actor + 0x90);
+                    }
+                } else if (*(s16 *)(actor + 0x1074) == 0x3E) {
+                    fn_8006DCD4(lbl_801A90B0, actor + 0x90);
+                } else if (flags & 0x80) {
+                    fn_8006DCD4(lbl_801A90BC, actor + 0x90);
+                }
+            }
+            *(s8 *)(*(u8 **)(actor + 0xEEC) + 0x7DF) = -1;
+            return;
+        }
+
+        if (actor[0x45] != 0) {
+            if (*(s16 *)(actor + 0x48) != 0x13) {
+                goto zero_weight;
+            }
+            goto decrement_timer;
+        }
+        if (*(s16 *)(actor + 0x4A) != 0x13) {
+zero_weight:
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 0.0f;
+            return;
+        }
+
+decrement_timer:
+        timerState = *(u8 **)(actor + 0xEEC);
+        *(f32 *)(timerState + 0x6B8) -= lbl_80408E9C;
+        updatedState = *(u8 **)(actor + 0xEEC);
+        remaining = *(f32 *)(updatedState + 0x6B8);
+        if (remaining <= 0.0f) {
+            *(s8 *)(updatedState + 0x7DF) = -1;
+            (*(u8 **)(actor + 0xEEC))[0x7B4] = 1;
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 1.0f;
+            return;
+        }
+
+        oldWeight = *(f32 *)(updatedState + 0x6BC);
+        startFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60), 0x13, 0);
+        minFrame = 1.0f;
+        if (startFrame < minFrame) {
+            startFrame = minFrame;
+        }
+        endFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60), 0x13, 1);
+        if (endFrame < minFrame) {
+            endFrame = minFrame;
+        }
+        if (endFrame <= minFrame || endFrame < startFrame) {
+            endFrame = fn_800215F0(*(void **)(*(u8 **)(*(u8 **)(actor + 0x60) + 0xC) + 0x4C));
+        }
+        if (startFrame >= 1.0f && endFrame > 1.0f && *(s16 *)(actor + 0x4E) == 0x13) {
+            frame = (f32 *)(actor + 8);
+            if (actor[0x45] != 0) {
+                frame = (f32 *)(actor + 0x1C);
+            }
+            currentFrame = *frame;
+            if (currentFrame < startFrame) {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 0.0f;
+            } else if (currentFrame < endFrame) {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) =
+                    (currentFrame - startFrame) / (endFrame - startFrame);
+            } else {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 1.0f;
+            }
+        } else {
+            duration = AnimDuration(*(s16 *)(actor + 0x1074), 0x13, 0.0f, 0.0f, 1);
+            durationState = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(durationState + 0x6BC) = 1.0f - *(f32 *)(durationState + 0x6B8) / duration;
+        }
+        if (oldWeight <= 0.0f && *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) > 0.0f) {
+            if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 8) {
+                if (*(s32 *)(lbl_80409410 + 0x19C) != 9 || (s8)actor[0x284] != -1) {
+                    fn_8006DCD4(lbl_801A90A8, actor + 0x90);
+                }
+            } else {
+                fn_8006DCD4(lbl_801A90BC, actor + 0x90);
+            }
+        }
+    }
+}
+
+u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit);
+extern f32 lbl_801A9098[];
+extern f32 lbl_8040A730;
+extern f32 lbl_8040A734;
+
+s32 fn_800ECE68(u8 *actor, f32 distanceLimit, s32 updateAngle, s32 mode)
+{
+    f32 delta[3];
+    f32 distance;
+    f32 alternateDistance;
+    f32 zero;
+    f32 alternateZero;
+    f32 bestDistance;
+    s16 rowId;
+    s16 alternateRowId;
+    s32 result;
+    s32 index;
+    s32 alternateIndex;
+    u8 **adjacent;
+    u8 *activeState;
+    u8 *resultSlot;
+    u8 *bestRow;
+    u8 *alternateBestRow;
+    u8 *row;
+    u8 *alternateRow;
+
+    result = 0;
+    *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = NULL;
+    *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x640) = NULL;
+    if ((*(s32 *)(actor + 0x20C) & 0x01000000) && mode == 0 &&
+         *(f32 *)(*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x61C) + 0x28) > lbl_801A9098[0]) {
+        *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = fn_800ECAE8(actor, distanceLimit);
+        if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) != NULL) {
+            result = 2;
+            goto check_current;
+        }
+        goto check_adjacent;
+    }
+check_current:
+    if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) == NULL) {
+check_adjacent:
+        adjacent = *(u8 ***)(actor + 0x2F4);
+        if (adjacent != NULL && *(f32 *)(actor + 0x2F8) < distanceLimit) {
+            result = 1;
+            *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = *adjacent;
+            lbl_8040A72C = *(f32 *)(actor + 0x2F8);
+        } else {
+            goto scan_rows;
+        }
+    } else {
+scan_rows:
+        if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+            bestRow = NULL;
+            bestDistance = distanceLimit * distanceLimit;
+            index = 0;
+            row = *(u8 **)(lbl_80409410 + 0x58C);
+            if (index < *(s32 *)(lbl_80409410 + 0x590)) {
+                zero = lbl_801A9098[0];
+                do {
+                    if (!(*(u16 *)(row + 0x20) & 2) &&
+                        (*(s32 *)(*(u8 **)(row + 0x4C) + 0x34) & 0x40000000) &&
+                        (!(*(s32 *)(actor + 0x20C) & 0x01000000) || row[0xC0] != 0) &&
+                        ((rowId = *(s16 *)(row + 0x22), rowId == -1) ||
+                         rowId != *(s16 *)(actor + 0x282))) {
+                        distance = fn_8000CD08(actor + 0x90, row + 0x78, delta);
+                        if (distance < bestDistance &&
+                            (mode == 2 || (NuVecRotateY(delta, delta, -(s32)*(u16 *)(actor + 0x1068)),
+                                           delta[2] < zero))) {
+                            bestDistance = distance;
+                            bestRow = row;
+                        }
+                    }
+                    index += 1;
+                    row += 0xF4;
+                } while (index < *(s32 *)(lbl_80409410 + 0x590));
+            }
+            resultSlot = *(u8 **)(actor + 0xEEC) + 0x640;
+            lbl_8040A734 = bestDistance;
+            *(u8 **)resultSlot = bestRow;
+            if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x640) == NULL) {
+                *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = fn_800ECC68(actor, 0x2000, distanceLimit);
+                if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) != NULL) {
+                    result = 2;
+                    lbl_8040A72C = lbl_8040A730;
+                }
+            } else {
+                goto set_row_result;
+            }
+        } else {
+            if (*(s32 *)(actor + 0xF24) & 0x02000000) {
+                alternateBestRow = NULL;
+                bestDistance = distanceLimit * distanceLimit;
+                alternateIndex = 0;
+                alternateRow = *(u8 **)(lbl_80409410 + 0x58C);
+                if (alternateIndex < *(s32 *)(lbl_80409410 + 0x590)) {
+                    alternateZero = lbl_801A9098[0];
+                    do {
+                        if (!(*(u16 *)(alternateRow + 0x20) & 2) &&
+                            (*(s32 *)(*(u8 **)(alternateRow + 0x4C) + 0x34) & 0x40000000) &&
+                            (!(*(s32 *)(actor + 0x20C) & 0x01000000) || alternateRow[0xC0] != 0) &&
+                            ((alternateRowId = *(s16 *)(alternateRow + 0x22), alternateRowId == -1) ||
+                             alternateRowId != *(s16 *)(actor + 0x282))) {
+                            alternateDistance = fn_8000CD08(actor + 0x90, alternateRow + 0x78, delta);
+                            if (alternateDistance < bestDistance &&
+                                (mode == 2 || (NuVecRotateY(delta, delta, -(s32)*(u16 *)(actor + 0x1068)),
+                                               delta[2] < alternateZero))) {
+                                bestDistance = alternateDistance;
+                                alternateBestRow = alternateRow;
+                            }
+                        }
+                        alternateIndex += 1;
+                        alternateRow += 0xF4;
+                    } while (alternateIndex < *(s32 *)(lbl_80409410 + 0x590));
+                }
+                resultSlot = *(u8 **)(actor + 0xEEC) + 0x640;
+                lbl_8040A734 = bestDistance;
+                *(u8 **)resultSlot = alternateBestRow;
+                if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x640) != NULL) {
+set_row_result:
+                    lbl_8040A72C = bestDistance;
+                    result = 3;
+                }
+            }
+        }
+    }
+    if (updateAngle != 0) {
+        activeState = *(u8 **)(actor + 0xEEC);
+        if (*(u8 **)(activeState + 0x678) == NULL &&
+            *(f32 *)(*(u8 **)(activeState + 0x61C) + 0x28) > lbl_801A9098[0] &&
+             (*(u8 *)(activeState + 0x7C4) != 0)) {
+            *(u16 *)(actor + 0x1068) = *(u16 *)(activeState + 0x792);
+        }
+    }
+    return result;
 }

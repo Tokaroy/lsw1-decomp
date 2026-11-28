@@ -2912,3 +2912,43 @@ reason = "best 150/174 (~22 candidates): bounds block f-register allocation and 
 [[parked]]
 function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
+
+[[parked]]
+function = "fn_800DCFC4"
+reason = "best 124/129: materialized selection boolean adds seven instructions; next: preserve the raw selection comparison in CR4 while keeping the two ID slots at stack 0x10"
+
+[[parked]]
+function = "fn_800DF360"
+reason = "best 141/208: input scan uses one extra saved GPR and state stores are rescheduled; next: try a bounded pointer and index split for the two input flag loads before tuning the transition stores"
+
+[[parked]]
+function = "fn_800DFAB0"
+reason = "best 61/85: one missing init instruction and volatile-register scheduling around the indexed scan and shuffle; next: split the scanned halfword and postincrement output index into byte-offset locals, then vary the shuffled remainder and swap temporary lifetime"
+
+[[parked]]
+function = "fn_800DFC04"
+reason = "best 285/581: one extra saved FPR, byte-stride scheduler and switch branch layout differ; next: keep the old selection index across input wrap paths and reuse the first-loop frame delta and shared zero in the state cases"
+
+[[parked]]
+function = "fn_800DCB80"
+reason = "best 161/273: correct stack frame and Part template copy, but early vector-copy scheduling, volatile register choices and inner loop count differ; next: preserve the typed source-vector pointers through separate aggregate copy groups and force the incrementing inner loop counter"
+
+[[parked]]
+function = "fn_800E0518"
+reason = "best 150/158: the remaining eight instructions exchange the saved FPRs for the weight argument and unit constant; next: alter their lifetimes while preserving the proven load schedule"
+
+[[parked]]
+function = "fn_800DC454"
+reason = "best 376/459: recovered the 0x128 frame and output table stores, but loop registers and literal loads differ; next: derive the three output bases from the active-flag table and reproduce the per-iteration water-angle loads"
+
+[[parked]]
+function = "fn_800DBDE0"
+reason = "best 319/413: typed 0x68-byte rows recover the frame, but the copy to stack 0x68 and argument scheduling differ; next: recover the extra vector copy while keeping the typed row address and loop counter live"
+
+[[parked]]
+function = "fn_800E0790"
+reason = "best 315/730: recovered the three-arm text-ID switch, but the frame and list-render dispatch differ; next: keep the indexed output array bases live and rebuild the mixed-width list copy and reads from the GameCube accesses"
+
+[[parked]]
+function = "fn_800DD1C8"
+reason = "best 700/1986: recovered case 12 and the two formatting buffers, but the frame and overlay dispatch differ; next: reconstruct the overlay dispatch and shared tails from the GameCube control flow"
