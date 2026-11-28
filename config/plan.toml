@@ -3040,3 +3040,51 @@ reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x
 [[parked]]
 function = "fn_800B87BC"
 reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/fn_800B87BC.try_best.c"
+
+[[parked]]
+function = "fn_800ABE30"
+reason = "best 26/32: both 12-byte stack vectors and renderer arguments recovered; final size load and output address are scheduled too early; next: compare the ProDG argument RTL for explicit copies versus by-value parameter lowering"
+
+[[parked]]
+function = "fn_800AC8C8"
+reason = "best 136/140: matches the signed RNG conversion and the remainder after the prologue; incoming f1 and the branch result are coalesced, losing two fmr instructions; next: inspect RTL copy coalescing for the fallback target with the known caller signature"
+
+[[parked]]
+function = "Menu_Unknown5_BuildOptions"
+reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
+
+[[parked]]
+function = "LoadCharacterScene"
+reason = "best 46/47: supplying both name arguments from the retail path format and copying the 12-byte special handle leaves only the incoming limit load and ref pointer move in reverse order; next: inspect the first-block ProDG scheduling dependencies with the existing nuhspecial_s type"
+
+[[parked]]
+function = "NewRumbleAllPlayers"
+reason = "best 28/46 this pass (prior 38/46 in PR #231): the eight-slot loop, guard offsets and 255 scale are confirmed, but the scale load and call argument copies fold differently; next: rebuild the inlined pad helper with a prototype supported by the GameCube caller"
+
+[[parked]]
+function = "fn_800AFDC0"
+reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but the candidate carries their addresses across calls and saves extra GPRs; next: recover the matrix call signatures and lifetime from adjacent callers"
+
+[[parked]]
+function = "fn_800AFF58"
+reason = "best 21/32: modeled the byte, halfword and floating fields and reproduced two -1 loads, but the byte stores use the wrong constant pseudos and the global reset stores schedule differently; next: recover the shared MenuHeader and level config field types from neighboring functions"
+
+[[parked]]
+function = "PauseMenu_HandleEntry2"
+reason = "best 58/60: the 12-byte record loop and inlined sentinel lookup match the instruction stream, with r8 and r11 swapped only on the raw and zero-extended copies of the same ID; next: compare the lookup input type and the byte-to-bitset conversion against the known fn_800AC304 pattern"
+
+[[parked]]
+function = "NuHGobjRndrMtxDwa"
+reason = "best 170/183: two 256-byte buffers and separate terminal draw calls recover the full instruction count, but f28 and f29 are swapped and the entry copies are late; next: use the pre-reload RTL to find why y is live 132 instructions and the line scale 133 and test source forms that move the y copy ahead of the multiply"
+
+[[parked]]
+function = "Menu_Unknown4_HandleSelection"
+reason = "best 165/195: byte option fields and the 12-byte saved-settings copy improve the body. Direct copy emits a 0x10 frame, while an intermediate MenuResetWords restores the 0x20 frame but creates spills; next: check a source-level aggregate temporary that collapses into the direct copy and reconstruct the empty case-3 control flow"
+
+[[parked]]
+function = "fn_800ACCC8"
+reason = "best 166/349: recovered four pairs of vectors, centroid expressions and cross/normalize order. The 0xe8 frame saves r15 onward versus 0xd8 and r19 in retail; next: check explicit component pointer lifetimes across the loop and six face blocks, especially which local addresses survive calls"
+
+[[parked]]
+function = "fn_800AD4C4"
+reason = "compile blocked: the sweep body uses void calls as values and omits live stack members. The 800AEDA4 call to fn_800CF3D8 puts the interpolation input in f1 and stack arguments in r4/r5; next: recover contiguous vector and probe records around spA8 and spC8 and validate call prototypes against GameCube blocks"
