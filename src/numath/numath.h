@@ -98,7 +98,6 @@ void NuQuatToMtx(struct numtx_s* dst, struct Quat* src);
 void NuQuatMul(struct Quat* dst, struct Quat* a, struct Quat* b);
 void NuQuatNormalise(struct Quat* q);
 f32 NuAtan2(f32 y, f32 x);
-f32 NuRand(void);
 void NuRandSeed(s32 seed);
 
 #endif

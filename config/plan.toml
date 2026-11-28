@@ -3104,3 +3104,23 @@ reason = "best 166/349: recovered four pairs of vectors, centroid expressions an
 [[parked]]
 function = "fn_800AD4C4"
 reason = "compile blocked: the sweep body uses void calls as values and omits live stack members. The 800AEDA4 call to fn_800CF3D8 puts the interpolation input in f1 and stack arguments in r4/r5; next: recover contiguous vector and probe records around spA8 and spC8 and validate call prototypes against GameCube blocks"
+
+[[parked]]
+function = "fn_800C3A24"
+reason = "best 73/76: target hoists magic double first then scale, base (regs f31/f30/f29); mine loads magic last or swaps f30/f31; next: permuter burst on work/fn_800C3A24/v8.c"
+
+[[parked]]
+function = "CallDexter"
+reason = "best 51/56: target lwz r0 then mr r10,r0; mine loads into r10; type/form/loop variants codegen-identical; next: permuter burst"
+
+[[parked]]
+function = "fn_800C910C"
+reason = "best 44/75: crclr fixed via asm alias for loop memset plus struct table access; remaining i-reg r7 vs r6, schedule; next: permuter burst on work/fn_800C910C/t3.c"
+
+[[parked]]
+function = "fn_800C9238"
+reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swapped; next: permuter burst on work/fn_800C9238/try.c"
+
+[[parked]]
+function = "NuHazeInit"
+reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next: separate pseudo for v or permuter burst"

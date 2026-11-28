@@ -9,8 +9,17 @@ extern f32 lbl_8040A6B4;
 struct fn_800CF198_s {
     u8 pad0[0x52];
     u16 h52;
-    u8 pad54[4];
+    s16 h54;
+    s16 count;
     f32 f58;
+    u8 *partner;
+    u8 pad60[4];
+    void *caller;
+    u8 pad68[4];
+    s32 f6c;
+    s32 ids[4];
+    s32 vals[4];
+    s32 table[1];
 };
 extern struct fn_800CF198_s lbl_803ED35C[];
 extern f32 lbl_801A4F18[];
@@ -468,7 +477,7 @@ void fn_800CE064(void) {
     lbl_804093B8 = var_r9;
 }
 
-s32 fn_800C3A24(s32 *);
+void fn_800C3A24(s32 *);
 extern s32 lbl_801D6648[];
 
 void fn_800CE11C(void) {
@@ -11290,4 +11299,128 @@ void fn_800AB9F4(void)
     lbl_8040B048->byte6 = 0xFF;
     lbl_8040B024->byte0 = first;
     lbl_8040B024->byte2 = -1;
+}
+
+char *NuStrIStr(char *, char *);
+s32 NuAToI(char *);
+extern s32 lbl_801A2F78[];
+s32 NuRand(s32);
+
+s32 GetTableLocator(void) {
+    s32 mask;
+    s32 i;
+    s32 n;
+    u8 *obj;
+    char *s;
+    s32 off;
+
+    mask = 0;
+    if (lbl_803ED35C[0].h54 != 0) {
+        obj = (u8 *)lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, obj += 0x1098) {
+            if (*(s32 *)(obj + 0x20C) < 0 && *(s32 *)(obj + 0x39C) != 0) {
+                s = NuStrIStr(*(char **)(obj + 0x39C), (char *)lbl_801A2F78);
+                if (s != NULL) {
+                    n = NuAToI(s + 6);
+                    if (n >= 0 && n < lbl_803ED35C[0].h54) {
+                        mask |= 1 << n;
+                    }
+                }
+            }
+        }
+        off = NuRand(0) % lbl_803ED35C[0].h54;
+        for (i = 0; i < lbl_803ED35C[0].h54; i++) {
+            n = (i + off) % lbl_803ED35C[0].h54;
+            if (!((mask >> n) & 1)) {
+                return lbl_803ED35C[0].table[n];
+            }
+        }
+    }
+    return 0;
+}
+
+extern s16 lbl_803E82A4[];
+
+s32 fn_800C8CE4(void) {
+    struct lbl_80409410_240_s *e;
+    struct nuvec_s sp8;
+    s32 i;
+    s32 *pa;
+    s16 *pb;
+    s32 a;
+    s32 b;
+    s32 n;
+
+    lbl_804093D8 = 0;
+    if (lbl_801DC964[0] != 0) {
+        e = lbl_80409410->unk240;
+        if (e != NULL) {
+            for (i = 0; i < lbl_80409410->unk244; i++, e++) {
+                if (e->spl != NULL && NuStrICmp((s8 *)e, (s8 *)lbl_801DC964) == 0) {
+                    for (i = 0; i < 8; i++) {
+                        s32 a2 = 2 * i + 4;
+                        s32 a1 = a2 + 1;
+                        if (*(s16 *)e->spl > a1) {
+                            lbl_803E8284[i] = (s32)&e->spl->pts[a2 * e->spl->ptsize];
+                            NuVecSub(&sp8, (struct nuvec_s *)&e->spl->pts[(a1) * e->spl->ptsize], (struct nuvec_s *)lbl_803E8284[i]);
+                            lbl_803E82A4[i] = fn_8000ABDC(sp8.x, sp8.z);
+                        } else {
+                            lbl_803E8284[i] = lbl_803E8284[i - 1];
+                            lbl_803E82A4[i] = lbl_803E82A4[i - 1];
+                        }
+                    }
+                    n = 1;
+                    lbl_804093D8 = n;
+                    return n;
+                }
+            }
+        }
+        lbl_801DC964[0] = 0;
+    }
+    return 0;
+}
+
+extern s32 lbl_801A2F80[];
+
+s32 GetCounterLocator(s32 arg) {
+    s32 mask;
+    s32 i;
+    s32 n;
+    u8 *obj;
+    char *s;
+    s32 off;
+
+    mask = 0;
+    if (lbl_803ED35C[0].count != 0) {
+        obj = (u8 *)lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, obj += 0x1098) {
+            if (*(s32 *)(obj + 0x20C) < 0 && *(s32 *)(obj + 0x39C) != 0) {
+                s = NuStrIStr(*(char **)(obj + 0x39C), (char *)lbl_801A2F80);
+                if (s != NULL) {
+                    n = NuAToI(s + 9);
+                    if (n >= 0 && n < lbl_803ED35C[0].count) {
+                        mask |= 1 << n;
+                    }
+                }
+            }
+        }
+        if (arg != 0) {
+            off = NuRand(0) % lbl_803ED35C[0].count;
+            for (i = 0; i < lbl_803ED35C[0].count; i++) {
+                n = (i + off) % lbl_803ED35C[0].count;
+                if ((mask >> n) & 1) {
+                    return lbl_803ED35C[0].vals[n];
+                }
+            }
+            return lbl_803ED35C[0].vals[off];
+        }
+        off = NuRand(0) % lbl_803ED35C[0].count;
+        for (i = 0; i < lbl_803ED35C[0].count; i++) {
+            n = (i + off) % lbl_803ED35C[0].count;
+            if (!((mask >> n) & 1)) {
+                return lbl_803ED35C[0].ids[n];
+            }
+        }
+    }
+    return 0;
 }
