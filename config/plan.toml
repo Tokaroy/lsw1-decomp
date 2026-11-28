@@ -2992,3 +2992,51 @@ reason = "best 315/730: recovered the three-arm text-ID switch, but the frame an
 [[parked]]
 function = "fn_800DD1C8"
 reason = "best 700/1986: recovered case 12 and the two formatting buffers, but the frame and overlay dispatch differ; next: reconstruct the overlay dispatch and shared tails from the GameCube control flow"
+
+[[parked]]
+function = "fn_800BA584"
+reason = "best 39/41: target schedules fmr f31/stw r9 before mr r31,r6 (struct copy v=*arg1 in do/for loop); k1.c (no pv pointer, loop uses &v) is 39/41 too; 180 s focused permuter burst (about 5k iterations) and 12 decl/copy variants no help; next: hand-expand copy fields via a separate pointer to v, inline the NuVecSub args"
+
+[[parked]]
+function = "fn_800BA2E8"
+reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keeps two separate zero regs (li r11/li r12) and mulli r9 before pos loads; next: permuter, type of unk0/unk4"
+
+[[parked]]
+function = "fn_800B9F38"
+reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) and r27-r31 arg regs shifted by one; next: permuter, inline helper for slot"
+
+[[parked]]
+function = "GunganAInit"
+reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); taking base once/memset(base)/p-first/cast/comma forms (10 variants) all compile to the same 84; target keeps r9 live with an extra mr; next: permuter burst, make base a struct-typed global"
+
+[[parked]]
+function = "fn_800B6BBC"
+reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants plus 180 s focused permuter burst (6k iterations, best 160) and pt as nuvec_s*/for-init/arg1+6 forms no help; next: change declaration order of pt/p/r or loop-hoist via a struct of arg1"
+
+[[parked]]
+function = "fn_800B8BD4"
+reason = "best 53/127 (work/fn_800B8BD4/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
+
+[[parked]]
+function = "fn_800BBAE4"
+reason = "best 164/203 (work/fn_800BBAE4/best.c): switch(state) with goto-shared set/zero blocks, ok-flag ctr loop, t0=lbl_803EAEC4 for lis hoist; remaining: r10 vs r11 base reg, second loop base (target lis; addi @l; addi 0x18 vs mine +0x18 folded) and the final f11/f12 float block copies; next: variant_search on tail block, permuter burst"
+
+[[parked]]
+function = "fn_800BC1A8"
+reason = "best 185/213 (struct DynSpawn at 802DA27C, s16 801D6400, u16 +0x108; ~8 candidates): loop i/off regs swapped, (d+4)+r base not formed, tail 0x84 reload; next: permuter on work/hc/fn_800BC1A8.try_best.c"
+
+[[parked]]
+function = "PartCollide"
+reason = "best 252/337 (~6 candidates; box as 2 nuvec locals, u32 /500, sp38 struct 0x40): frame 0xb8 vs 0xc0, 8 vs 7 saved gprs, lbl_801A1984 hi hoisted 3x vs 1x, arg0+0x30 hoisted; next: variant_search from work/hc/PartCollide.try_best.c"
+
+[[parked]]
+function = "DeflectPart"
+reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, part; &m.w[12] as 2nd arg); remaining diff is scheduling of the two NuVecRotate arg computations (lhz 0x1068 should load before the second rand mulli, f31 double const shared) and prologue mr order; next: permuter burst / order_search on work/hc/DeflectPart.try_best.c"
+
+[[parked]]
+function = "fn_800B7F70"
+reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x48/0x58, switch order, slot 0x774/0x76C stride 0x10); target uses r23-r31 (next p, i+1, &mtx, &p->pos, a,b,ra,rb all live) while mine uses only r27-r31 plus mfcr; next: hold ra/rb as locals across both finds, pointer vars for mtx/pos, variant_search/permuter"
+
+[[parked]]
+function = "fn_800B87BC"
+reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/fn_800B87BC.try_best.c"

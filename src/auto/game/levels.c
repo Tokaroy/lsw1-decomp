@@ -3922,7 +3922,7 @@ void PartKill(void *arg0, s32 arg1) {
 
 f32 NuCosApprox(s32);
 f32 fn_8000CD08(void *, s32, struct nuvec_s *);
-extern s32 PartKill_ForceThrow[];
+void PartKill_ForceThrow(s32 arg0);
 void fn_800C5640(void *);
 extern const f32 lbl_801A19D4[];
 extern const f32 lbl_801A19D8[];
@@ -10808,5 +10808,224 @@ bounds:
     *(f32 *)(p + 0x3A4) -= *(f32 *)(*(s8 **)(p + 0xEEC) + 0x738);
     if (*(f32 *)(p + 0x3A4) < *(f32 *)(p + 0x220) && *(f32 *)(p + 0x220) < *(f32 *)(p + 0x1BC) + *(f32 *)(p + 0xC4)) {
         *(f32 *)(p + 0x3A4) = *(f32 *)(p + 0x220);
+    }
+}
+
+extern f32 lbl_801A1A10[];
+extern f32 lbl_801A1A14[];
+
+void *fn_800BA480(void *arg0) {
+    f32 a;
+    f32 b;
+    f32 radius;
+    f32 scale;
+    f32 best;
+    u8 *p;
+    void *found;
+    s32 i;
+
+    a = *(f32 *)((u8 *)arg0 + 0x1EC);
+    b = *(f32 *)((u8 *)arg0 + 0x1F0);
+    radius = (b > a) ? b : a;
+    best = lbl_801A1A10[0];
+    scale = lbl_801A1A14[0];
+    p = (u8 *)lbl_803E8690;
+    radius = radius * radius;
+    found = NULL;
+    i = 0x20;
+    do {
+        if (*(u8 *)(p + 0xE3) != 0) {
+            struct nuvec_s *pos = (struct nuvec_s *)(p + 0x84);
+            struct nuvec_s *target = (struct nuvec_s *)((u8 *)arg0 + 0x90);
+            f32 r = *(f32 *)(p + 0xC4) * scale;
+            f32 d = fn_8000CD08(pos, (s32)target, (r *= r, NULL));
+            if (d < r && fn_800D02E4(pos, (struct nuvec_s *)(p + 0xA8), target, radius) != 0 && d < best) {
+                best = d;
+                found = p;
+            }
+        }
+        p += 0x110;
+    } while (--i != 0);
+    return found;
+}
+
+extern s32 fn_80103988[];
+extern s32 lbl_801D2CE4[];
+extern s32 lbl_801D2DD0[];
+extern s32 lbl_801D63A4[];
+
+s32 fn_800BA74C(s32 arg0) {
+    s32 list[0x85];
+    s32 *p = lbl_801D2DD0;
+    s32 count = 0;
+    s32 i = 0;
+    s32 skip;
+
+    do {
+        if (p[8] != (s32)lbl_801D2CE4 && p[5] != (s32)fn_80103988 && (p[1] & arg0) == arg0 && fn_800AC304(i) != 0) {
+            if (arg0 == lbl_801D63A4[1] && i == 0x4A) {
+                skip = 1;
+            } else {
+                s32 t = lbl_801D63A4[0];
+                skip = 0;
+                if (arg0 == t) {
+                    skip = (i ^ 0x4A) == 0;
+                }
+            }
+            if (skip == 0) {
+                list[count] = i;
+                count++;
+            }
+        }
+        i++;
+        p += 0x12;
+    } while (i <= 0x84);
+    if (count > 0) {
+        if (count > 1) {
+            return list[fn_800B9ED4() / (0xFFFF / count + 1)];
+        }
+        return list[0];
+    }
+    return -1;
+}
+
+s32 fn_80013890(s32, s32);
+extern f32 lbl_801A19A8[];
+extern f32 lbl_801A19AC[];
+extern f32 lbl_801A19B0[];
+
+void PartKill_ForceThrow(s32 arg0) {
+    s32 p;
+    s32 base;
+    s32 a;
+    s32 b;
+
+    a = -1;
+    b = -1;
+    switch (lbl_80409410->unk198) {
+    case 0x2D:
+        a = 0x2E;
+        b = 1;
+        break;
+    case 0x31:
+        base = (s32)lbl_803EAD24;
+        p = base;
+        do {
+            if (fn_800130F4(p) != 0 && fn_80013890(arg0 + 0x12C, p) != 0) {
+                if (p == base) {
+                    b = 3;
+                } else if (p == base + 0xC) {
+                    b = 4;
+                } else {
+                    b = 5;
+                }
+            }
+            p += 0xC;
+            if (b == -1) {
+                if (p > base + 0x18) {
+                    b = 3;
+                } else {
+                    continue;
+                }
+            }
+            break;
+        } while (1);
+        break;
+    case 0x51:
+        a = 0x35;
+        b = 2;
+        break;
+    }
+    if (a != -1) {
+        fn_800958F8(lbl_80409410->unk1B8, a, arg0 + 0x30);
+    }
+    if (b != -1) {
+        fn_8010B780(lbl_80409410->unk1BC, b, arg0 + 0x30);
+    }
+    NewRumbleAllPlayers(lbl_801A19A8[0], lbl_801A19AC[0]);
+    JudderGameCamera((AFFD8Obj *)MenuHeader, 2, 0, lbl_801A19B0[0]);
+}
+
+extern f32 lbl_801A1AB8[];
+void fn_801268CC(s32);
+
+static inline s32 ForceObjsReadyAt(s32 off, s32 count)
+{
+    s32 *p;
+    s32 o;
+
+    if (count > 0) {
+        p = &lbl_803EAEC4[off];
+        do {
+            o = *p++;
+            if (o == 0 || (*(u16 *)(o + 0x20) & 0x101) == 0) {
+                return 0;
+            }
+        } while (--count > 0);
+    }
+    return 1;
+}
+
+static inline s32 IntroUpdateAt(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
+    s32 i;
+
+    switch (arg0[lbl_8040B060]) {
+    case 0:
+        if (ForceObjsReadyAt(arg1, arg2)) {
+            for (i = 0; i < arg2; i++) {
+                fn_801268CC(lbl_803EAEC4[arg1 + i]);
+            }
+            if (farg0 <= lbl_801A1AB8[0]) {
+                goto done;
+            }
+            arg0[lbl_8040B060] = 1;
+        }
+        break;
+    case 1:
+        lbl_8040B0C8 += lbl_80408E9C;
+        if (lbl_8040B0C8 >= farg0) {
+        done:
+            arg0[lbl_8040B060] = 2;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+s32 fn_800BB20C(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
+    struct episode_s *area;
+    s32 i;
+    s32 n;
+
+    if (IntroUpdateAt(arg0, arg1, arg2, farg0)) {
+        lbl_80408F2C = 1;
+        lbl_804093B0 = 0x7B;
+        if (lbl_80408FE0 == 0) {
+            area = (struct episode_s *)lbl_80409410->unk1AC;
+            if (area != NULL) {
+                i = 0;
+                n = -1;
+                if (i < area->count) {
+                    do {
+                        n = area->levels[i];
+                        if (!(lbl_801D68E4[n * 0xA8 / 4] & 0x4000)) {
+                            n = -1;
+                            i++;
+                        }
+                    } while (i < area->count && n == -1);
+                }
+                if (n != -1) {
+                    lbl_804093B0 = n;
+                }
+            } else {
+                lbl_804093B0 = 0x7E;
+            }
+        } else {
+            lbl_804093B0 = 0x7E;
+        }
+        if (lbl_8040AF64 != -1) {
+            lbl_8040AF94 = 1;
+        }
     }
 }
