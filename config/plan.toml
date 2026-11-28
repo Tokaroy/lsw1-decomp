@@ -2904,3 +2904,11 @@ reason = "best 27/84 (~20 cands + 170s permuter, no zero): target needs 7 saved 
 [[parked]]
 function = "fn_800CC0F8"
 reason = "best 91/99 (~30 cands + 175s permuter, no zero): target has extra mr r11,r10 copy before lbl_80409410==lbl_803DB158 compare; next: source form creating that pointer copy"
+
+[[parked]]
+function = "fn_800D3814"
+reason = "best 150/174 (~22 candidates): bounds block f-register allocation and store scheduling (target CSEs py-ey/py+ey, computes 101C*B8+70 first); next: permuter with lineswap focus on bounds stores, or split box min/max into a nuvec pair"
+
+[[parked]]
+function = "fn_800D6968"
+reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
