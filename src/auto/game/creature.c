@@ -1177,3 +1177,39 @@ void CurrentStart(char *obj, s32 force, s32 tilt)
         }
     }
 }
+
+struct CreatureF28Bits {
+    u32 pad0 : 13;
+    u32 bit18 : 1;
+    u32 pad1 : 18;
+};
+
+typedef struct { s32 v[6]; } CreatureTbl6;
+typedef struct { s32 v[8]; } CreatureTbl8;
+typedef struct { s32 v[3]; } CreatureTbl3;
+typedef struct { s32 v[2]; } CreatureTbl2;
+static const CreatureTbl6 lbl_8019FAB8 = { { 1, 2, 3, 0x15, 0x16, 0x17 } };
+static const CreatureTbl8 lbl_8019FAD0 = { { 5, 6, 7, 8, 9, 10, 0x10, 0x11 } };
+static const CreatureTbl3 lbl_8019FAF0 = { { 0xB, 0xC, 0xF } };
+static const CreatureTbl2 lbl_8019FAFC __attribute__((section(".rodata"))) = { { 0xD, 0xE } };
+static const CreatureTbl2 lbl_8019FB04 __attribute__((section(".rodata"))) = { { 0x13, 0x14 } };
+
+void fn_800A2D48(char *obj)
+{
+    CreatureTbl6 a = lbl_8019FAB8;
+    CreatureTbl8 b = lbl_8019FAD0;
+    CreatureTbl3 c = lbl_8019FAF0;
+    CreatureTbl2 d = lbl_8019FAFC;
+    CreatureTbl2 e = lbl_8019FB04;
+
+    ((struct CreatureF28Bits *)(obj + 0xF28))->bit18 = fn_800B9ED4() <= 0x7FFF;
+    if (fn_800B9ED4() <= 0x7FFF) {
+        *(u32 *)(obj + 0x1060) |= 0x10;
+    }
+    *(u32 *)(obj + 0x1060) = 1;
+    *(u32 *)(obj + 0x1060) |= 1 << a.v[fn_800B9ED4() / 10923];
+    *(u32 *)(obj + 0x1060) |= 1 << b.v[fn_800B9ED4() / 8192];
+    *(u32 *)(obj + 0x1060) |= 1 << c.v[fn_800B9ED4() / 21846];
+    *(u32 *)(obj + 0x1060) |= 1 << d.v[fn_800B9ED4() / 32768];
+    *(u32 *)(obj + 0x1060) |= 1 << e.v[fn_800B9ED4() / 32768];
+}
