@@ -245,16 +245,41 @@ void fn_80145F18(struct lbl_80409410_s *level, const struct CHRISVALUE_s *entry)
     }
 }
 
+struct CHRISSPLINE_s;
+
 struct CHRISFIGHTER_s {
     struct numtx_s transform;
-    u8 pad040[0x4C];
+    u8 pad040[0x20];
+    struct nuvec4_s field60;
+    u8 pad070[0x10];
+    struct nuvec_s field80;
     f32 field8C;
     u8 pad090[0x30];
     s32 pitch;
     s32 yaw;
-    u8 pad0C8[0x48];
+    u8 pad0C8[8];
+    s32 fieldD0;
+    struct CHRISSPLINE_s *spline;
+    f32 fieldD8;
+    f32 fieldDC;
+    f32 fieldE0;
+    u8 pad0E4[0xC];
+    f32 fieldF0;
+    f32 fieldF4;
+    u8 pad0F8[4];
+    s16 fieldFC;
+    s16 fieldFE;
+    s16 field100;
+    u8 pad102[6];
+    s32 field108;
+    s32 field10C;
     s32 enabled;
-    u8 pad114[0x1C];
+    u8 pad114[4];
+    s32 field118;
+    s32 field11C;
+    s32 field120;
+    s32 field124;
+    u8 pad128[8];
 };
 
 struct CHRISWING_s {
@@ -870,5 +895,173 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit)
         }
     } else {
         kit->level = -1;
+    }
+}
+
+struct CHRISNODE_s {
+    u8 pad[0x78];
+    struct CHRISNODE_s *next;
+    struct CHRISNODE_s *prev;
+};
+
+struct CHRISPOOL_s {
+    u16 count;
+    s16 used;
+    struct CHRISNODE_s *nodes;
+    struct CHRISNODE_s *free;
+    s32 unkC;
+    s32 unk10;
+};
+
+extern void *lbl_80409A60;
+
+void fn_801409B4(struct CHRISPOOL_s **pool, u32 *buf, s32 unused, s32 count)
+{
+    struct CHRISPOOL_s *p;
+    struct CHRISNODE_s *nodes;
+    s32 n;
+    s32 i;
+    u32 ptrs;
+
+    p = (struct CHRISPOOL_s *)((*buf + 3) & ~3);
+    *buf = (u32)p + sizeof(struct CHRISPOOL_s);
+    *pool = p;
+    if (count < 0) {
+        count = 0;
+    }
+    if (count > 0x40) {
+        count = 0x40;
+    }
+    p->count = count;
+    (*pool)->used = 0;
+    n = (*pool)->count;
+    nodes = (struct CHRISNODE_s *)((*buf + 0x7F) & ~0x7F);
+    *buf = (u32)nodes + n * sizeof(struct CHRISNODE_s);
+    if (nodes != NULL) {
+        for (i = 1; i < n - 1; i++) {
+            nodes[i].next = &nodes[i + 1];
+            nodes[i].prev = &nodes[i - 1];
+        }
+        nodes[0].next = &nodes[1];
+        nodes[0].prev = &nodes[n - 1];
+        nodes[n - 1].prev = &nodes[n - 2];
+        nodes[n - 1].next = &nodes[0];
+    }
+    ptrs = (*buf + 3) & ~3;
+    *buf = ptrs + n * 4;
+    lbl_80409A60 = (void *)ptrs;
+    (*pool)->nodes = nodes;
+    (*pool)->free = (*pool)->nodes;
+    (*pool)->unkC = 0;
+    (*pool)->unk10 = 0;
+}
+
+struct CHRISSPLINE_s {
+    struct nuvec4_s points[64];
+    s32 count;
+    u8 pad404[0x10];
+    f32 lengths[64];
+    u8 pad514[0xA];
+    u16 field51E;
+    s32 field520;
+    s32 type;
+};
+
+void CalcSplinePoint(struct CHRISSPLINE_s *spline, struct nuvec4_s *out, f32 t);
+f32 fn_8000CB50(struct nuvec4_s *v);
+
+f32 fn_80142A10(struct CHRISSPLINE_s *spline)
+{
+    struct nuvec4_s cur;
+    struct nuvec4_s prev;
+    struct nuvec4_s delta;
+    f32 total;
+    s32 i;
+
+    total = 0.0f;
+    for (i = 0; i < spline->count; i++) {
+        s32 j;
+        CalcSplinePoint(spline, &prev, (f32)i / (f32)spline->count);
+        for (j = 0; j < 10; j++) {
+            CalcSplinePoint(spline, &cur, ((f32)i + (f32)(j + 1) / 10.0f) / (f32)spline->count);
+            NuVecSubPS(&delta, &cur, &prev);
+            total += fn_8000CB50(&delta);
+            prev = cur;
+        }
+        spline->lengths[i] = total;
+    }
+    return total;
+}
+
+void fn_80143828(struct CHRISFIGHTER_s *fighter, struct CHRISSPLINE_s *spline)
+{
+    struct nuvec4_s dir;
+    struct nuvec4_s *v;
+    struct nuvec_s *direction;
+
+    if (spline->count != 0) {
+        NuMtxSetIdentity(&fighter->transform);
+        *(struct nuvec4_s *)&fighter->transform._30 = spline->points[0];
+        direction = (struct nuvec_s *)&dir;
+        NuVecSubPS(direction, &spline->points[1], &spline->points[0]);
+        fn_801435B8(fighter, direction, 0, 1.0f);
+        v = &fighter->field60;
+        v->x = 0.0f;
+        v->y = 0.0f;
+        v->z = 0.0f;
+        v->w = 0.0f;
+        *(struct nuvec4_s *)&fighter->field80 = spline->points[0];
+        fighter->enabled = 1;
+        fighter->field10C = 1;
+        fighter->fieldD0 = 0;
+        fighter->spline = spline;
+        fighter->fieldD8 = 0.0f;
+        fighter->field118 = 0;
+        fighter->field11C = 0;
+        fighter->field120 = 0;
+        fighter->fieldDC = 0.0f;
+        fighter->fieldE0 = 0.0f;
+        if (spline->type == 0x57) {
+            fighter->fieldFE = -0x114;
+        } else if (spline->type == 0x56) {
+            fighter->fieldFE = -0x116;
+        } else if (spline->type == 0x36) {
+            fighter->fieldFE = -0x115;
+        } else if (spline->type == 0x55) {
+            fighter->fieldFE = -0x117;
+        } else if (spline->type == 0x54) {
+            fighter->fieldFE = -0x117;
+        } else {
+            fighter->fieldFE = spline->type;
+        }
+        fighter->fieldFC = 1;
+        fighter->fieldF0 = 1.0f;
+        fighter->fieldF4 = 50.0f;
+        fighter->field108 = spline->field520;
+        fighter->field100 = spline->field51E;
+        fighter->field124 = 1;
+        switch (spline->type) {
+        case 0x54:
+        case 0x55:
+            fighter->fieldF0 = 1.0f;
+            fighter->fieldF4 = 22.5f;
+            break;
+        case 0x56:
+            fighter->fieldF0 = 1.0f;
+            fighter->fieldF4 = 22.5f;
+            break;
+        case 0x36:
+            fighter->fieldF4 = 50.0f;
+            fighter->fieldF0 = 2.0f;
+            break;
+        case 0x57:
+            fighter->fieldF0 = 1.0f;
+            fighter->fieldF4 = 22.5f;
+            break;
+        case -0x11E:
+            fighter->fieldF0 = 1.0f;
+            fighter->fieldF4 = 33.0f;
+            break;
+        }
     }
 }
