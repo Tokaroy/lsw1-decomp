@@ -1252,7 +1252,7 @@ struct AudioStreamState {
     u8 *obj;
 };
 
-void fn_8006C9E0(s16 arg0)
+void fn_8006C9E0(s32 arg0)
 {
     if (!lbl_804086E8 && !lbl_804086EC) {
         if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && ((struct AudioStreamState *)lbl_801BB44C)->state == 4 &&

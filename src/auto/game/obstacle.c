@@ -3213,11 +3213,11 @@ void fn_801034C4(void *arg0, s32 arg1) {
     }
 }
 
-s32 PauseMenu_HandleEntry1(s32 *);
+s32 PauseMenu_HandleEntry1(const char *);
 
 void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
     if (arg1 == 1 && arg2 == 0.0f) {
-        fn_8006DE5C(PauseMenu_HandleEntry1(arg0), arg3);
+        fn_8006DE5C(PauseMenu_HandleEntry1((const char *)arg0), arg3);
         return;
     }
     if (arg2 > 0.0f) {
@@ -3225,7 +3225,7 @@ void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
     } else {
         lbl_802E18F4[lbl_8040A718].state = 2;
     }
-    lbl_802E18F4[lbl_8040A718].i4 = PauseMenu_HandleEntry1(arg0);
+    lbl_802E18F4[lbl_8040A718].i4 = PauseMenu_HandleEntry1((const char *)arg0);
     lbl_802E18F4[lbl_8040A718].t8 = arg2;
     lbl_802E18F4[lbl_8040A718].countC = arg1;
     lbl_802E18F4[lbl_8040A718].t10 = arg4;
@@ -4002,12 +4002,614 @@ void fn_800FEBEC(s32 arg0) {
     FallLandCode((void *) arg0);
 }
 
+extern s32 lbl_8040A700[2];
+void fn_800DFAB0(s32, s32);
+extern s32 lbl_8040A6E8;
+extern f32 lbl_8040A6EC;
+extern f32 lbl_8040A6F0;
+
+void fn_800E283C(void) {
+    fn_800DFAB0(-1, -1);
+    lbl_8040A6EC = 0.0f;
+    lbl_8040A6F0 = 1.0f;
+    lbl_8040A6E8 = 0;
+    lbl_8040A700[0] = 0;
+    lbl_8040A700[1] = 0;
+}
+
+struct ObstacleSfxPosition {
+    f32 x, y, z;
+};
+
+struct ObstacleSfxEntry {
+    struct ObstacleSfxPosition position;
+    s16 id;
+    u8 count;
+    u8 pad;
+};
+
+struct ObstacleSfxList {
+    u8 pad0[0x1998];
+    struct ObstacleSfxEntry entries[64];
+    s32 size;
+};
+
+extern struct ObstacleSfxPosition lbl_801B0ECC;
+
+void fn_800E3928(struct ObstacleSfxList *list, struct ObstacleSfxPosition *position, const char *soundName, s32 id)
+{
+    s32 i;
+
+    if (id == -1) {
+        if (soundName != NULL) {
+            id = PauseMenu_HandleEntry1(soundName);
+        }
+        if (id == -1) {
+            return;
+        }
+    }
+
+    i = 0;
+    while (i < list->size && list->entries[i].id != id) {
+        i++;
+    }
+
+    if (i < list->size) {
+        if (list->entries[i].count < 255) {
+            list->entries[i].count++;
+        }
+    } else if (list->size < 64) {
+        if (position != NULL) {
+            list->entries[list->size].position = *position;
+        } else {
+            list->entries[list->size].position = lbl_801B0ECC;
+        }
+        list->entries[list->size].id = id;
+        list->entries[list->size].count = 1;
+        list->size++;
+    }
+}
+
+s32 fn_800E4DF4(void);
+s32 fn_800E5454(void);
+void fn_8006C9E0(s32);
+void fn_8006D4F0(s32);
+s32 fn_8006E2C0(void);
+s32 fn_8006E2CC(void);
+void fn_8006E328(void);
+void fn_8006E370(f32);
+
+struct Fn800E5714Target {
+    u8 pad0[0x28F];
+    u8 flags28F;
+};
+
+struct Fn800E5714Player {
+    u8 pad0[0x2F4];
+    struct Fn800E5714Target *target;
+    f32 f2F8;
+    u8 pad2FC[8];
+    s32 flags304;
+};
+
+struct ObstacleAudioCue {
+    s16 id0, id2;
+    s32 count;
+    f32 times[5];
+};
+
+extern void *gPlayerPointers[];
+extern struct ObstacleAudioCue lbl_801DD10C[];
+extern s32 lbl_804096F4;
+extern s32 lbl_8040B208;
+extern s32 lbl_8040B210;
+extern s32 lbl_8040B214;
+extern s32 lbl_8040B218;
+extern s32 lbl_8040B21C;
+extern s32 lbl_8040B220;
+extern f32 lbl_8040B224;
+extern s32 lbl_8040B234;
+
+void fn_800E5714(void)
+{
+    struct Fn800E5714Player *player;
+    struct Fn800E5714Target *target;
+    s32 mode;
+
+    if (fn_800E4DF4()) {
+        if (lbl_8040B208 < 0) {
+            return;
+        }
+    } else {
+        if (fn_800E5454() || lbl_8040B208 == -1) {
+            return;
+        }
+
+        player = gPlayer1Pointer[0];
+        if (player != NULL &&
+            (player->flags304 || ((target = player->target) != NULL &&
+                                  !target->flags28F && player->f2F8 < 3.0f))) {
+            lbl_8040B214 = 1;
+        } else {
+            player = gPlayerPointers[0];
+            if (player != NULL &&
+                (player->flags304 || ((target = player->target) != NULL &&
+                                      !target->flags28F && player->f2F8 < 3.0f))) {
+                lbl_8040B214 = 1;
+            } else {
+                lbl_8040B214 = 0;
+            }
+        }
+    }
+
+    if (!lbl_8040B214 && lbl_8040B234) {
+        lbl_8040B214 = 1;
+    } else {
+        lbl_8040B234 = 0;
+    }
+
+    if (lbl_804096F4) {
+        if (lbl_8040B224 > 0.0f) {
+            lbl_8040B224 -= lbl_80408E9C;
+            return;
+        }
+
+        if (lbl_8040B220 != lbl_8040B214 && fn_8006E2CC() == 0) {
+            mode = 2;
+            if (lbl_8040B214) {
+                mode = 3;
+            }
+            fn_8006D4F0(mode);
+            lbl_8040B220 = lbl_8040B214;
+            if (lbl_8040B214) {
+                lbl_8040B210 = 0;
+                lbl_8040B224 = 6.0f;
+            }
+        } else if (!lbl_8040B220 && fn_8006E2C0() == 4 && !fn_8006E2CC() && !lbl_8040B210) {
+            lbl_8040B210 = 1;
+            fn_8006E328();
+            fn_8006E370(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
+            fn_8006C9E0(lbl_8040B208);
+            lbl_8040B21C = (lbl_8040B21C + 1) % lbl_801DD10C[lbl_8040B218].count;
+        }
+    }
+}
+
+f32 NuFmod(f32 value, f32 period);
+f32 NuSinApprox(s32 angle);
+void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void fn_800D93AC(f32, f32, f32, f32, f32, f32, u16, u16, u16, void *, s32);
+
+extern f32 lbl_803E8394[];
+extern f32 lbl_80409380;
+extern f32 lbl_80409ACC;
+extern f32 lbl_80409AD0;
+extern f32 lbl_80409AD4;
+extern f32 lbl_80409AD8;
+
+void fn_800E2220(s32 current, s32 total, f32 x, f32 fade)
+{
+    char text[128];
+    f32 alpha = fade * 128.0f;
+    u16 angle;
+    u16 tilt;
+    f32 scale;
+    f32 phase;
+
+    sprintf(text, "%i/%i", current, total);
+    fn_8007AC80(text, x, lbl_80409380, 1.0f, lbl_80409AD4, lbl_80409AD4, lbl_80409AD4,
+                0, 255, 0, 127, (u8)(s32)alpha);
+
+    phase = NuFmod(lbl_803E8394[0], 4.0f) * 0.25f * 65536.0f;
+    angle = (s32)phase;
+    tilt = (s32)(NuSinApprox(angle * 2) * 1820.0f);
+    scale = lbl_80409ACC * NuSinApprox((s32)(fade * 16384.0f));
+    fn_800D93AC(x, lbl_80409380 + lbl_80409AD0 - lbl_80409AD8, 1.0f, scale, scale, scale,
+                tilt, angle, 0, lbl_80409410 + 0x160C, 2);
+}
+
+s32 NuStrLen(char *s);
+
+void fn_800E33CC(char *source, char *dest)
+{
+    char separator = ',';
+    s32 length = NuStrLen(source);
+    s32 write = 0;
+    s32 read;
+
+    for (read = 0; read < length; read++) {
+        s32 next;
+        s32 remaining;
+
+        dest[write] = source[read];
+        write++;
+        next = read + 1;
+        remaining = length - next;
+        if (remaining != 0 && remaining % 3 == 0) {
+            dest[write++] = separator;
+        }
+    }
+    dest[write] = '\0';
+}
+
+s32 NuStrCpy(char *, char *);
+void NuRndrGrassGobj(s32, s32, f32, f32, f32, f32);
+
+extern char lbl_801A59EC[];
+extern f32 lbl_801A59F4[];
+extern f32 lbl_801A59F8[];
+extern f32 lbl_801A59FC[];
+extern f32 lbl_801A5A00[];
+extern f32 lbl_80409384;
+extern f32 lbl_80409388;
+extern f32 lbl_8040938C;
+extern u8 lbl_80409393;
+extern u8 lbl_80409397;
+extern u8 lbl_8040939B;
+extern f32 lbl_80409690;
+
+void fn_800E2398(s32 index, f32 fade)
+{
+    char buffer[128];
+    struct Fn800E27CCB *config = &lbl_801DC074[index];
+    f32 alpha = fade * lbl_801A59F4[0];
+    char **strings = (char **)&lbl_803DED88;
+
+    fn_8007AC80(strings[config->x2C], lbl_801A59F8[0], lbl_80409388, lbl_801A59FC[0],
+                lbl_8040938C, lbl_8040938C, lbl_8040938C, 0, lbl_80409393, lbl_80409397,
+                lbl_8040939B, (u8)(s32)alpha);
+    if (lbl_803E0298.e[index][0]) {
+        if (lbl_803E0298.e[index][1]) {
+            f32 y = lbl_80409380;
+            f32 wave = NuSinApprox((s32)(fade * lbl_801A5A00[0]));
+            NuRndrGrassGobj(100, 100, lbl_801A59F8[0], y, wave, lbl_801A59FC[0]);
+        }
+        if (config->pad33[0]) {
+            f32 x;
+            if (lbl_803E0298.e[index][1]) {
+                x = -lbl_80409690;
+            } else {
+                x = lbl_801A59F8[0];
+            }
+            fn_800E2220(lbl_803E0298.e[index][3], lbl_801DC074[index].pad33[0], x, fade);
+        }
+    } else {
+        if (index == 20) {
+            NuStrCpy(buffer, strings[0x8EC / 4]);
+        } else {
+            sprintf(buffer, lbl_801A59EC, strings[0x4B0 / 4], (s8)(u8)config->x3C + 1);
+        }
+        fn_8007AC80(buffer, lbl_801A59F8[0], lbl_80409380, lbl_801A59FC[0],
+                    lbl_80409384, lbl_80409384, lbl_80409384, 0, lbl_80409393, lbl_80409397,
+                    lbl_8040939B, (u8)(s32)alpha);
+    }
+}
+
+#include "nucore/nufpar.h"
+
+struct numem_req_s;
+void NuMemAllocFn(struct numem_req_s *);
+s32 fn_80006398(struct nufpar_s *);
+s32 NuAToI(char *);
+
+extern char lbl_801A5AB0[];
+extern char lbl_801A5AC4[];
+extern char lbl_801A5AD8[];
+extern char lbl_801A5AEC[];
+extern char lbl_801A5B00[];
+extern char lbl_801A5B14[];
+extern char lbl_801A5B28[];
+extern char lbl_801A5B38[];
+extern char *lbl_80408F6C;
+extern char *lbl_8040B200;
+
+struct NULOCALIZEDSTRING_s {
+    char **dest;
+    s32 id;
+};
+struct NULOCALIZEDSTRINGS_s {
+    struct NULOCALIZEDSTRING_s entries[60];
+};
+extern struct NULOCALIZEDSTRINGS_s lbl_801A5B4C;
+
+void fn_800E2944(void)
+{
+    char filename[256];
+    struct NULOCALIZEDSTRINGS_s local;
+    struct nufpar_s *parser;
+    s32 i;
+
+    lbl_8040B200 = lbl_80408F6C;
+    switch (lbl_8040B100) {
+    default:
+        NuStrCpy(filename, lbl_801A5AB0);
+        break;
+    case 1:
+        NuStrCpy(filename, lbl_801A5AC4);
+        break;
+    case 2:
+        NuStrCpy(filename, lbl_801A5AD8);
+        break;
+    case 3:
+        NuStrCpy(filename, lbl_801A5AEC);
+        break;
+    case 4:
+        NuStrCpy(filename, lbl_801A5B00);
+        break;
+    case 5:
+        NuStrCpy(filename, lbl_801A5B14);
+        break;
+    case 6:
+        NuStrCpy(filename, lbl_801A5B28);
+        break;
+    case 7:
+        NuStrCpy(filename, lbl_801A5B38);
+        break;
+    }
+
+    parser = NuFParCreate(filename);
+    if (parser != NULL) {
+        while (fn_80006398(parser)) {
+            NuFParGetWord(parser);
+            if (parser->word.b[0]) {
+                char *word = (char *)parser->word.b;
+                s32 id = NuAToI(word);
+                if ((u32)id - 1 <= 0x4DE) {
+                    s32 length;
+                    NuFParGetWord(parser);
+                    length = NuStrLen(word);
+                    if (((Fn800E2BA4Strs *)&lbl_803DED88)->s[id] == NULL) {
+                        char **nextString = &lbl_80408F6C;
+                        ((Fn800E2BA4Strs *)&lbl_803DED88)->s[id] = *nextString;
+                        NuStrCpy(*nextString, word);
+                        *nextString += length + 1;
+                    }
+                }
+            }
+        }
+        NuMemAllocFn((struct numem_req_s *)parser);
+    }
+
+    local = lbl_801A5B4C;
+    for (i = 0; local.entries[i].dest != NULL; i++) {
+        s32 id = local.entries[i].id;
+        if (id != -1) {
+            char *text = ((char **)&lbl_803DED88)[id];
+            if (text != NULL) {
+                *local.entries[i].dest = text;
+            }
+        }
+    }
+}
+
+struct nugscn_s;
+struct nuhspecial_s;
+
+s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
+
+struct NUMINIKITMODEL_s {
+    u32 special[3];
+    Fn801039DCMtx matrix;
+    u8 pad4C[0x18];
+    s8 orientation;
+    u8 pad65[3];
+};
+
+struct NUMINIKITLEVEL_s {
+    struct nugscn_s *scene;
+    struct NUMINIKITMODEL_s *models;
+    u8 count;
+    s8 number;
+    u8 padA[2];
+};
+
+struct NUMINIKITMAP_s {
+    u8 pad0[0x1C0];
+    struct nugscn_s *scene;
+    u8 pad1C4[0x58];
+    struct NUMINIKITLEVEL_s **miniKits;
+};
+
+extern char lbl_801A5974[];
+extern char lbl_801A5980[];
+extern char lbl_801E17A0[6][5];
+
+void Map_FixUpMiniKits(struct NUMINIKITMAP_s *map, u8 **cursor)
+{
+    char name[128];
+    s32 levelIndex;
+    struct Fn800E27CCB *configs;
+    u8 *prefixes;
+
+    *cursor = (u8 *)(((u32)*cursor + 63) & ~63U);
+    map->miniKits = (struct NUMINIKITLEVEL_s **)*cursor;
+    ((void *(*)(void *, s32, u32))memset)(map->miniKits, 0, 22 * sizeof(*map->miniKits));
+    *cursor += 22 * sizeof(*map->miniKits);
+    configs = lbl_801DC074;
+    prefixes = configs->pad4 + 0x10;
+    levelIndex = 0;
+
+    do {
+        s32 count;
+        char *prefix;
+
+        map->miniKits[levelIndex] = NULL;
+        if (levelIndex == 20) {
+            count = 17;
+            prefix = lbl_801A5974;
+        } else {
+            s32 offset = levelIndex * sizeof(*configs);
+            prefix = *(char **)(prefixes + offset);
+            count = configs[levelIndex].pad33[0];
+        }
+        if (count > 0 && prefix != NULL) {
+            s32 modelIndex;
+            s32 bytes = count * sizeof(struct NUMINIKITMODEL_s);
+            map->miniKits[levelIndex] = (struct NUMINIKITLEVEL_s *)*cursor;
+            *cursor += sizeof(struct NUMINIKITLEVEL_s);
+            map->miniKits[levelIndex]->scene = map->scene;
+            map->miniKits[levelIndex]->models = (struct NUMINIKITMODEL_s *)*cursor;
+            map->miniKits[levelIndex]->count = count;
+            map->miniKits[levelIndex]->number = levelIndex;
+            memset(map->miniKits[levelIndex]->models, 0, bytes);
+            *cursor += bytes;
+            for (modelIndex = 0; modelIndex < count;) {
+                s32 orientation = 0;
+                s32 modelNumber = modelIndex + 1;
+                for (; orientation < 6; orientation++) {
+                    Fn801039DCMtx *matrix;
+                    sprintf(name, lbl_801A5980, prefix, lbl_801E17A0[orientation], modelNumber);
+                    if (NuSpecialFind(map->miniKits[levelIndex]->scene,
+                                      (struct nuhspecial_s *)&map->miniKits[levelIndex]->models[modelIndex],
+                                      name, 1)) {
+                        matrix = fn_800133FC(&map->miniKits[levelIndex]->models[modelIndex]);
+                        map->miniKits[levelIndex]->models[modelIndex].matrix = *matrix;
+                        map->miniKits[levelIndex]->models[modelIndex].orientation = orientation;
+                        break;
+                    }
+                }
+                modelIndex = modelNumber;
+            }
+        }
+        levelIndex++;
+    } while (levelIndex < 22);
+}
+
+#include "game/gamemenu.h"
+
+extern char lbl_801A5A04[];
+extern f32 lbl_801A5A0C[];
+extern f32 lbl_801A5A10[];
+extern f32 lbl_801A5A14[];
+extern f32 lbl_801A5A18[];
+
+void fn_800E25A0(s32 index, f32 fade)
+{
+    char buffer[128];
+    char *text;
+    f32 intensity;
+    struct Fn800E27CCB *config = &lbl_801DC074[index];
+    f32 alpha = fade * lbl_801A5A0C[0];
+    s32 count;
+
+    if (lbl_803E0298.e[index][2]) {
+        s16 extraText = *(s16 *)config->pad2E;
+        intensity = lbl_80409384;
+        if (extraText != -1) {
+            s32 opacity = (s32)alpha;
+            char *extra = ((char **)&lbl_803DED88)[extraText];
+            f32 brightness = lbl_8040938C;
+            f32 x = lbl_801A5A10[0];
+            f32 y = lbl_80409380;
+            f32 scale = lbl_801A5A14[0];
+            f32 trail = lbl_801A5A18[0];
+            u8 red = lbl_80409393;
+            u8 green = lbl_80409397;
+            u8 blue = lbl_8040939B;
+            fn_8007B298(extra, x, y, scale,
+                        brightness, brightness, brightness, 0, red,
+                        green, blue, trail, 1, NULL, 0, opacity);
+        }
+        sprintf(buffer, lbl_801A5A04, ((char **)&lbl_803DED88)[config->x2C]);
+        text = buffer;
+    } else if ((count = lbl_803E0298.e[index][3]) != 0) {
+        intensity = lbl_8040938C;
+        fn_800E2220(count, config->pad33[0], lbl_801A5A10[0], fade);
+        text = ((char **)&lbl_803DED88)[config->x2C];
+    } else {
+        text = NULL;
+        intensity = lbl_801A5A10[0];
+    }
+
+    if (intensity > lbl_801A5A10[0] && text != NULL) {
+        fn_8007B298(text, lbl_801A5A10[0], lbl_80409388, 1.0f,
+                    intensity, intensity, intensity, 0, lbl_80409393,
+                    lbl_80409397, lbl_8040939B, 1.7f, 1, NULL, 0, (s32)alpha);
+    }
+}
+
+extern const char lbl_801A5F74[];
+extern const char lbl_801A5F80[];
+extern const char lbl_801A5F8C[];
+extern const char lbl_801A5F98[];
+extern const char lbl_801A5FA4[];
+extern const char lbl_801A5FB0[];
+extern const char lbl_801A5FC0[];
+extern const char lbl_801A5FD0[];
+extern const char lbl_801A5FE0[];
+extern const char lbl_801A5FF0[];
+extern const char lbl_801A6004[];
+extern const char lbl_801A6014[];
+extern const char lbl_801A6020[];
+extern const char lbl_801A602C[];
+extern const char lbl_801A6038[];
+extern const char lbl_801A6044[];
+extern const char lbl_801A6054[];
+extern const char lbl_801A6064[];
+extern const char lbl_801A6074[];
+extern const char lbl_801A6080[];
+extern const char lbl_801A608C[];
+
+void SetCharacterSfxBits(s32 *out, s32 *count, s32 id)
+{
+
+    if ((*(s16 **)(lbl_80408DF0 + 0x1C))[id] == -1) {
+        return;
+    }
+    switch (id) {
+    case 0x3F:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F74);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F80);
+        break;
+    case 0x3E:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F8C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F98);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FA4);
+        break;
+    case 0x5E:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FB0);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FC0);
+        break;
+    case 0x4E:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FD0);
+        break;
+    case 0x4A:
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5E2C);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DF8);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5E14);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5E6C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FE0);
+        break;
+    case 0x71:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FE0);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FF0);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6004);
+        break;
+    case 0x48:
+    case 0x63:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6014);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6020);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A602C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6038);
+        break;
+    case 0xF:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6044);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6054);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6064);
+        break;
+    case 0x43:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6074);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6080);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A608C);
+        break;
+    }
+}
+
 f32 NuCosApprox(s32);
 f32 NuSinApprox(s32);
 void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
 s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 void fn_800DF6A0(s32, f32);
-s32 fn_800E2398(s32, f32);
 extern f32 lbl_801A58D4[];
 extern f32 lbl_801A58D8[];
 extern f32 lbl_801A58DC[];
@@ -4074,7 +4676,6 @@ void fn_800DF8A8(void)
         }
     }
 }
-
 extern const f32 lbl_801A58B8[];
 extern const f32 lbl_801A58BC[];
 extern u8 lbl_80408A88;

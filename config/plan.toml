@@ -2914,6 +2914,34 @@ function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
 
 [[parked]]
+function = "fn_800E595C"
+reason = "best 133/174: cue offset and pair base change register allocation; next: isolate the indexed signed-halfword loads and make the pair base and offset live across the mode query"
+
+[[parked]]
+function = "fn_800E5C14"
+reason = "best 332/381: mode switch reaches the retail instruction count but player tests and audio calls share different tails; next: isolate the common tails for cases 0x42, 0x36 and 0x7B and retain the two player-test success blocks"
+
+[[parked]]
+function = "fn_800E1564"
+reason = "best 144/187: whole-struct position and transform copies align but base setup and indexed RNG stores differ; next: bind each table base and the preincrement index as separate locals to recover the retail loop schedule"
+
+[[parked]]
+function = "fn_800E5454"
+reason = "best 169/176: exact length and late audio path match; next: split the entry pointer load from the first signed key test and reproduce the high-only address hoist in the sentinel cue loop"
+
+[[parked]]
+function = "fn_800E1D0C"
+reason = "best 132/159: matrix copy and rotation call order align at exact length, but angle table bases and translation scheduling differ; next: isolate the Y component base and constant low-half loads so the three angle tables can stay live across the outer loop"
+
+[[parked]]
+function = "fn_800E1F88"
+reason = "best 99/166: typed call forwarding and the three loop strides align but the first loop hoists the special-table high part and folds the inverse flag to xori; next: isolate the first loop with distinct available and locked lifetimes and defer the special base to its conditional block"
+
+[[parked]]
+function = "fn_800E1850"
+reason = "best 242/303: fixed-stride minikit models and signed angle updates fit the retail length, but loop allocation and matrix-copy scheduling differ; next: separate the outer index, inner countdown and model byte offset live ranges and compare the resulting matrix-copy registers"
+
+[[parked]]
 function = "fn_800DCFC4"
 reason = "best 124/129: materialized selection boolean adds seven instructions; next: preserve the raw selection comparison in CR4 while keeping the two ID slots at stack 0x10"
 
