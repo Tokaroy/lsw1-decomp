@@ -421,7 +421,7 @@ void fn_8014F058(void) {
     }
 }
 
-s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+void fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 s32 fn_8014BBE0();
 extern s32 Shop_UpdateCodes[];
 extern s32 Shop_UpdateMainMenu[];

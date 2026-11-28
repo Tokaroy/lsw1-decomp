@@ -2914,6 +2914,18 @@ function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
 
 [[parked]]
+function = "fn_800D963C"
+reason = "best 79/82: loop-body scheduling only (lfs of lbl_801A5518 hoisted above cmpwi on flags[i]; extsh/li r4 order in fn_800D6968 arg setup); ~20 hand variants, 2000 variant_search, 5200 permuter iters; next: inline helper for the per-icon draw or different fn_800D6968 arg types"
+
+[[parked]]
+function = "fn_800D6F58"
+reason = "best 186/199 (slot check as base+0x76C, +8 offset; inline special-draw helper as fn_800D9264): RA only, slot-check lwzx result r9 vs r11 so lbl_80409510@ha is not re-materialised and base/0.0f scheduling shifts; next: permuter burst from the 186 base (old 183 base reached 280 only via a dummy if(slots) around the lbl_80409518 store), or test the slot table as a typed struct array in lbl_80409410"
+
+[[parked]]
+function = "fn_800D756C"
+reason = "best 215/382: same stream as target but float reg order (target var_f26=f26,temp_f27=f27 vs mine swapped), extra f25 spill ranges, mtx ptr hoisted to r27 vs not; ~8 candidates; next: variant_search on do-while wrappers, per-use reload of lbl_801A53D4, address-of sp210 forms; best in work/hc/fn_800D756C_best.c"
+
+[[parked]]
 function = "fn_800E595C"
 reason = "best 133/174: cue offset and pair base change register allocation; next: isolate the indexed signed-halfword loads and make the pair base and offset live across the mode query"
 
