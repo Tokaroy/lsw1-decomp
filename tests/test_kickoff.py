@@ -340,3 +340,20 @@ class ItemProfileTest(unittest.TestCase):
         from tools import kickoff
         lines = kickoff.item_profile([{"name": "s", "size": 64, "closeness": 0.1}], ["s"], {})
         self.assertFalse(any("HARD ITEM" in l for l in lines))
+
+
+class FarmWinLines(unittest.TestCase):
+    def test_farm_wins_skip_the_sweep_and_say_how_to_port(self):
+        item = {"id": ko.plan.FARM_ID, "units": ["main/game/a"], "functions": ["fn_1"], "farm": True,
+                "retry": True, "data": False, "fn_left": 1, "bytes_left": 40}
+        ps = {"revision": 1, "current": "s1", "mine": None, "claims": {"stale": []}, "warnings": [],
+              "next": {"item": item, "stage": "s1", "lookahead": False}}
+        state = {"plan": ps, "sweep": {"state": "stale", "why": "1 commit(s)"}, "rows": None}
+        with mock.patch.object(ko.plan.shared_work, "farm_dir", return_value=Path("/farm")):
+            text = "\n".join(ko.plan_lines(state))
+        self.assertNotIn("sweep.py", text)
+        self.assertIn("permute_review.py fn_1 --root /farm", text)
+        self.assertIn("verify_fn.py fn_1 --build --strict-symbols", text)
+        item = {**item, "farm": False}
+        state["plan"]["next"]["item"] = item
+        self.assertIn("sweep.py --unit main/game/a --apply", "\n".join(ko.plan_lines(state)))

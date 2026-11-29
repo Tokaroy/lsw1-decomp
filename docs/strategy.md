@@ -196,8 +196,12 @@ shaped so such a run always has somewhere useful to go:
   yield (`tools/farm_yield.py`): functions the ledger has since improved start over from the
   better candidate, functions still climbing restart from their best output, never-farmed
   ones follow, grouped by estimated wrong instructions and smallest first within a group,
-  and functions that plateaued or stalled twice rest for a week. A farm match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
-  `permute_review.py NAME --root FARM` and verify it like any other match.
+  and functions that plateaued or stalled twice rest for a week. Before ranking, the farm
+  drafts candidates for parked functions that no committed source or ledger snapshot defines
+  (`tools/farm_seed.py`: a sweep draft spliced into the unit, kept at 85% or closer; a miss
+  rests a week), and a setup that fails is archived rather than left to look ready. A farm match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
+  `permute_review.py NAME --root FARM` and verify it like any other match; kickoff skips the
+  sweep precondition for it and prints those commands.
 
 ## Rules that do not change
 

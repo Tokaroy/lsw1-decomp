@@ -23,7 +23,8 @@ SLOTS targets run at once; whenever a slot frees (a match under --stop-on-zero, 
 a crash) the next backlog entry starts, until the backlog is empty and nothing runs, or
 --total HOURS has passed. Each target gets min(HOURS_PER_TARGET, time left) hours
 (fractions allowed). A missing work/permute/TARGET is made by 'python3
-tools/permute_setup.py TARGET' first; failure logs 'skip TARGET setup-failed' and moves on. A
+tools/permute_setup.py TARGET' first; failure logs 'skip TARGET setup-failed', moves any
+half-made directory to work/permute/archive/ and goes on. A
 job is 'permute_setup.py TARGET --run -- -j JOBS --stop-on-zero --best-only' under nice.
 Targets whose directory already holds an output-0* are skipped as matched unless --rerun.
 One failing target never stops the queue.
@@ -381,6 +382,11 @@ run_target() {
             echo "skip $t setup-failed"
             tail -n 3 "$out" | sed 's/^/  setup: /'
             rm -f "$out"
+            # A half-made directory would pass for a ready one next time; keep it out of the way.
+            if [ -d "$pdir/$t" ]; then
+                mkdir -p "$pdir/archive"
+                mv "$pdir/$t" "$pdir/archive/$t-setup-failed-$(date +%s)"
+            fi
             echo "$t" >&8
             return
         fi
