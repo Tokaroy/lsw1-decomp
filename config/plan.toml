@@ -3124,3 +3124,43 @@ reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swappe
 [[parked]]
 function = "NuHazeInit"
 reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next: separate pseudo for v or permuter burst"
+
+[[parked]]
+function = "FindLock"
+reason = "best 127/163: stack shape and length agree but loop and lock register placement diverge; next: rearrange the loop-carried lock pointer and distance updates"
+
+[[parked]]
+function = "fn_800F99D4"
+reason = "best 525/603: nested state updates generate 11 fewer instructions and split a pointer live range; next: reconstruct the target blocks for the nested state transitions from the GC branch graph"
+
+[[parked]]
+function = "fn_800FB6B0"
+reason = "best 231/278: length agrees but paired scalar or vector temporaries still widen the stack frame and GPR save range; next: derive the lifetime of each vector scratch slot around external calls"
+
+[[parked]]
+function = "fn_800F7160"
+reason = "best 70/86: owner and signed locator registers differ, with a missing index copy; next: isolate the sentinel tests and reuse the signed indices through the single-matrix fallback"
+
+[[parked]]
+function = "JangoRocket_Move"
+reason = "best 213/245: spin-decay loads and position and velocity stores are scheduled differently; next: test a preloaded zero and a typed vector update for the post-rotation position block"
+
+[[parked]]
+function = "fn_800F87C4"
+reason = "best 324/503: wrong frame and saved CR plus loop-carried vector register differences; next: reconstruct the final-slot and mode comparisons as conditions reused across calls, then trace the three vector pointer lifetimes"
+
+[[parked]]
+function = "fn_800F6C98"
+reason = "best 149/306: vector copies improve frame and loop shape, but signed locator lifetimes still reduce saved GPRs; next: trace the locator pair and vector addresses through both fallback branches"
+
+[[parked]]
+function = "fn_800F72B8"
+reason = "best 196/315: 0x148 frame and instruction count recovered, but locator-copy branch schedule differs; next: trace the two locator vector lifetimes and particle table loop entry"
+
+[[parked]]
+function = "fn_800F7B44"
+reason = "best 335/564: 0x1500 frame and instruction count recovered, but vector scan pointer lifetimes differ; next: walk the three 128-entry arrays with incremented pointers and compare bounds-store scheduling"
+
+[[parked]]
+function = "fn_800F9374"
+reason = "best 248/408: 0x190 frame recovered, but the outer actor loop carries a different register set; next: derive the actor/index increments and shared matrix-copy branches from the retail CFG"
