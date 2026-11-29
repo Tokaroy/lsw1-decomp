@@ -3260,3 +3260,35 @@ reason = "best 179/245: the signed state gate and retail timer constants compile
 [[parked]]
 function = "Move_POD"
 reason = "best 222/294: the gravity prologue and float clamp math now align, but held-input predicate and its CR7 lifetime diverge before the clamp; next: separate signed mode, held mask and target-rate selection into clean scopes, then recover the later transform types; final batch time cap"
+
+[[parked]]
+function = "fn_801271A0"
+reason = "best 31/43: GCC reassociates the +0xA0/+0x18C00 chain (target keeps each step); next: find source shape that stops the const folding, permuter"
+
+[[parked]]
+function = "fn_80126B44"
+reason = "best 42/43: fsubs scheduled before clrlwi; next: permuter/statement order of timer vs count"
+
+[[parked]]
+function = "fn_801268CC"
+reason = "best 55/56: li r27/mr r31 order in loop preheader; next: permuter, items pointer shape"
+
+[[parked]]
+function = "fn_80126584"
+reason = "best 114/122: only reg numbers differ (farg0 gets f25, limits f26-f28; target farg0 f28, limits f25-f27); ~16 candidates; next: permuter burst"
+
+[[parked]]
+function = "fn_80125EA8"
+reason = "best 134/213: mine hoists &special/&sp18 and saves r16; target keeps mr r29,r20 copy of arg1 and r27=&position; ~16 candidates; next: why arg1 copied"
+
+[[parked]]
+function = "fn_80123B34"
+reason = "best 160/217: ha-reg hoists and f31 load differ, one extra saved reg; ~14 candidates; next: shrink live ranges"
+
+[[parked]]
+function = "fn_801237E4"
+reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0]; srwi r11 + separate cmpwi instead of record srwi.); next: permuter run on work/hc/force_b.c"
+
+[[parked]]
+function = "SmashForce"
+reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs target r26-r31 (target arg0=r30 hit=r29 src=r28; mine arg0=r29 hit=r28 src=r30), entry-find loop rotation differs (target keeps ok in r8/cr7 across loop); next: permuter run on SmashForce seed, try goto-style loop and reordering hit/ok decls"
