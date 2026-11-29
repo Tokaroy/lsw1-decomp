@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 name = sys.argv[1]
 if name.startswith("badsetup"):
+    Path("work/permute", name).mkdir(parents=True, exist_ok=True)   # half-made, like a failed base score
     print("error: cannot set up " + name, file=sys.stderr)
     sys.exit(2)
 Path("work/permute", name).mkdir(parents=True, exist_ok=True)
@@ -211,6 +212,9 @@ class SlotTests(QueueCase):
         self.assertIn("unchanged (1):\n  ok1", summary)
         self.assertIn("failed (2):\n  badsetup1  setup-failed\n  fail1  100→none  rc=3", summary)
         self.assertTrue((self.pdir / "ok1").is_dir())  # setup ran for the missing dir
+        self.assertFalse((self.pdir / "badsetup1").exists())  # not left to pass for a ready dir
+        self.assertEqual([p.name.split("-setup-failed-")[0] for p in (self.pdir / "archive").iterdir()],
+                         ["badsetup1"])
 
     def test_matched_dir_skipped_unless_rerun(self):
         (self.pdir / "m1" / "output-0-3").mkdir(parents=True)

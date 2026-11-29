@@ -99,16 +99,35 @@ class FarmYield(unittest.TestCase):
     def test_functions_without_a_candidate_stay_out(self):
         src = self.farm.parent / "src"
         src.mkdir()
-        (src / "a.c").write_text("void in_src(void) {}\nvoid caller(void) { only_called(); }\n")
+        (src / "a.c").write_text("void in_src(void) {}\nvoid caller(void) { only_called(); }\n"
+                                 "#if 0\n#endif\nextern void declared(int a);\n")
         self.ledger_record("in_ledger", [1, 2])
         self.run_("only_called", 0, None, None, setup_failed=True)
         self.log.append("  setup: error: 'only_called' is not defined in candidate.o")
         (self.farm / "queue-lsw1-permute-farm.log").write_text("\n".join(["start x"] + self.log) + "\n")
-        cands = [(n, .9, 400) for n in ("in_src", "in_ledger", "nowhere", "only_called")]
+        cands = [(n, .9, 400) for n in ("in_src", "in_ledger", "nowhere", "only_called", "declared")]
         seeded = fy.seeds(src, self.ledger)
         ranked = fy.rank(cands, self.farm, self.ledger, now=T0 + 30 * 86400, seeded=seeded)
         self.assertEqual(sorted(c.name for c in ranked), ["in_ledger", "in_src"])
         self.assertTrue(fy.history(self.farm)["only_called"].runs[-1].undefined)
+        # The seedless ones are the farm_seed.py list; a failed draft rests REST_DAYS.
+        def seedless(days):
+            return sorted(c.name for c in fy.rank(cands, self.farm, self.ledger, now=T0 + days * 86400,
+                                                  seeded=seeded, include_seedless=True) if c.tier == "seedless")
+        self.assertEqual(seedless(30), ["declared", "nowhere", "only_called"])
+        fy.event(self.farm, "redraft", "nowhere", int(T0 + 30 * 86400))
+        self.assertEqual(seedless(31), ["declared", "only_called"])
+        self.assertEqual(seedless(38), ["declared", "nowhere", "only_called"])
+
+    def test_a_drafted_seed_ranks_new_from_its_recovered_closeness(self):
+        d = self.target("drafted")
+        meta = json.loads((d / "permute.json").read_text())
+        (d / "permute.json").write_text(json.dumps({**meta, "recovered_ratio": 0.99}))
+        self.run_("drafted", -2, None, None, setup_failed=True)
+        fy.event(self.farm, "refresh", "drafted", int(T0 - 86400))
+        [c] = fy.rank([("drafted", .5, 400)], self.farm, self.ledger, now=T0,
+                      seeded=fy.Seeds({"drafted"}, set()))
+        self.assertEqual((c.tier, c.why), ("new", "~1 wrong insns, 400 B"))
 
 
 if __name__ == "__main__":

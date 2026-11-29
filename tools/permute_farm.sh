@@ -2,7 +2,7 @@
 # Unattended permuter farm: works the plan's parked near misses on idle CPU, spending no tokens.
 #
 #   tools/permute_farm.sh [--until HH:MM | --hours H] [--slots N|auto] [--jobs N] [--per H]
-#                         [--stall MIN] [--limit N] [--dry-run]
+#                         [--stall MIN] [--seed N] [--limit N] [--dry-run]
 #
 # Run it from a checkout kept for the farm (a detached worktree of origin/main that nothing else
 # edits; the hillclimb service on star makes one). Each start fast-forwards that checkout to
@@ -15,12 +15,16 @@
 # runs for a fixed time. --slots auto uses the cores left idle over a 5 s sample, at most 7.
 # --stall (default 20) gives a target's slot to the next one when its best score has not
 # dropped for that many minutes, so stuck targets cycle out and climbers keep going up to
-# --per hours (default 3). --limit (default: every ranked target) caps the backlog. A match (output-0*) surfaces as the plan
-# item permuter-wins, which kickoff offers first; porting it is ordinary verified work.
+# --per hours (default 3). --limit (default: every ranked target) caps the backlog.
+# --seed N (default 100, 0 to skip) first drafts candidates for up to N seedless targets
+# (tools/farm_seed.py, output in $farm/seed.log; seconds each, 30 minutes at most); the
+# window shrinks by the time it takes.
+# A match (output-0*) surfaces as the plan item permuter-wins, which kickoff offers first;
+# porting it is ordinary verified work.
 # A start while the unit is still running does nothing.
 set -euo pipefail
 
-slots=auto jobs=2 hours=8 until= per=3 stall=20 limit= dry=0
+slots=auto jobs=2 hours=8 until= per=3 stall=20 seed=100 limit= dry=0
 while [ $# -gt 0 ]; do
     case $1 in
         --slots) slots=$2; shift 2 ;;
@@ -29,9 +33,10 @@ while [ $# -gt 0 ]; do
         --until) until=$2; shift 2 ;;
         --per) per=$2; shift 2 ;;
         --stall) stall=$2; shift 2 ;;
+        --seed) seed=$2; shift 2 ;;
         --limit) limit=$2; shift 2 ;;
         --dry-run) dry=1; shift ;;
-        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "permute_farm: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -88,6 +93,19 @@ if [ "$slots" = auto ]; then
     if [ "$slots" -lt 1 ]; then
         echo "permute_farm: no free cores (load $(cut -d' ' -f1 /proc/loadavg) on $(nproc))"
         exit 0
+    fi
+fi
+if [ "$dry" = 0 ] && [ "$seed" -gt 0 ]; then
+    # A failed draft rests a week (farm_yield redraft events).
+    timeout -k 60 1800 nice -n 10 python3 tools/farm_seed.py --all --limit "$seed" \
+        --farm "$farm" >>"$farm/seed.log" 2>&1 || echo "permute_farm: farm_seed.py failed, see $farm/seed.log" >&2
+    tail -n 1 "$farm/seed.log"
+    if [ -n "$until" ]; then
+        hours=$(awk -v s=$((end - $(date +%s))) 'BEGIN { printf "%.2f", s / 3600 }')
+        if awk -v h="$hours" 'BEGIN { exit !(h < 0.5) }'; then
+            echo "permute_farm: under half an hour left before $until after seeding"
+            exit 0
+        fi
     fi
 fi
 [ -n "$limit" ] || limit=100000

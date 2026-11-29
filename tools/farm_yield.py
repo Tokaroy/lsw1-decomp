@@ -16,11 +16,13 @@ tools/permute_long.sh), its directories and the shared hillclimb ledger. Tiers, 
               stall gate stopped it): lowest best score first
     resting   left out: FLAT_LIMIT flat runs in a row, or the last setup failed, and the
               last attempt is under REST_DAYS old
-    seedless  left out: no candidate defines the function (no ledger record and no C source
-              names it, or setup found it undefined in the candidate) until the ledger has one
+    seedless  no candidate defines the function (no scored ledger snapshot, and neither the
+              built unit object nor its C source defines it): left out of the queue;
+              tools/farm_seed.py drafts one from the sweep before the farm starts, and a
+              failed draft rests REST_DAYS
 
-Events this module causes (refresh, reseed) go to `yield.log` in the farm directory; a
-refresh restarts the flat count.
+Events (refresh, reseed, redraft) go to `yield.log` in the farm directory; a refresh restarts
+the flat count.
 """
 
 from __future__ import annotations
@@ -57,6 +59,7 @@ class Run:
 class History:
     runs: list[Run] = field(default_factory=list)
     refreshed: float = 0.0
+    drafted: float = 0.0
 
 
 def _int(text: str) -> int | None:
@@ -97,9 +100,12 @@ def history(farm: Path) -> dict[str, History]:
     if events.is_file():
         for line in events.read_text().splitlines():
             parts = line.split()
-            if len(parts) >= 3 and parts[0] == "refresh":
+            if len(parts) >= 3 and parts[0] in ("refresh", "redraft"):
                 h = out.setdefault(parts[1], History())
-                h.refreshed = max(h.refreshed, float(parts[2]))
+                if parts[0] == "refresh":
+                    h.refreshed = max(h.refreshed, float(parts[2]))
+                else:
+                    h.drafted = max(h.drafted, float(parts[2]))
     return out
 
 
@@ -141,8 +147,7 @@ def ledger_improved(directory: Path, ledger: Path) -> bool:
 
 @dataclass
 class Seeds:
-    """Whether a candidate can exist for a function: a ledger record that snapshotted a source
-    (`recorded`), or a C file under src that names it as a function (weaker: a call counts)."""
+    """Targets with a scored snapshot or a definition in the compiled unit sources."""
     ledger_names: set[str]
     source_names: set[str]
 
@@ -153,17 +158,26 @@ class Seeds:
         return name in self.ledger_names or name in self.source_names
 
 
-def seeds(src: Path, ledger: Path) -> Seeds:
+def seeds(src: Path, ledger: Path, objects: Path | None = None) -> Seeds:
+    from verify_fn import Elf
     recorded = set()
     for path in ledger.glob("*/[0-9]*.json"):
         try:
             rec = json.loads(path.read_text())
         except (OSError, ValueError):
             continue
-        if rec.get("sources") and rec.get("function"):
+        if rec.get("score") is not None and rec.get("sources") and rec.get("function"):
             recorded.add(rec["function"])
-    text = "\n".join(p.read_text(errors="replace") for p in src.rglob("*.c"))
-    return Seeds(recorded, set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", text)))
+    defined = set()
+    for path in src.rglob("*.c"):
+        obj = objects / path.relative_to(src).with_suffix(".o") if objects else None
+        if obj and obj.is_file():
+            defined.update(sym.name for sym in Elf(obj).function_symbols())
+        else:
+            # A checkout without built objects can still plan from C definitions.
+            defined.update(re.findall(r"^[A-Za-z_][^\n;{}()=]*?\b(\w+)\s*\([^;{}]*\)\s*\{",
+                                      path.read_text(errors="replace"), re.M))
+    return Seeds(recorded, defined)
 
 
 def best_output(directory: Path) -> tuple[int, Path] | None:
@@ -191,15 +205,24 @@ def classify(name: str, ratio: float, size: int, farm: Path, ledger: Path, hist:
     runs = [r for r in h.runs if r.started >= h.refreshed]
     if d.is_dir() and ledger_improved(d, ledger):
         return Choice(name, "fresh", "ledger has a better candidate", (ratio * -1, size))
-    if seeded is not None and not d.is_dir():
-        if not seeded(name):
-            return None
-        if runs and runs[-1].undefined and not seeded.recorded(name):
-            return None
-    if not runs and not d.is_dir():
-        wrong = (1 - ratio) * size / 4
-        return Choice(name, "new", f"~{wrong:.0f} wrong insns, {size} B", (max(round(wrong), 1).bit_length(), size))
     last = runs[-1] if runs else None
+    failed = last and last.setup_failed and best_output(d) is None
+    wrong = (1 - ratio) * size / 4
+    key = (max(round(wrong), 1).bit_length(), size)
+    if seeded is not None and (not d.is_dir() or failed) and not seeded(name):
+        if h.drafted and now - h.drafted < REST_DAYS * 86400:
+            return None
+        return Choice(name, "seedless", "needs a compiling draft", (h.drafted, *key))
+    if failed and last.undefined and seeded is not None and seeded(name):
+        return Choice(name, "fresh", "candidate now available after undefined symbol", (-ratio, size))
+    if not runs:
+        meta = d / "permute.json"
+        if meta.is_file():
+            ratio = json.loads(meta.read_text()).get("recovered_ratio", ratio)
+            wrong = (1 - ratio) * size / 4
+            key = (max(round(wrong), 1).bit_length(), size)
+        if not d.is_dir() or h.refreshed:
+            return Choice(name, "new", f"~{wrong:.0f} wrong insns, {size} B", key)
     rested = last is None or now - last.started >= REST_DAYS * 86400
     if last and last.setup_failed:
         return Choice(name, "flat", "setup failed, retrying after rest", (1 << 30, size)) if rested else None
@@ -217,17 +240,25 @@ def classify(name: str, ratio: float, size: int, farm: Path, ledger: Path, hist:
 
 
 def rank(candidates: list[tuple[str, float, int]], farm: Path, ledger: Path,
-         now: float | None = None, seeded: Seeds | None = None) -> list[Choice]:
+         now: float | None = None, seeded: Seeds | None = None,
+         include_seedless: bool = False) -> list[Choice]:
     """candidates: (name, closeness ratio, size in bytes). Returns the ones not resting and not
     seedless, best first; seeded None treats every function as having a candidate."""
     hist = history(farm) if farm.is_dir() else {}
     chosen = [c for c in (classify(n, r, s, farm, ledger, hist, now, seeded) for n, r, s in candidates) if c]
-    return sorted(chosen, key=lambda c: (TIERS.index(c.tier), c.key, c.name))
+    tiers = (*TIERS, "seedless") if include_seedless else TIERS
+    return sorted((c for c in chosen if c.tier in tiers), key=lambda c: (tiers.index(c.tier), c.key, c.name))
 
 
-def _event(farm: Path, *words) -> None:
+def event(farm: Path, *words) -> None:
     with (farm / EVENTS).open("a") as f:
         f.write(" ".join(str(w) for w in words) + "\n")
+
+
+def archive_directory(d: Path, now: float) -> None:
+    dest = d.parent / "archive" / f"{d.name}-{int(now)}-{time.time_ns()}"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    d.rename(dest)
 
 
 def prepare(choices: list[Choice], farm: Path, now: float | None = None) -> None:
@@ -237,10 +268,8 @@ def prepare(choices: list[Choice], farm: Path, now: float | None = None) -> None
     for c in choices:
         d = farm / c.name
         if c.tier == "fresh" and d.is_dir():
-            dest = farm / "archive" / f"{c.name}-{time.strftime('%Y%m%d%H%M%S', time.localtime(now))}"
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(d), str(dest))
-            _event(farm, "refresh", c.name, int(now))
+            archive_directory(d, now)
+            event(farm, "refresh", c.name, int(now))
         elif c.tier == "climbing" and d.is_dir():
             best = best_output(d)
             meta_path = d / "permute.json"
@@ -255,4 +284,4 @@ def prepare(choices: list[Choice], farm: Path, now: float | None = None) -> None
             (d / "base_plain.c").unlink(missing_ok=True)   # the output has no PERM focus macros
             meta.update(focus_regions=0, reseeded_from=best[1].name)
             meta_path.write_text(json.dumps(meta, indent=2) + "\n")
-            _event(farm, "reseed", c.name, int(now), best[0])
+            event(farm, "reseed", c.name, int(now), best[0])

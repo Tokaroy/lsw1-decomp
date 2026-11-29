@@ -171,15 +171,10 @@ def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset
     prepare, refresh and reseed the chosen directories; explain(line) gets one line per target.
     seeded (default: built from src and the ledger) leaves out functions with no candidate."""
     farm = farm or shared_work.farm_dir()
-    wins, cands = farm_wins(farm), []
-    for name, reason in parked.items():
-        ratio = park_closeness(reason)
-        if ratio is None or ratio < RETRY_RATIO or name in wins or not unmatched(name, idx, strict):
-            continue
-        cands.append((name, ratio, idx["by_name"][name][0]["size"]))
+    cands = farm_candidates(parked, idx, strict, farm)
     ledger = ledger or shared_work.ledger_dir()
     if seeded is True:
-        seeded = farm_yield.seeds(ROOT / "src", ledger)
+        seeded = default_seeds(ledger)
     chosen = farm_yield.rank(cands, farm, ledger, seeded=seeded or None)
     if prepare:
         farm_yield.prepare(chosen, farm)
@@ -188,6 +183,42 @@ def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset
             explain(f"{c.tier:9} {c.name}  {c.why}")
         explain(f"{len(chosen)} of {len(cands)} candidates; {len(cands) - len(chosen)} resting or without a candidate")
     return [c.name for c in chosen]
+
+
+def default_seeds(ledger: Path) -> "farm_yield.Seeds":
+    objects = ROOT / "build" / "GL5E4F" / "src"
+    return farm_yield.seeds(ROOT / "src", ledger, objects if objects.is_dir() else None)
+
+
+def farm_candidates(parked: dict[str, str], idx: dict, strict: set[str] | frozenset,
+                    farm: Path) -> list[tuple[str, float, int]]:
+    """(name, closeness, size) for unmatched parked functions at RETRY_RATIO or closer that the
+    farm has not matched yet."""
+    wins, cands = farm_wins(farm), []
+    for name, reason in parked.items():
+        ratio = park_closeness(reason)
+        if ratio is None or ratio < RETRY_RATIO or name in wins or not unmatched(name, idx, strict):
+            continue
+        cands.append((name, ratio, idx["by_name"][name][0]["size"]))
+    return cands
+
+
+def farm_seedless(parked: dict[str, str] | None = None, idx: dict | None = None,
+                  strict: set[str] | frozenset | None = None, farm: Path | None = None,
+                  ledger: Path | None = None, seeded: "farm_yield.Seeds | None" = None) -> list[str]:
+    """Farm candidates that no candidate defines and that are not resting after a failed
+    draft, in the farm's order (tools/farm_seed.py drafts them). parked, idx and strict
+    default to config/plan.toml and the current report."""
+    if idx is None:
+        report = load_report()
+        idx, strict = index_report(report), strict_only(report)
+    parked = parked_names(load_plan()) if parked is None else parked
+    farm = farm or shared_work.farm_dir()
+    ledger = ledger or shared_work.ledger_dir()
+    cands = farm_candidates(parked, idx, strict or frozenset(), farm)
+    seeded = seeded or default_seeds(ledger)
+    return [c.name for c in farm_yield.rank(cands, farm, ledger, seeded=seeded, include_seedless=True)
+            if c.tier == "seedless"]
 
 
 def retry_item(parked: dict[str, str], idx: dict, strict: set[str] | frozenset) -> dict:

@@ -385,7 +385,8 @@ def plan_lines(state: dict) -> list[str]:
         return lines + ["\nRecommendation: no recommendable plan item; revise config/plan.toml (docs/strategy.md#revising-the-plan)."]
     item = nxt["item"]
     lines.append(f"\nRecommendation: {plan.describe_next(ps)}")
-    pre = sweep_commands(state["sweep"], item["units"])
+    # Farm matches are already strict matches; porting them needs no sweep first.
+    pre = [] if item.get("farm") else sweep_commands(state["sweep"], item["units"])
     if pre:
         lines.append(f"  first, the sweep is {state['sweep']['state']} ({state['sweep']['why']}): " + " && ".join(pre))
     if not nxt.get("mine"):
@@ -393,8 +394,19 @@ def plan_lines(state: dict) -> list[str]:
     matched = sweep_matched(state.get("rows"), item.get("functions", []))
     if matched:
         lines.append(sweep_apply_line(matched))
+    if item.get("farm"):
+        lines += farm_port_lines(item.get("functions", []))
     lines.append(f"  python3 tools/plan.py --item {item['id']}    # its functions")
     return lines
+
+
+def farm_port_lines(names: list[str]) -> list[str]:
+    """How to port permuter farm matches: review the score-0 output, port it, verify strictly."""
+    farm = plan.shared_work.farm_dir()
+    head = names[0] if names else "NAME"
+    return [f"  python3 tools/permute_review.py {head} --root {farm}    # its score-0 output; port it by hand",
+            f"  python3 tools/verify_fn.py {head} --build --strict-symbols",
+            f"  python3 tools/sprint_finish.py --unit src/UNIT.c --matched-from-diff --merge"]
 
 
 def worktree_summary() -> str | None:
@@ -678,6 +690,9 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
     if lane == "sweep":
         print("  python3 tools/sweep.py --apply && bash build.sh")
         print("  python3 tools/sprint_finish.py FN... --unit sweep --queue FN... --merge")
+    elif lane == "plan" and item_id == plan.FARM_ID:
+        for line in farm_port_lines(queue):
+            print(line)
     elif lane == "plan":
         swept_names = {r["name"] for r in swept}
         head = next((n for n in queue if n not in swept_names), None)
