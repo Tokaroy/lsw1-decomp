@@ -78,7 +78,9 @@ def snapshot() -> dict:
     m = report["measures"]
     ok = strict_gap.verified(path, report)
     gap = [r for r in strict_gap.candidates(report, 90.0) if r["name"] in ok]
+    pct = m.get("matched_code_percent")
     return {"functions": int(m["matched_functions"]), "code": int(float(m["matched_code"])),
+            "code_percent": None if pct is None else float(pct),
             "strict_only_functions": len(gap), "strict_only_bytes": sum(r["size"] for r in gap),
             "dol_sha1": hashlib.sha1(DOL.read_bytes()).hexdigest() if DOL.is_file() else None,
             "head": run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()}
@@ -304,12 +306,22 @@ def record_baseline(queue: list[str], allow_behind: bool = False, idle_cap: floa
     BASELINE.write_text(json.dumps(snap, indent=2))
     print(f"baseline: {snap['functions']:,} functions, {snap['code']:,} bytes, "
           f"{snap['strict_only_functions']} strict-only; saved to {BASELINE.relative_to(ROOT)}")
+    print(f"baseline hillclimb: {hillclimb_record(None, snap)}")
     # The baseline closes kickoff: a timer still in setup moves to matching here, so a
     # run that never switches by hand does not book all its matching as setup (#74).
     if timing.exists() and json.loads(timing.read_text()).get("active") == "setup":
         phase(timing, "matching", cap=idle_cap)
         print("timer: setup -> matching")
     return 0
+
+
+def hillclimb_record(base: dict | None, snap: dict) -> str:
+    """Pasteable `--metric` / `--score` line. Before percent is the kickoff baseline's
+    `code_percent`; the score is matched functions plus strict-only functions."""
+    from matching_progress import hillclimb_line
+    measures = {"matched_code_percent": snap.get("code_percent"),
+                "matched_functions": snap.get("functions") or 0}
+    return hillclimb_line(measures, snap.get("strict_only_functions") or 0, base)
 
 
 def new_verified_names(base: dict | None, results: dict[str, bool]) -> list[str] | None:
@@ -511,8 +523,10 @@ def main(argv=None) -> int:
               f"{base['code']:,} → {snap['code']:,}{drift}; strict-only "
               f"{base['strict_only_functions']} → {snap['strict_only_functions']} functions, "
               f"{base['strict_only_bytes']:,} → {snap['strict_only_bytes']:,} bytes")
+        print(f"- Hillclimb: {hillclimb_record(base, snap)}")
     else:
         print(f"- Report: functions {snap['functions']:,}, code bytes {snap['code']:,} (no baseline saved)")
+        print(f"- Hillclimb: {hillclimb_record(None, snap)}")
     print(f"- DOL: {'byte-identical' if same_dol else 'CHANGED'} (sha1 {str(snap['dol_sha1'])[:8]}…)")
     print("- Donor: <one line, or \"no OpenSaga hits\">\n- Headers: <fields added with their consumer, or none>")
     tools = tool_commits()

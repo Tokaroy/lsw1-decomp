@@ -350,6 +350,7 @@ Sprint: `UNIT` (N matched, M parked)
 
 - Promoted: none | UNIT (bytes), verify_unit and linked range clean
 - Report: functions A → B, code bytes C → D (includes main drift: yes/no); strict-only E → F
+- Hillclimb: `--metric "A% → B%" --score N` (the finish script prints this; do not read report.json)
 - DOL: byte-identical (`bash build.sh`); `matching_progress.py` passes
 - Donor: <one line, or "no OpenSaga hits">
 - Headers: <fields added with their consumer, or none>

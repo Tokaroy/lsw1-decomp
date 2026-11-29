@@ -7,6 +7,7 @@ Usage:
   python3 tools/matching_progress.py --report
   python3 tools/matching_progress.py --json
   python3 tools/matching_progress.py --strict-gap   # add strict-verified functions objdiff scores <100%
+  python3 tools/matching_progress.py --handoff      # one line for hillclimb --metric and --score
 """
 
 import argparse
@@ -14,7 +15,12 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import progress
+
+# Same file sprint_finish.py writes at kickoff. Read here so a run can print the
+# before → after line without importing the finish tool (that import is heavy).
+BASELINE = Path(__file__).resolve().parent.parent / "work" / "sprint_baseline.json"
 
 
 def source_backed_unit_count() -> int:
@@ -58,6 +64,40 @@ def split_file_has_objects() -> bool:
     return False
 
 
+def strict_only_gap(report_path: Path, check=None) -> dict:
+    """Strict-verified functions objdiff still scores under 100%.
+
+    Uses the report cache in `strict_gap.verified`. Repeating `--strict-gap` used to call
+    `strict_match` for every candidate on every invocation (about 10–20s, and runs do it
+    several times). The first call after a build still checks; later calls read the cache.
+    """
+    import strict_gap
+    report = json.loads(Path(report_path).read_text())
+    ok = strict_gap.verified(Path(report_path), report, check=check)
+    rows = [r for r in strict_gap.candidates(report, 90.0) if r["name"] in ok]
+    return {"functions": len(rows), "bytes": sum(r["size"] for r in rows)}
+
+
+def hillclimb_line(measures: dict, strict_functions: int, baseline: dict | None) -> str:
+    """One pasteable line: `--metric "before% → after%"` and `--score N`.
+
+    The score is objdiff `matched_functions` plus strict-only functions, the figure the
+    hillclimb brief asks for. The before percent comes from the kickoff baseline when that
+    baseline stored `code_percent`; otherwise the metric is the current percent only.
+    """
+    after = measures.get("matched_code_percent")
+    before = (baseline or {}).get("code_percent") if baseline else None
+    matched = int(measures.get("matched_functions") or 0)
+    score = matched + int(strict_functions)
+    if before is not None and after is not None:
+        metric = f"{float(before):.6f}% → {float(after):.6f}%"
+    elif after is not None:
+        metric = f"{float(after):.6f}%"
+    else:
+        metric = "unknown"
+    return f'--metric "{metric}" --score {score}'
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Show current objdiff code matching progress",
@@ -80,7 +120,15 @@ def main() -> None:
         help="Also count functions that pass verify_fn.py --strict-symbols but sit below 100%% in objdiff "
              "(literal relocs on section symbols). Reported separately; the objdiff figures are unchanged.",
     )
+    parser.add_argument(
+        "--handoff",
+        action="store_true",
+        help="Print one line for hillclimb --metric and --score. Implies --strict-gap. "
+             "Prints that line instead of the report.",
+    )
     args = parser.parse_args()
+    if args.handoff:
+        args.strict_gap = True
 
     if args.report and not progress.generate_report():
         sys.exit(1)
@@ -96,12 +144,15 @@ def main() -> None:
     source_files = decompiled_source_count()
     has_object_splits = split_file_has_objects()
 
-    gap = None
-    if args.strict_gap:
-        import strict_gap
-        passed = [r for r in strict_gap.candidates(json.loads(Path(progress.REPORT_PATH).read_text()), 90.0)
-                  if strict_gap.strict_match(r["name"])]
-        gap = {"functions": len(passed), "bytes": sum(r["size"] for r in passed)}
+    gap = strict_only_gap(Path(progress.REPORT_PATH)) if args.strict_gap else None
+
+    if args.handoff:
+        baseline = json.loads(BASELINE.read_text()) if BASELINE.is_file() else None
+        print(hillclimb_line(matching, gap["functions"] if gap else 0, baseline))
+        if baseline is None or baseline.get("code_percent") is None:
+            print("baseline has no code_percent; --metric is the current figure only "
+                  "(kickoff --start saves it)", file=sys.stderr)
+        return
 
     if args.json:
         payload = {
