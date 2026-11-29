@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
 # Unattended permuter farm: works the plan's parked near misses on idle CPU, spending no tokens.
 #
-#   tools/permute_farm.sh [--slots N] [--jobs N] [--hours H] [--per H] [--limit N] [--dry-run]
+#   tools/permute_farm.sh [--until HH:MM | --hours H] [--slots N|auto] [--jobs N] [--per H]
+#                         [--limit N] [--dry-run]
 #
 # Run it from a checkout kept for the farm (a detached worktree of origin/main that nothing else
 # edits; the hillclimb service on star makes one). Each start fast-forwards that checkout to
 # origin/main, builds it, points its work/permute at the shared farm directory
 # (`python3 tools/shared_work.py`/permute-farm, which outlives worktrees) and queues
-# `plan.py --farm-backlog` with tools/permute_long.sh under the unit lsw1-permute-farm.
-# Permuter setup takes each function's best candidate from the shared hillclimb ledger.
-# A match (output-0*) surfaces as the plan item permuter-wins, which kickoff offers first;
-# porting it is ordinary verified work (`verify_fn.py NAME --build --strict-symbols`).
+# `plan.py --farm-backlog --prepare` with tools/permute_long.sh under the unit lsw1-permute-farm.
+# The backlog is ranked by likely yield (tools/farm_yield.py): targets the ledger has since
+# improved are set up again, targets still climbing restart from their best output, plateaued
+# ones rest. --until ends the queue at that local time (a night window; TZ applies), --hours
+# runs for a fixed time. --slots auto uses the cores the load average leaves free, at most 7.
+# --limit defaults to twice what the window can run. A match (output-0*) surfaces as the plan
+# item permuter-wins, which kickoff offers first; porting it is ordinary verified work.
 # A start while the unit is still running does nothing.
 set -euo pipefail
 
-slots=6 jobs=2 hours=20 per=2 limit=40 dry=0
+slots=auto jobs=2 hours=8 until= per=2 limit= dry=0
 while [ $# -gt 0 ]; do
     case $1 in
         --slots) slots=$2; shift 2 ;;
         --jobs) jobs=$2; shift 2 ;;
-        --hours) hours=$2; shift 2 ;;
+        --hours) hours=$2; until=; shift 2 ;;
+        --until) until=$2; shift 2 ;;
         --per) per=$2; shift 2 ;;
         --limit) limit=$2; shift 2 ;;
         --dry-run) dry=1; shift ;;
-        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "permute_farm: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -53,7 +58,39 @@ ln -sfn "$farm" work/permute
 if [ "$dry" = 0 ]; then
     bash build.sh >"$farm/build.log" 2>&1 || { echo "permute_farm: build failed, see $farm/build.log" >&2; exit 1; }
 fi
-mapfile -t targets < <(python3 tools/plan.py --no-remote --farm-backlog | head -n "$limit")
+if [ -n "$until" ]; then
+    end=$(date -d "$until" +%s) || { echo "permute_farm: bad --until $until" >&2; exit 2; }
+    now=$(date +%s)
+    [ "$end" -gt "$now" ] || end=$(date -d "tomorrow $until" +%s)
+    hours=$(awk -v s=$((end - now)) 'BEGIN { printf "%.2f", s / 3600 }')
+    if awk -v h="$hours" 'BEGIN { exit !(h > 12) }'; then
+        echo "permute_farm: outside the night window (ends $until in ${hours}h)"
+        exit 0
+    fi
+    if awk -v h="$hours" 'BEGIN { exit !(h < 0.5) }'; then
+        echo "permute_farm: under half an hour left before $until"
+        exit 0
+    fi
+fi
+if [ "$slots" = auto ]; then
+    free=$(awk -v n="$(nproc)" '{ f = n - int($1 + 0.999); print (f > 0 ? f : 0) }' /proc/loadavg)
+    slots=$(( free / jobs ))
+    [ "$slots" -le 7 ] || slots=7
+    if [ "$slots" -lt 1 ]; then
+        echo "permute_farm: no free cores (load $(cut -d' ' -f1 /proc/loadavg) on $(nproc))"
+        exit 0
+    fi
+fi
+[ -n "$limit" ] || limit=$(awk -v s="$slots" -v h="$hours" -v p="$per" \
+    'BEGIN { n = 2 * s * h / p; printf "%d", (n == int(n) ? n : int(n) + 1) }')
+prep=(--prepare)
+[ "$dry" = 0 ] || prep=()
+# The ranking with each target's tier and reason: $farm/yield-plan.txt.
+ranked=$(python3 tools/plan.py --no-remote --farm-backlog --explain "${prep[@]}" 2>"$farm/yield-plan.txt") \
+    || { echo "permute_farm: plan.py --farm-backlog failed:" >&2; tail -n 5 "$farm/yield-plan.txt" >&2; exit 1; }
+tail -n 1 "$farm/yield-plan.txt"
+awk '{ print $1 }' "$farm/yield-plan.txt" | head -n -1 | head -n "$limit" | sort | uniq -c | tr '\n' ' '; echo
+mapfile -t targets < <(printf '%s\n' "$ranked" | sed '/^$/d' | head -n "$limit")
 if [ "${#targets[@]}" = 0 ]; then
     echo "permute_farm: no parked near misses to farm"
     exit 0

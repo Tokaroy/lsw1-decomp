@@ -188,10 +188,13 @@ shaped so such a run always has somewhere useful to go:
 - **Candidates outlive the run.** `hillclimb.py` snapshots go to the main checkout's
   `work/hillclimb` (`tools/shared_work.py`), not the run's worktree, so a later attempt or the
   permuter starts from a park's best candidate instead of from scratch.
-- **The permuter farm climbs without tokens.** `tools/permute_farm.sh` runs on star's idle
-  CPU from its own checkout and works every parked function at 85% or better, never-farmed
-  first (`plan.py --farm-backlog`), for hours per target instead of a 180 s burst. A farm
-  match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
+- **The permuter farm climbs without tokens.** `tools/permute_farm.sh` runs nightly on
+  star's idle cores from its own checkout and works every parked function at 85% or better,
+  for hours per target instead of a 180 s burst. `plan.py --farm-backlog` ranks by likely
+  yield (`tools/farm_yield.py`): functions the ledger has since improved start over from the
+  better candidate, functions still climbing restart from their best output, never-farmed
+  ones follow with the fewest wrong instructions first, and functions that plateaued twice
+  rest for a week. A farm match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
   `permute_review.py NAME --root FARM` and verify it like any other match.
 
 ## Rules that do not change

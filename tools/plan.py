@@ -41,10 +41,10 @@ whose reason records a best of at least RETRY_RATIO ("best N/M"), closest first.
 re-parks one (`--park` on a parked function) replaces its reason with a "retried:" one, which
 leaves the lane, so each near miss gets one fresh attempt. After that the unattended permuter
 farm (`tools/permute_farm.sh`) works every parked function at RETRY_RATIO or closer with no
-tokens spent, never-farmed first (`--farm-backlog`). A function the farm matched (an
-`output-0*` in `shared_work.farm_dir()`) becomes the synthetic item `permuter-wins` (stage
-`retry`), which ranks ahead of every other item: porting a found match is the cheapest progress
-there is.
+tokens spent, likeliest yield first (`--farm-backlog`; tools/farm_yield.py ranks, refreshes
+and reseeds). A function the farm matched (an `output-0*` in `shared_work.farm_dir()`)
+becomes the synthetic item `permuter-wins` (stage `retry`), which ranks ahead of every other
+item: porting a found match is the cheapest progress there is.
 `plan_targets()` is what other tools default to: this checkout's claimed item, else the next item.
 """
 from __future__ import annotations
@@ -61,6 +61,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import farm_yield  # noqa: E402
 import shared_work  # noqa: E402
 
 PLAN = ROOT / "config" / "plan.toml"
@@ -163,18 +164,26 @@ def farm_item(idx: dict, strict: set[str] | frozenset, wins: set[str]) -> dict:
 
 
 def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset,
-                 farm: Path | None = None) -> list[str]:
-    """Parked functions at RETRY_RATIO or closer for the permuter farm: unmatched, not already a
-    farm win; never-farmed first, then least recently farmed, closest first within each."""
+                 farm: Path | None = None, ledger: Path | None = None, prepare: bool = False,
+                 explain=None) -> list[str]:
+    """Parked functions at RETRY_RATIO or closer for the permuter farm (unmatched, not already a
+    farm win), ranked by likely yield (tools/farm_yield.py); resting targets are left out. With
+    prepare, refresh and reseed the chosen directories; explain(line) gets one line per target."""
     farm = farm or shared_work.farm_dir()
-    wins, rows = farm_wins(farm), []
+    wins, cands = farm_wins(farm), []
     for name, reason in parked.items():
         ratio = park_closeness(reason)
         if ratio is None or ratio < RETRY_RATIO or name in wins or not unmatched(name, idx, strict):
             continue
-        d = farm / name
-        rows.append((d.is_dir(), d.stat().st_mtime if d.is_dir() else 0.0, -ratio, name))
-    return [n for *_, n in sorted(rows)]
+        cands.append((name, ratio, idx["by_name"][name][0]["size"]))
+    chosen = farm_yield.rank(cands, farm, ledger or shared_work.ledger_dir())
+    if prepare:
+        farm_yield.prepare(chosen, farm)
+    if explain:
+        for c in chosen:
+            explain(f"{c.tier:9} {c.name}  {c.why}")
+        explain(f"{len(chosen)} of {len(cands)} candidates; {len(cands) - len(chosen)} resting")
+    return [c.name for c in chosen]
 
 
 def retry_item(parked: dict[str, str], idx: dict, strict: set[str] | frozenset) -> dict:
@@ -714,7 +723,11 @@ def main(argv=None) -> int:
                     help="record a plateau as a [[parked]] row in config/plan.toml")
     ap.add_argument("--no-remote", action="store_true", help="do not ask GitHub for open t3/plan-* PRs")
     ap.add_argument("--farm-backlog", action="store_true",
-                    help="print parked near misses for the permuter farm, one name per line")
+                    help="print parked near misses for the permuter farm, likeliest yield first, one per line")
+    ap.add_argument("--prepare", action="store_true",
+                    help="with --farm-backlog: refresh and reseed the chosen farm directories")
+    ap.add_argument("--explain", action="store_true",
+                    help="with --farm-backlog: print each target's tier and reason to stderr")
     args = ap.parse_args(argv)
     if args.park:
         try:
@@ -728,7 +741,9 @@ def main(argv=None) -> int:
         return 0
     if args.farm_backlog:
         report = load_report()
-        names = farm_backlog(parked_names(load_plan()), index_report(report), strict_only(report))
+        names = farm_backlog(parked_names(load_plan()), index_report(report), strict_only(report),
+                             prepare=args.prepare,
+                             explain=(lambda line: print(line, file=sys.stderr)) if args.explain else None)
         print("\n".join(names))
         return 0
     if args.release:
