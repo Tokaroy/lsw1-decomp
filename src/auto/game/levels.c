@@ -3562,6 +3562,100 @@ static inline void LevelsDrawSpecial(f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz
 }
 
 f32 NuFmod(f32, f32);
+
+extern f32 lbl_801A0500[];
+extern f32 lbl_801A0504[];
+extern f32 lbl_801A0508[];
+extern f32 lbl_803E0108[];
+extern f32 NuRndrHackWaterLevel[];
+extern f32 lbl_803EAB60[];
+extern f32 lbl_803EAB70[];
+extern f32 lbl_803E8640[];
+extern f32 lbl_803E8420[];
+extern f32 lbl_803E8394[];
+extern f32 lbl_803E8650[];
+extern f32 lbl_80408E9C;
+extern s32 lbl_80408F20;
+extern f32 lbl_8040AFA0;
+extern s32 lbl_80409138;
+extern s32 lbl_8040AF10;
+extern f32 lbl_8040AF74;
+extern f32 lbl_8040AF88;
+extern f32 lbl_803E839C[];
+void fn_800D59F0(void);
+
+inline static void LevelAdvanceClock(f32 *clock)
+{
+    f32 previous = clock[0];
+    f32 step = lbl_80408E9C;
+    f32 phase = clock[2] + step;
+    f32 period = lbl_801A0500[0];
+
+    clock[0] = previous + step;
+    clock[1] = previous;
+    clock[2] = phase;
+    if (phase >= period) {
+        f32 wrap = period;
+        asm("" : "+f"(wrap));
+        do {
+            phase -= wrap;
+        } while (phase >= wrap);
+        clock[2] = phase;
+    }
+    ++(*(s32 *)&clock[3]);
+}
+
+void fn_800B3980(void)
+{
+    f32 target;
+    f32 limit;
+    f32 sample;
+    f32 new_var;
+
+    if (lbl_8040912C != 0) {
+        LevelAdvanceClock(lbl_803E0108);
+    } else {
+        LevelAdvanceClock(NuRndrHackWaterLevel);
+        LevelAdvanceClock(lbl_803EAB60);
+        LevelAdvanceClock(lbl_803EAB70);
+        lbl_8040AFA0 += lbl_80408E9C;
+        ++lbl_80409138;
+        if (lbl_8040AFAC == 0) {
+            if (lbl_80408F20 == 0 && (gPlayer1Pointer[0] != 0 || gPlayer1Pointer[1] != 0)) {
+                LevelAdvanceClock(lbl_803E8640);
+            }
+            LevelAdvanceClock(lbl_803E8420);
+            fn_800D59F0();
+        }
+    }
+    LevelAdvanceClock(lbl_803E8394);
+    LevelAdvanceClock(lbl_803E8650);
+    sample = lbl_803E839C[0];
+    limit = lbl_801A0504[0];
+    lbl_8040AF10 = NuFmod(sample, limit) < lbl_801A0508[0];
+    do {
+        fn_800D64B0();
+        new_var = lbl_8040AF74;
+        target = lbl_8040AF88;
+        if (new_var > target) {
+            lbl_8040AF74 -= lbl_80408E9C;
+            if (lbl_8040AF74 < target) {
+                asm volatile("" : "+f"(target));
+                goto clamp;
+            }
+            goto done;
+        } else if (lbl_8040AF74 < target) {
+            lbl_8040AF74 += lbl_80408E9C;
+            if (lbl_8040AF74 > target) {
+            clamp:
+                lbl_8040AF74 = target;
+            }
+        }
+    done:
+        lbl_80409134 = ((lbl_80409134 * 0x24CD) - -1) & 0xFFFF;
+    } while (0);
+}
+
 extern f32 lbl_803E839C[];
 extern s32 lbl_80409520;
 extern f32 lbl_80409524;

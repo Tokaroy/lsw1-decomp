@@ -610,22 +610,26 @@ void fn_801268CC(NUFORCEOBJECT *object) {
     struct NUFORCEGROUP_s *group;
     NUFORCEOBJECT **items;
     NUFORCEOBJECT *child;
+    void *null_actor;
     s32 i;
+    void *cleared;
 
     if (object != NULL) {
         if (object->params->unk4 == 8) {
             group = object->group;
             i = 0;
             if (i < group->count) {
+                null_actor = NULL;
                 items = group->items;
                 do {
                     child = *items;
                     items++;
                     child->flags = (child->flags | 0x100) & 0xEFFF;
-                    if (child->actor != NULL) {
-                        child->actor->player->object = NULL;
+                    if (child->actor != null_actor) {
+                        child->actor->player->object = null_actor;
                         fn_80103590(child->actor, 0);
-                        child->actor = NULL;
+                        cleared = null_actor;
+                        child->actor = cleared;
                     }
                     i++;
                 } while (i < group->count);

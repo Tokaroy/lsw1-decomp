@@ -413,17 +413,25 @@ s32 NuPortalVisibility(NUGSCN* scene)
     NUVEC near_position;
     NUVEC* camera_position;
     f32 near_clip;
-    f32 x, y, z;
+    f32 x;
+    f32 y;
+    f32 z;
     NUFRUSTRUM* frustum;
     u32 i;
+
     fn_80037DA8();
-    if (lbl_80407CA4 != 0) camera_position = lbl_80407CA4;
-    else camera_position = &lbl_8020D8E8;
+    if (lbl_80407CA4 != 0) {
+        camera_position = lbl_80407CA4;
+    } else {
+        camera_position = &lbl_8020D8E8;
+    }
     if (lbl_80407C94 == 0) {
         fn_80037DB8(scene);
         return 0;
     }
-    if (scene->portal.max_portals == 0 || scene->portal.numRooms == 0 || scene->portalInstanceCount == 0) return 0;
+    if (scene->portal.max_portals == 0 || scene->portal.numRooms == 0 || scene->portalInstanceCount == 0) {
+        return 0;
+    }
     lbl_8040A330 = &scene->portal.num_frusta;
     scene->portal.num_frusta = 0;
     lbl_8040A334 = scene->portal.frusta;
@@ -434,12 +442,14 @@ s32 NuPortalVisibility(NUGSCN* scene)
     near_clip = *(f32*)((u8*)lbl_8040A320 + 0x48);
     lbl_8040A31C = NuPortalWhichRoom(scene, camera_position);
     scene->portal.camera_room = lbl_8040A31C;
-    if (lbl_8040A31C == -1) return 0;
+    if (lbl_8040A31C == -1) {
+        return 0;
+    }
     x = lbl_8020D898.m[2][0] * near_clip + lbl_8020D8E8.x;
     y = lbl_8020D898.m[2][1] * near_clip + lbl_8020D8E8.y;
+    lbl_803145D0.y = (lbl_8020D8D8.y = lbl_8020D898.m[2][1]);
     z = lbl_8020D898.m[2][2] * near_clip + lbl_8020D8E8.z;
     lbl_8020D8D8.x = lbl_8020D898.m[2][0];
-    lbl_8020D8D8.y = lbl_8020D898.m[2][1];
     lbl_8020D8D8.z = lbl_8020D898.m[2][2];
     lbl_803145D0.z = lbl_8020D898.m[2][2];
     near_position.x = x;
@@ -447,11 +457,12 @@ s32 NuPortalVisibility(NUGSCN* scene)
     near_position.z = z;
     lbl_8020D8D8.d = -(x * lbl_8020D898.m[2][0] + y * lbl_8020D898.m[2][1] + z * lbl_8020D898.m[2][2]);
     lbl_803145D0.x = lbl_8020D898.m[2][0];
-    lbl_803145D0.y = lbl_8020D898.m[2][1];
     lbl_803145D0.d = -(lbl_8020D8E8.x * lbl_8020D898.m[2][0] + lbl_8020D8E8.y * lbl_8020D898.m[2][1] + lbl_8020D8E8.z * lbl_8020D898.m[2][2]);
     frustum = buildFrustrum(&lbl_801B0EE4, &lbl_801B0ED8, -2);
     drawViewFrustrum();
-    for (i = 0; i < (u32)scene->portal.numRooms; i++) scene->portal.rooms[i].flags &= ~0x20000000;
+    for (i = 0; i < (u32)scene->portal.numRooms; i++) {
+        scene->portal.rooms[i].flags &= ~0x20000000;
+    }
     roomRecursive(scene, frustum, lbl_8040A31C, -1, 0);
     if (lbl_80407C98 != -1 && lbl_80407C98 < scene->sphereCount) {
         NUPORTALSPHERE* sphere = &scene->spheres[lbl_80407C98];

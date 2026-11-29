@@ -6341,6 +6341,68 @@ void Move_PROTOCOL(u8 *actor)
     FallLandCode(actor);
 }
 
+extern f32 lbl_8040988C;
+extern f32 lbl_801A97C4[];
+extern f32 lbl_801A97C8[];
+
+void fn_80100218(u8 *actor)
+{
+    f32 timer19;
+    f32 timer26;
+    f32 remaining;
+    f32 zero;
+    s32 buttons;
+    u8 state;
+    s32 mask80;
+    s32 mask40;
+    u8 *motion;
+    u8 *refreshedMotion;
+    u8 *remainingMotion;
+    u8 *pad;
+
+    motion = *(u8 **)(actor + 0xEEC);
+    pad = *(u8 **)(motion + 0x61C);
+    buttons = *(s32 *)(pad + 8);
+    mask40 = buttons & 0x40;
+    mask80 = buttons & 0x80;
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_8040988C, lbl_801A97C4[0]);
+    (*(u8 **)(actor + 0xEEC))[0x7B4] = 1;
+    ;
+    ;
+    refreshedMotion = actor + 0xF24;
+    *(s32 *)refreshedMotion |= 0x10000000;
+    if ((*(u8 **)(actor + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x714) = *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x714) - lbl_80408E9C;
+        refreshedMotion = *(u8 **)(actor + 0xEEC);
+        zero = lbl_801A97C8[0];
+        timer19 = *(f32 *)(refreshedMotion + 0x714);
+        if (timer19 <= zero) {
+            ((s8 *)refreshedMotion)[0x7DF] = -1;
+        }
+    }
+    motion = *(u8 **)(actor + 0xEEC);
+    if (motion[0x7DF] == 0x26) {
+        timer26 = *(f32 *)(motion + 0x714);
+        if (timer26 > 0.0f) {
+            *(f32 *)(motion + 0x714) = timer26 - lbl_80408E9C;
+        }
+        remainingMotion = *(u8 **)(actor + 0xEEC);
+        remaining = *(f32 *)(remainingMotion + 0x714);
+        if (remaining <= 0.0f && actor[0x285] != 0) {
+            ((s8 *)remainingMotion)[0x7DF] = -1;
+            *(f32 *)(actor + 0x78) = 0.0f;
+            *(f32 *)(actor + 0x80) = 0.0f;
+        }
+    }
+    ForcedBackCode(actor);
+    timer26 = timer26;
+    fn_800F99D4(actor, mask40, mask80, 0, 0, 1);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+}
+
 void fn_800FF014(u8 *actor)
 {
     UpdateMotionTimers(actor, MOTION_FN_800FF014);

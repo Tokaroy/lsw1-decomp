@@ -2298,10 +2298,6 @@ function = "clipPortal"
 reason = "Best 141/172 (nuqfnt, candidate in source), 170 emitted instructions. Inline transformed extents and rectangle intersection confirmed; register allocation, explicit minimum-x store arms and shared rejection epilogue remain different. Variant search did not close it; keep the 32-bit room argument so roomRecursive stays strict. Next: model intersection inputs separately from output extents to preserve both minimum-x stores and the maximum-pointer lifetime."
 
 [[parked]]
-function = "NuPortalVisibility"
-reason = "Best 172/173 (nuqfnt, candidate in source), same instruction count and verified references. Order search and a final 180 s permuter burst leave only lbl_803145D0.y stored after the near-position locals instead of before them. Next: inspect the inline plane/vector construction shape and RTL scheduling dependencies around that one store; keep the GC debug scale literal 1.0f."
-
-[[parked]]
 function = "fn_8001FD98"
 reason = "Best viable draft 122/387 (nuqfnt, local work/fd98-unit.c). OpenSaga NuQFntPrintJustifiedRSW confirms word fitting and spacing; repaired seven FPR arguments, f32 scale loads and UTF16 scratch storage. An earlier 152/387 draft had incorrect integer scale loads and is rejected. Next: replace raw font accesses with the existing GC font view and aligned u16 line[256]/space[2], then reproduce the target 0x2d8 frame and retain the matched forwarding wrapper."
 
@@ -2336,10 +2332,6 @@ reason = "Already strict VERIFIED in #151: 29/29, 116 B (nuqfnt), reconfirmed in
 [[parked]]
 function = "fn_8002BB60"
 reason = "Best 120/137 (nuqfnt_ngc, candidate in source). Second pass tested geom-plus-trailing-word allocation records, member/array address forms and all six scalar-copy orders; no improvement. The +0x50/+4 address folding and r6/r7 swap in the 0x44 copy remain. Next: inspect ProDG RTL for the two aggregate-copy lifetimes, then try a separately inlined allocation helper; keep the 0x50 geometry size fixed."
-
-[[parked]]
-function = "fn_80027DC8"
-reason = "Best 52/55 (nufont_ngc, candidate in source), up from 47/55. Mtx44/full-copy and inline-helper shapes rejected; a 180 s permuter burst found a local zero row index plus literals that preserves all references. Only first destination address materialization differs: target lis r7, addi r9,r7 and stfs through r7; candidate folds it through r9. Next: recover the first-element lvalue/base lifetime with an array or union view, then strict-verify the complete unit."
 
 [[parked]]
 function = "fn_80090FB0"
@@ -3099,7 +3091,7 @@ reason = "best 605/635: gPlayer1Pointer high-half scheduling and indexed-load op
 
 [[parked]]
 function = "fn_800B3980"
-reason = "best 257/258: final clock counter addi is scheduled after the second NuFmod argument load instead of before it after 98 distinct compiler outputs; next: preserve the final clock and both NuFmod argument lifetimes in one inline update"
+reason = "Strict verified from the permuter farm port. Empty float barriers (asm \"\" : \"+f\") remain in LevelAdvanceClock's period wrap and the fade clamp. Next: replace those barriers with natural C."
 
 [[parked]]
 function = "fn_80142168"
@@ -3230,10 +3222,6 @@ function = "fn_800FC72C"
 reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 after exhaustive assignment orders; next: test grouping the held-mask extraction in an inline input helper"
 
 [[parked]]
-function = "fn_80100218"
-reason = "best 86/88: the post-gravity motion pointer and state byte load too early around the actor flags write; next: check whether an inlined initializer for the motion byte and actor flags preserves the target schedule"
-
-[[parked]]
 function = "Move_DROIDEKA"
 reason = "best 129/132: motion pointer loads late into r9 between the gravity constant loads and byte store; next: recover the retail ApplyGravity argument order from call sites with nonzero integer arguments, then test a typed inline preamble"
 
@@ -3268,10 +3256,6 @@ reason = "best 31/43: GCC reassociates the +0xA0/+0x18C00 chain (target keeps ea
 [[parked]]
 function = "fn_80126B44"
 reason = "best 42/43: fsubs scheduled before clrlwi; next: permuter/statement order of timer vs count"
-
-[[parked]]
-function = "fn_801268CC"
-reason = "best 55/56: li r27/mr r31 order in loop preheader; next: permuter, items pointer shape"
 
 [[parked]]
 function = "fn_80126584"

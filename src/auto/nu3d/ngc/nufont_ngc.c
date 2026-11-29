@@ -32,12 +32,12 @@ extern f32 lbl_8040AD7C;
 void fn_80027DC8(void)
 {
     NUCAMERA cam;
-    NUMTX* p = NuCameraGetProjectionMtx();
     NUMTX* d = &lbl_8021F9A4;
+    NUMTX* p = NuCameraGetProjectionMtx();
     s32 row;
 
-    row = 0;
-    d->m[row][0] = -p->m[0][0];
+    ;
+    d->m[0][0] = -p->m[0][0];
     d->m[1][0] = p->m[0][1];
     d->m[2][0] = p->m[0][2];
     d->m[0][1] = -p->m[1][0];
