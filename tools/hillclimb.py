@@ -14,9 +14,10 @@ import subprocess
 import sys
 
 try:
-    from . import opensaga
+    from . import opensaga, shared_work
 except ImportError:
     import opensaga
+    import shared_work
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -96,7 +97,8 @@ def main(argv=None):
     ap.add_argument('--off-plan', metavar='REASON',
                     help='why this attempt targets a function outside the plan target set (recorded)')
     ap.add_argument('--compiled-symbol')
-    ap.add_argument('--ledger', default='work/hillclimb')
+    ap.add_argument('--ledger',
+                    help='candidate ledger (default: the main checkout\'s work/hillclimb, shared by every worktree)')
     ap.add_argument('--patience', type=int, default=8)
     ap.add_argument('--max-attempts', type=int, default=40)
     ap.add_argument('--timeout', type=int, default=120)
@@ -107,23 +109,26 @@ def main(argv=None):
     identity = {'function': args.function, 'unit': args.unit,
                 'compiled_symbol': args.compiled_symbol}
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:20]
-    directory = ROOT / args.ledger / key
+    # ROOT differs from shared_work.ROOT only in tests, which keep their ledger in the fixture.
+    ledger = (Path(args.ledger) if args.ledger
+              else shared_work.ledger_dir() if ROOT == shared_work.ROOT else ROOT / 'work' / 'hillclimb')
+    directory = ROOT / ledger / key
     if args.action == 'try' and (not (args.source or args.candidate or args.body) or not args.hypothesis):
         ap.error('try requires --source, --candidate or --body, and --hypothesis')
     directory.mkdir(parents=True, exist_ok=True)
     try:
         with lock(directory):
-            attempts = [json.loads(p.read_text()) for p in sorted(directory.glob('[0-9]*.json'))]
+            recorded = [json.loads(p.read_text()) for p in sorted(directory.glob('[0-9]*.json'))]
             environment = {str(p): hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
                            for p in ('configure.py', 'tools/prodg_cc.py', 'tools/verify_fn.py',
                                      'config/GL5E4F/symbols.txt', 'config/GL5E4F/splits.txt')}
-            if attempts and attempts[-1]['environment'] != environment and args.action == 'try':
-                ap.error('verification context changed; explain the change and use a new --ledger')
+            # The ledger is shared by every worktree, whose configure.py, symbols and splits move
+            # with main: only attempts scored in this exact context are comparable.
+            attempts = [a for a in recorded if a.get('environment') == environment]
             summary = summarize(attempts, args.patience)
             if len(attempts) >= args.max_attempts and summary['state'] != 'VERIFIED':
                 summary['state'] = 'PARK'
-            if attempts and attempts[-1]['environment'] != environment:
-                summary['state'] = 'CONTEXT_CHANGED'
+            summary['other_contexts'] = len(recorded) - len(attempts)
             if args.action == 'status':
                 print(json.dumps(dict(identity, **summary, ledger=str(directory),
                                       donor_review=attempts[-1].get('opensaga') if attempts else None), indent=2))
@@ -188,7 +193,7 @@ def main(argv=None):
                 measured = score(report) if code in (0, 1, 3) else None
             except (ValueError, KeyError, TypeError):
                 report, measured, code = {'error': 'invalid verifier output'}, None, 2
-            record = dict(identity, opensaga=donor, attempt=len(attempts) + 1,
+            record = dict(identity, opensaga=donor, attempt=len(recorded) + 1,
                           timestamp=datetime.now(timezone.utc).isoformat(),
                           hypothesis=args.hypothesis, sources=sources, command=command,
                           environment=environment, plan=plan_record,

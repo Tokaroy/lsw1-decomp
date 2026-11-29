@@ -34,6 +34,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_work  # noqa: E402
 import verify_fn as vf  # noqa: E402
 
 try:
@@ -47,7 +48,7 @@ except ImportError:
 ROOT = vf.ROOT
 SYMBOLS = ROOT / "config/GL5E4F/symbols.txt"
 SRC = ROOT / "src"
-LEDGERS = ROOT / "work" / "hillclimb"
+LEDGERS = shared_work.ledger_dir()
 WORK = ROOT / "work"
 
 SYMBOL_RE = re.compile(r"^(\S+) = \.text:0x([0-9A-Fa-f]+); // type:function size:0x([0-9A-Fa-f]+)")

@@ -182,6 +182,17 @@ shaped so such a run always has somewhere useful to go:
 - **A plateau is not the end of a run.** Park it, commit, and move to the next function or
   rerun kickoff for the next item. A run that matched nothing still ships its parks as a
   `config/plan.toml` PR; `no-change` throws that work away.
+- **Nothing goes back to Ellie.** An unattended run asks no questions and files no Dolphin
+  requests; matching needs no names or runtime evidence. What it cannot finish is a park
+  with its best score and next hypothesis, which the lanes below pick up.
+- **Candidates outlive the run.** `hillclimb.py` snapshots go to the main checkout's
+  `work/hillclimb` (`tools/shared_work.py`), not the run's worktree, so a later attempt or the
+  permuter starts from a park's best candidate instead of from scratch.
+- **The permuter farm climbs without tokens.** `tools/permute_farm.sh` runs on star's idle
+  CPU from its own checkout and works every parked function at 85% or better, never-farmed
+  first (`plan.py --farm-backlog`), for hours per target instead of a 180 s burst. A farm
+  match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
+  `permute_review.py NAME --root FARM` and verify it like any other match.
 
 ## Rules that do not change
 

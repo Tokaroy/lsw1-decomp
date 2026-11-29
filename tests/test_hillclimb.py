@@ -128,10 +128,18 @@ class HillclimbTests(unittest.TestCase):
                 self.assertEqual(hc.main(resumed + ['--max-attempts', '4']), 1)
             self.assertEqual([p.read_bytes() for p in records], original_records)
             self.assertEqual(len(list((root / 'work/hillclimb').glob('*/*.json'))), 3)
+            # A changed context (main moved on) starts a fresh comparable series in the same
+            # shared ledger instead of refusing; earlier attempts stay as evidence.
             (root / 'configure.py').write_text('changed compiler flags')
-            with mock.patch.object(hc, 'ROOT', root), self.assertRaises(SystemExit):
-                hc.main(args)
-            self.assertEqual(len(list((root / 'work/hillclimb').glob('*/*.json'))), 3)
+            with mock.patch.object(hc, 'ROOT', root), \
+                 mock.patch.object(hc.opensaga, 'lookup', return_value=unavailable), \
+                 mock.patch.object(hc.subprocess, 'run', return_value=proc), \
+                 mock.patch.object(hc.subprocess, 'check_output', return_value='head\n'), \
+                 mock.patch('builtins.print'):
+                self.assertEqual(hc.main(args), 1)
+            records = sorted((root / 'work/hillclimb').glob('*/*.json'))
+            self.assertEqual(len(records), 4)
+            self.assertEqual(json.loads(records[-1].read_text())['attempt'], 4)
 
     def test_task_script_uses_strict_oracle(self):
         script = packs.gen_verify('Foo', 0x80000000, 8, 'numath')

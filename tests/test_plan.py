@@ -188,6 +188,35 @@ class RetryLaneTests(unittest.TestCase):
         p["parked"] = [{"function": "a2", "reason": "best 1/2"}]
         self.assertTrue(plan.find_item(state_with(plan_=p), plan.RETRY_ID)["closed"])
 
+    def farm(self, wins=(), tried=()):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        farm = Path(tmp.name)
+        for name in wins:
+            (farm / name / "output-0-1").mkdir(parents=True)
+        for name in tried:
+            (farm / name / "output-40-1").mkdir(parents=True)
+        saved = plan.shared_work.farm_dir
+        plan.shared_work.farm_dir = lambda: farm
+        self.addCleanup(setattr, plan.shared_work, "farm_dir", saved)
+        return farm
+
+    def test_permuter_wins_come_before_everything(self):
+        self.farm(wins=("b2", "a1", "zz"))  # a1 is matched and zz is not in the report
+        s = state_with()
+        self.assertEqual(s["next"]["item"]["id"], plan.FARM_ID)
+        self.assertEqual(plan.functions_for(plan.FARM_ID, s), ["b2"])
+        self.farm()
+        self.assertTrue(plan.find_item(state_with(), plan.FARM_ID)["closed"])
+        self.assertNotEqual(state_with()["next"]["item"]["id"], plan.FARM_ID)
+
+    def test_farm_backlog_takes_retried_near_misses_never_farmed_first(self):
+        farm = self.farm(wins=("c2",), tried=("b1",))
+        parked = {"b1": "best 99/100", "b2": "retried: best 9/10", "c1": "best 95/100",
+                  "c2": "best 9/10", "a2": "best 1/2", "a1": "best 9/10"}
+        idx = plan.index_report(REPORT)
+        self.assertEqual(plan.farm_backlog(parked, idx, frozenset(), farm), ["c1", "b2", "b1"])
+
     def test_retry_lane_comes_after_quick_work(self):
         cl = {"items": {k: {"by": "x", "mine": False} for k in ("hub", "core", "game", "data")}, "stale": []}
         s = state_with(cl)

@@ -56,12 +56,14 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
   on the desktop if none is running; `dolphin.py screenshot` shows the screen. Reach a level with
   `dolphin.py warp` once the user allows driving this session; otherwise ask for the
   state or Gecko code per [Dolphin runtime](docs/dolphin_runtime.md#asking-the-user).
-  Dumps and traces stay local; unattended runs record a "Dolphin request" instead.
+  Dumps and traces stay local. Unattended runs never ask for runtime evidence: they settle
+  the ambiguity statically, or keep the generic type or field and move on.
 - Gameplay context: Ellie has speedrun LSW1 for 8 years and is the game's leading
   expert. Before guessing how something works in game (level flow, characters,
   abilities, enemies, objects, triggers, menus, glitches), ask her a short,
-  self-contained question; a delegated or unattended run records it as an
-  "Ellie question" in its PR or handoff and parks the dependent name or type.
+  self-contained question in an interactive session. Unattended runs never ask Ellie
+  anything and never hand work back to her: a byte match needs no names, so they keep
+  the `fn_`/`unk` name, name only what static evidence supports, and keep matching.
   Engine internals nobody plays around (particle system, renderer, memory layout)
   are for static and runtime evidence instead. Her answers guide names and types;
   target assembly still decides them.

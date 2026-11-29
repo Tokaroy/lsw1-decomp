@@ -39,7 +39,12 @@ rest of later stages. A later-stage item is flagged as look-ahead. `next_item()`
 The parked-retry lane is the synthetic item `parked-retry` (stage `retry`): parked functions
 whose reason records a best of at least RETRY_RATIO ("best N/M"), closest first. A run that
 re-parks one (`--park` on a parked function) replaces its reason with a "retried:" one, which
-leaves the lane, so each near miss gets one fresh attempt.
+leaves the lane, so each near miss gets one fresh attempt. After that the unattended permuter
+farm (`tools/permute_farm.sh`) works every parked function at RETRY_RATIO or closer with no
+tokens spent, never-farmed first (`--farm-backlog`). A function the farm matched (an
+`output-0*` in `shared_work.farm_dir()`) becomes the synthetic item `permuter-wins` (stage
+`retry`), which ranks ahead of every other item: porting a found match is the cheapest progress
+there is.
 `plan_targets()` is what other tools default to: this checkout's claimed item, else the next item.
 """
 from __future__ import annotations
@@ -56,6 +61,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_work  # noqa: E402
 
 PLAN = ROOT / "config" / "plan.toml"
 REPORT = ROOT / "build" / "GL5E4F" / "report.json"
@@ -64,6 +70,7 @@ CLAIMS = "lsw1-plan-claims"
 CLAIM_HOURS = 3.0     # an unfinished claim expires: unattended runs last about an hour
 FINISHED_HOURS = 6.0  # a finished claim holds this long at most while its PR is open
 RETRY_ID, RETRY_STAGE = "parked-retry", "retry"
+FARM_ID = "permuter-wins"
 RETRY_RATIO = 0.85    # a park this close to a match is worth one fresh attempt
 RETRIED = "retried: "
 
@@ -127,6 +134,47 @@ def park_closeness(reason: str) -> float | None:
     if not m or not int(m[2]) or int(m[1]) > int(m[2]):
         return None
     return int(m[1]) / int(m[2])
+
+
+def farm_wins(farm: Path | None = None) -> set[str]:
+    """Functions the permuter farm matched: a directory with an output-0* (score 0, strict MATCH)."""
+    farm = farm or shared_work.farm_dir()
+    if not farm.is_dir():
+        return set()
+    return {d.name for d in farm.iterdir() if d.is_dir() and any(o.is_dir() for o in d.glob("output-0*"))}
+
+
+def unmatched(name: str, idx: dict, strict: set[str] | frozenset) -> bool:
+    fns = idx["by_name"].get(name, [])
+    return bool(fns) and name not in strict and not all(f["matched"] for f in fns)
+
+
+def farm_item(idx: dict, strict: set[str] | frozenset, wins: set[str]) -> dict:
+    """The permuter-wins lane: farm matches not yet ported into the source, smallest first."""
+    rows = sorted((idx["by_name"][n][0]["size"], n) for n in wins if unmatched(n, idx, strict))
+    return {"id": FARM_ID, "stage": RETRY_STAGE, "units": sorted({f["unit"] for _, n in rows
+                                                                 for f in idx["by_name"][n]}),
+            "blocked": None, "data": False, "whole_units": False, "retry": True, "farm": True,
+            "note": ("permuter farm matches: port each with `python3 tools/permute_review.py NAME --root "
+                     f"{shared_work.farm_dir()}`, then verify_fn.py NAME --build --strict-symbols"),
+            "functions": [n for _, n in rows], "fn_left": len(rows), "closeness": {n: 1.0 for _, n in rows},
+            "bytes_left": sum(s for s, _ in rows), "min_size": min((s for s, _ in rows), default=0),
+            "parked": [], "strict_only": [], "closed": not rows}
+
+
+def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset,
+                 farm: Path | None = None) -> list[str]:
+    """Parked functions at RETRY_RATIO or closer for the permuter farm: unmatched, not already a
+    farm win; never-farmed first, then least recently farmed, closest first within each."""
+    farm = farm or shared_work.farm_dir()
+    wins, rows = farm_wins(farm), []
+    for name, reason in parked.items():
+        ratio = park_closeness(reason)
+        if ratio is None or ratio < RETRY_RATIO or name in wins or not unmatched(name, idx, strict):
+            continue
+        d = farm / name
+        rows.append((d.is_dir(), d.stat().st_mtime if d.is_dir() else 0.0, -ratio, name))
+    return [n for *_, n in sorted(rows)]
 
 
 def retry_item(parked: dict[str, str], idx: dict, strict: set[str] | frozenset) -> dict:
@@ -216,10 +264,11 @@ def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset(
         warnings.append(f"{n} unmatched function(s) of {unit} are in no item")
     current = (next((s for s in stages if not s["closed"] and not s["alongside"]), None)
                or next((s for s in stages if not s["closed"]), None))
-    retry = retry_item(parked, idx, strict)
-    stages.append({"id": RETRY_STAGE, "title": "Parked near misses (retry lane)", "items": [retry],
-                   "alongside": False, "retry": True, "closed": retry["closed"], "fn_left": retry["fn_left"],
-                   "bytes_left": retry["bytes_left"], "data": False})
+    retry, wins = retry_item(parked, idx, strict), farm_item(idx, strict, farm_wins())
+    stages.append({"id": RETRY_STAGE, "title": "Parked near misses (retry lane)", "items": [wins, retry],
+                   "alongside": False, "retry": True, "closed": retry["closed"] and wins["closed"],
+                   "fn_left": retry["fn_left"] + wins["fn_left"],
+                   "bytes_left": retry["bytes_left"] + wins["bytes_left"], "data": False})
     return {"revision": plan.get("revision"), "stages": stages, "current": current["id"] if current else None,
             "warnings": warnings, "parked": parked}
 
@@ -425,7 +474,8 @@ def active_items(state: dict, cl: dict) -> list[tuple[dict, bool]]:
     priority, not a gate: an unattended run that plateaus on a large function parks it and moves
     on, so quick work anywhere beats a large function of the current stage. Tiers, each in plan
     order: quick items of the alongside and current stages; quick items of later stages; the
-    parked-retry lane; the rest of the alongside and current stages; the rest of later stages."""
+    parked-retry lane; the rest of the alongside and current stages; the rest of later stages.
+    The permuter-wins item, when open, comes before all of them."""
     now, later, retry, seen_current = [], [], [], False
     for stage in state["stages"]:
         if stage["closed"]:
@@ -438,7 +488,9 @@ def active_items(state: dict, cl: dict) -> list[tuple[dict, bool]]:
         else:
             later += free
         seen_current = seen_current or stage["id"] == state["current"]
-    tiers = ([(i, False) for i in now if quick(i)] + [(i, True) for i in later if quick(i)]
+    wins = [i for i in retry if i.get("farm")]
+    retry = [i for i in retry if not i.get("farm")]
+    tiers = ([(i, False) for i in wins] + [(i, False) for i in now if quick(i)] + [(i, True) for i in later if quick(i)]
              + [(i, False) for i in retry]
              + [(i, False) for i in now if not quick(i)] + [(i, True) for i in later if not quick(i)])
     return tiers
@@ -661,6 +713,8 @@ def main(argv=None) -> int:
     ap.add_argument("--park", action="append", default=[], metavar="FN=REASON",
                     help="record a plateau as a [[parked]] row in config/plan.toml")
     ap.add_argument("--no-remote", action="store_true", help="do not ask GitHub for open t3/plan-* PRs")
+    ap.add_argument("--farm-backlog", action="store_true",
+                    help="print parked near misses for the permuter farm, one name per line")
     args = ap.parse_args(argv)
     if args.park:
         try:
@@ -671,6 +725,11 @@ def main(argv=None) -> int:
         print(f"parked {len(added)} in config/plan.toml: {' '.join(added) or '-'}")
         if again:
             print(f"re-parked {len(again)} (reason replaced, marked retried): {' '.join(again)}")
+        return 0
+    if args.farm_backlog:
+        report = load_report()
+        names = farm_backlog(parked_names(load_plan()), index_report(report), strict_only(report))
+        print("\n".join(names))
         return 0
     if args.release:
         print(f"released {args.release}" if release(args.release) else f"no claim record for {args.release}")

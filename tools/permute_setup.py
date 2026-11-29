@@ -60,6 +60,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import score_fn  # noqa: E402
+import shared_work  # noqa: E402
 import verify_fn as vf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,7 +89,8 @@ def ledger_best(name: str, unit: str, compiled_symbol: str | None, source_rel: s
         if rec.get("score") is None or snap is None:
             continue
         if best is None or rec["score"] < best[0]:
-            best = (rec["score"], snap["text"], f"{path.relative_to(ROOT)} (score {rec['score']})")
+            where = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+            best = (rec["score"], snap["text"], f"{where} (score {rec['score']})")
     return (best[1], best[2]) if best else None
 
 
@@ -291,7 +293,7 @@ def main(argv=None) -> int:
                          "focus markers may sit in it")
     ap.add_argument("--compiled-symbol", help="symbol emitted by the source if it differs")
     ap.add_argument("--out", type=Path, help="directory (default work/permute/NAME)")
-    ap.add_argument("--ledger", type=Path, default=ROOT / "work" / "hillclimb")
+    ap.add_argument("--ledger", type=Path, default=shared_work.ledger_dir())
     ap.add_argument("--force", action="store_true", help="replace an existing directory")
     ap.add_argument("--run", action="store_true", help="start the permuter; arguments after -- pass through")
     args, extra = ap.parse_known_args(argv)
