@@ -210,12 +210,12 @@ class RetryLaneTests(unittest.TestCase):
         self.assertTrue(plan.find_item(state_with(), plan.FARM_ID)["closed"])
         self.assertNotEqual(state_with()["next"]["item"]["id"], plan.FARM_ID)
 
-    def test_farm_backlog_takes_retried_near_misses_never_farmed_first(self):
+    def test_farm_backlog_takes_small_near_misses_never_farmed_first(self):
         farm = self.farm(wins=("c2",), tried=("b1",))
         parked = {"b1": "best 99/100", "b2": "retried: best 9/10", "c1": "best 95/100",
                   "c2": "best 9/10", "a2": "best 1/2", "a1": "best 9/10"}
         idx = plan.index_report(REPORT)
-        self.assertEqual(plan.farm_backlog(parked, idx, frozenset(), farm, seeded=None), ["c1", "b2", "b1"])
+        self.assertEqual(plan.farm_backlog(parked, idx, frozenset(), farm, seeded=None), ["b2", "c1", "b1"])
 
     def test_retry_lane_comes_after_quick_work(self):
         cl = {"items": {k: {"by": "x", "mine": False} for k in ("hub", "core", "game", "data")}, "stale": []}

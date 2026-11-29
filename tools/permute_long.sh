@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Long unattended decomp-permuter queue that survives the launching session.
 #
-#   tools/permute_long.sh [--unit NAME] [--jobs N] [--total HOURS] [--rerun] [--dry-run] \
-#       SLOTS HOURS_PER_TARGET [TARGET...]
+#   tools/permute_long.sh [--unit NAME] [--jobs N] [--total HOURS] [--stall MINUTES] [--rerun] \
+#       [--dry-run] SLOTS HOURS_PER_TARGET [TARGET...]
 #   tools/permute_long.sh [--unit NAME] [--rerun] --add TARGET...
 #
 # See --help. The queue is a backlog file plus a slot loop, so early matches free slots for
@@ -41,6 +41,10 @@ options:
   --jobs N      permuter -j value per target (default 2)
   --total HOURS overall deadline: no launches after it, each timeout capped by the time left
                 (default: run until the backlog drains)
+  --stall MIN   stop a target that has not lowered its best score for MIN minutes (counted
+                from its launch, then from each new best) and give the slot to the next one;
+                its finish line says stalled=1. Targets that keep improving keep their slot
+                up to HOURS_PER_TARGET (default: no stall gate)
   --rerun       do not skip targets that already have an output-0* (also for --add)
   --add         append TARGET... to the backlog of the running unit (skips targets that are
                 queued, already ran this run or matched); exits 1 if the unit is not running
@@ -77,6 +81,7 @@ inner=0
 add=0
 rerun=0
 total=""
+stall=""
 pos=()
 while [ $# -gt 0 ]; do
     case $1 in
@@ -87,6 +92,8 @@ while [ $# -gt 0 ]; do
         --jobs=*) njobs=${1#--jobs=}; shift ;;
         --total) [ $# -ge 2 ] || die "--total needs hours"; total=$2; shift 2 ;;
         --total=*) total=${1#--total=}; shift ;;
+        --stall) [ $# -ge 2 ] || die "--stall needs minutes"; stall=$2; shift 2 ;;
+        --stall=*) stall=${1#--stall=}; shift ;;
         --rerun) rerun=1; shift ;;
         --add) add=1; shift ;;
         --dry-run) dry=1; shift ;;
@@ -122,6 +129,10 @@ fi
 if [ -n "$total" ]; then
     [[ $total =~ $num_re ]] || die "--total must be a number of hours, got '$total'"
     awk -v h="$total" 'BEGIN { exit !(h > 0) }' || die "--total must be positive"
+fi
+if [ -n "$stall" ]; then
+    [[ $stall =~ $num_re ]] || die "--stall must be a number of minutes, got '$stall'"
+    awk -v m="$stall" 'BEGIN { exit !(m > 0) }' || die "--stall must be positive"
 fi
 for t in "${targets[@]}"; do
     [[ $t =~ ^[A-Za-z0-9_]+$ ]] || die "invalid target name '$t'"
@@ -196,6 +207,7 @@ if [ "$inner" = 0 ]; then
         "--why=Permuter queue ($unit)"
         bash "$ROOT/tools/permute_long.sh" --inner --unit "$unit" --jobs "$njobs")
     [ -z "$total" ] || cmd+=(--total "$total")
+    [ -z "$stall" ] || cmd+=(--stall "$stall")
     [ "$rerun" = 0 ] || cmd+=(--rerun)
     cmd+=("$slots" "$hours")
     if [ "$dry" = 1 ]; then
@@ -203,7 +215,7 @@ if [ "$inner" = 0 ]; then
         printf 'systemd-run command:\n  '
         printf '%q ' "${cmd[@]}"
         echo
-        echo "queue: unit=$unit slots=$slots hours=$hours total=${total:-none} jobs=$njobs" \
+        echo "queue: unit=$unit slots=$slots hours=$hours total=${total:-none} jobs=$njobs stall=${stall:-none}" \
             "targets=${#targets[@]}"
         for t in "${targets[@]}"; do
             [ -d "$pdir/$t" ] || echo "  note: $pdir/$t missing; the queue runs permute_setup.py $t first"
@@ -257,7 +269,7 @@ trap cleanup EXIT
 
 backlog_count() { grep -c . "$backlog" 2>/dev/null || true; }
 
-echo "start $(date -Is) unit=$unit slots=$slots per=${hours}h total=${total:-none} jobs=$njobs backlog=$(backlog_count)"
+echo "start $(date -Is) unit=$unit slots=$slots per=${hours}h total=${total:-none} jobs=$njobs stall=${stall:-none} backlog=$(backlog_count)"
 echo "$$" >"$pidfile"
 
 deadline=""
@@ -319,6 +331,34 @@ supervise() {
     cpid=""
 }
 
+# stall_guard TARGET SECS CMD...: run CMD; stop it once TARGET's best score has not dropped
+# for SECS (from the start, then from each new best). Returns CMD's status, or 125 on a stall.
+stall_guard() {
+    local t=$1 secs=$2 p seen now last b
+    shift 2
+    "$@" &
+    p=$!
+    trap 'kill -TERM "$p" 2>/dev/null' TERM
+    seen=$(best_of "$t")
+    last=$(fnow)
+    while kill -0 "$p" 2>/dev/null; do
+        sleep "$poll" &
+        wait $! 2>/dev/null
+        now=$(fnow)
+        b=$(best_of "$t")
+        if [ "$b" != "$seen" ]; then
+            seen=$b
+            last=$now
+        elif awk -v n="$now" -v l="$last" -v s="$secs" 'BEGIN { exit !(n - l >= s) }'; then
+            echo "permute_long: stalled: best ${seen:-none} unchanged for ${secs}s"
+            kill -TERM "$p" 2>/dev/null
+            wait "$p"
+            return 125
+        fi
+    done
+    wait "$p"
+}
+
 # One slot's work, run in a background subshell: setup if needed, the job, the finish line.
 run_target() {
     local t=$1 limit=$2 started out="" base best secs jobcmd
@@ -356,11 +396,15 @@ run_target() {
     else
         jobcmd=(python3 tools/permute_setup.py "$t" --run -- -j "$njobs" --stop-on-zero --best-only)
     fi
-    supervise "$pdir/$t/overnight.log" timeout -k 60 "${limit}s" nice -n 10 "${jobcmd[@]}"
+    local guard=()
+    [ -z "$stall" ] || guard=(stall_guard "$t" "$(awk -v m="$stall" -v s="$hour_secs" 'BEGIN { printf "%.3f", m * s / 60 }')")
+    supervise "$pdir/$t/overnight.log" "${guard[@]}" timeout -k 60 "${limit}s" nice -n 10 "${jobcmd[@]}"
     secs=$(awk -v a="$started" -v b="$(fnow)" 'BEGIN { printf "%d", b - a + 0.5 }')
     base=$(base_of "$t")
     best=$(best_of "$t")
-    echo "finish $t rc=$rc base=${base:-?} best=${best:-none} secs=$secs"
+    local stalled=""
+    [ "$rc" != 125 ] || [ -z "$stall" ] || stalled=" stalled=1"
+    echo "finish $t rc=$rc base=${base:-?} best=${best:-none} secs=$secs$stalled"
     echo "$t" >&8
 }
 

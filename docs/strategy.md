@@ -190,11 +190,13 @@ shaped so such a run always has somewhere useful to go:
   permuter starts from a park's best candidate instead of from scratch.
 - **The permuter farm climbs without tokens.** `tools/permute_farm.sh` runs nightly on
   star's idle cores from its own checkout and works every parked function at 85% or better,
-  for hours per target instead of a 180 s burst. `plan.py --farm-backlog` ranks by likely
+  for up to 3 hours per target instead of a 180 s burst. A stall gate frees a target's slot
+  for the next one once its best score has not dropped for 20 minutes, so stuck functions
+  cycle out quickly and climbers keep running. `plan.py --farm-backlog` ranks by likely
   yield (`tools/farm_yield.py`): functions the ledger has since improved start over from the
   better candidate, functions still climbing restart from their best output, never-farmed
-  ones follow with the fewest wrong instructions first, and functions that plateaued twice
-  rest for a week. A farm match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
+  ones follow, grouped by estimated wrong instructions and smallest first within a group,
+  and functions that plateaued or stalled twice rest for a week. A farm match becomes the item `permuter-wins`, which ranks ahead of everything: port it from
   `permute_review.py NAME --root FARM` and verify it like any other match.
 
 ## Rules that do not change

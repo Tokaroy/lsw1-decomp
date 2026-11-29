@@ -2,7 +2,7 @@
 # Unattended permuter farm: works the plan's parked near misses on idle CPU, spending no tokens.
 #
 #   tools/permute_farm.sh [--until HH:MM | --hours H] [--slots N|auto] [--jobs N] [--per H]
-#                         [--limit N] [--dry-run]
+#                         [--stall MIN] [--limit N] [--dry-run]
 #
 # Run it from a checkout kept for the farm (a detached worktree of origin/main that nothing else
 # edits; the hillclimb service on star makes one). Each start fast-forwards that checkout to
@@ -13,12 +13,14 @@
 # improved are set up again, targets still climbing restart from their best output, plateaued
 # ones rest. --until ends the queue at that local time (a night window; TZ applies), --hours
 # runs for a fixed time. --slots auto uses the cores left idle over a 5 s sample, at most 7.
-# --limit defaults to twice what the window can run. A match (output-0*) surfaces as the plan
+# --stall (default 20) gives a target's slot to the next one when its best score has not
+# dropped for that many minutes, so stuck targets cycle out and climbers keep going up to
+# --per hours (default 3). --limit (default: every ranked target) caps the backlog. A match (output-0*) surfaces as the plan
 # item permuter-wins, which kickoff offers first; porting it is ordinary verified work.
 # A start while the unit is still running does nothing.
 set -euo pipefail
 
-slots=auto jobs=2 hours=8 until= per=2 limit= dry=0
+slots=auto jobs=2 hours=8 until= per=3 stall=20 limit= dry=0
 while [ $# -gt 0 ]; do
     case $1 in
         --slots) slots=$2; shift 2 ;;
@@ -26,6 +28,7 @@ while [ $# -gt 0 ]; do
         --hours) hours=$2; until=; shift 2 ;;
         --until) until=$2; shift 2 ;;
         --per) per=$2; shift 2 ;;
+        --stall) stall=$2; shift 2 ;;
         --limit) limit=$2; shift 2 ;;
         --dry-run) dry=1; shift ;;
         -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -87,8 +90,7 @@ if [ "$slots" = auto ]; then
         exit 0
     fi
 fi
-[ -n "$limit" ] || limit=$(awk -v s="$slots" -v h="$hours" -v p="$per" \
-    'BEGIN { n = 2 * s * h / p; printf "%d", (n == int(n) ? n : int(n) + 1) }')
+[ -n "$limit" ] || limit=100000
 prep=(--prepare)
 [ "$dry" = 0 ] || prep=()
 # The ranking with each target's tier and reason: $farm/yield-plan.txt.
@@ -101,7 +103,7 @@ if [ "${#targets[@]}" = 0 ]; then
     echo "permute_farm: no parked near misses to farm"
     exit 0
 fi
-echo "permute_farm: ${#targets[@]} targets, $slots slots x -j $jobs, ${per}h each, ${hours}h total"
-args=(--unit "$UNIT" --jobs "$jobs" --total "$hours")
+echo "permute_farm: ${#targets[@]} targets, $slots slots x -j $jobs, up to ${per}h each, stall ${stall}m, ${hours}h total"
+args=(--unit "$UNIT" --jobs "$jobs" --total "$hours" --stall "$stall")
 [ "$dry" = 1 ] && args+=(--dry-run)
 exec bash tools/permute_long.sh "${args[@]}" "$slots" "$per" "${targets[@]}"

@@ -9,9 +9,11 @@ tools/permute_long.sh), its directories and the shared hillclimb ledger. Tiers, 
               from: the old directory moves to archive/ and the queue sets it up again
     climbing  the last run lowered the best score: the best output becomes base.c (the
               old base is kept as base.prev.c), so the next run climbs from there
-    new       never farmed: fewest estimated wrong instructions first, then smallest
-              (small functions compile faster, so the permuter tries more per hour)
-    flat      one run since the last change found nothing: lowest best score first
+    new       never farmed: by estimated wrong instructions in powers of two (1, 2-3,
+              4-7, ...), smallest first within each (small functions compile faster, so the
+              permuter tries more per minute and the stall gate judges them sooner)
+    flat      one run since the last change found nothing (it ran out its time or the
+              stall gate stopped it): lowest best score first
     resting   left out: FLAT_LIMIT flat runs in a row, or the last setup failed, and the
               last attempt is under REST_DAYS old
     seedless  left out: no candidate defines the function (no ledger record and no C source
@@ -196,7 +198,7 @@ def classify(name: str, ratio: float, size: int, farm: Path, ledger: Path, hist:
             return None
     if not runs and not d.is_dir():
         wrong = (1 - ratio) * size / 4
-        return Choice(name, "new", f"~{wrong:.0f} wrong insns", (round(wrong, 1), size))
+        return Choice(name, "new", f"~{wrong:.0f} wrong insns, {size} B", (max(round(wrong), 1).bit_length(), size))
     last = runs[-1] if runs else None
     rested = last is None or now - last.started >= REST_DAYS * 86400
     if last and last.setup_failed:
