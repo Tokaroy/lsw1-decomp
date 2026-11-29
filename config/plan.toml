@@ -2854,6 +2854,22 @@ function = "fn_800BFF08"
 reason = "best 139/151 (work/fn_800BFF08/best3.c): fn_801268CC loop exit test ble base+0x14 vs blt base+0x18, lbl_803EAEC4@ha hoisted to entry and ptr/value reg swap in all-forces loop; next: loop count from an inline param or a permuter burst"
 
 [[parked]]
+function = "fn_80140ACC"
+reason = "best 161/235: integer colour interpolation uses different temporaries and the recycle path is three instructions shorter; next: split input colours from their promoted channel deltas and isolate the unlink branch"
+
+[[parked]]
+function = "fn_80144A88"
+reason = "best 131/183: transform copy and scaling have different register assignments with the same instruction count; next: isolate the two matrix-copy paths and match their temporary lifetimes"
+
+[[parked]]
+function = "fn_80144D64"
+reason = "best 119/157: the slot scan uses an object pointer where retail carries a byte offset; next: isolate the eight-slot scan with an explicit offset and preserve it through the selection branch"
+
+[[parked]]
+function = "fn_80145BCC"
+reason = "best 133/211: group loops and matrix setup keep an extra nonvolatile register live; next: isolate the group cursor and use the retail dual handle cursor for the final matrix loop"
+
+[[parked]]
 function = "UpdatePulses"
 reason = "best 186/230: target stores the 0x80/0x78 zeros through a GPR (mine uses an FPR) and else-branch loads schedule differently; 32 candidates; next: check the 180 s permuter output (score 1080, work/permute/UpdatePulses) for semantic validity, signature is void UpdatePulses(s32 *)"
 
@@ -3043,7 +3059,7 @@ reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi flo
 
 [[parked]]
 function = "fn_80142168"
-reason = "best 121/134 (work/fn_80142168/vQ.c): only callee-saved reg order differs; &step for NuVecScale is CSE'd with the NuVecAddPS operand pseudo (target recomputes addi r3,r1,0x28 and gives &step r24); next: find a form that keeps the call arg separate from the asm operand (different BB/expression), or longer permuter run"
+reason = "best 121/134 (work/fn_80142168/vQ.c): only callee-saved reg order differs; &step for NuVecScale is CSE'd with the NuVecAddPS operand pseudo (target recomputes addi r3,r1,0x28 and gives &step r24); next: find a form that keeps the call arg separate from the asm operand (different BB/expression), or longer permuter run. An earlier pass recorded best 103/134: loop setup allocates one extra GPR and addresses duration from the bolt base; next: share the checked bolt layout and model duration relative to the position cursor."
 
 [[parked]]
 function = "fn_80141158"
@@ -3051,7 +3067,7 @@ reason = "best 117/128: lhz/lwz load scheduling of pool->free (r0+mr r10) and fl
 
 [[parked]]
 function = "fn_80140E78"
-reason = "best 132/134: lfs f0 (1.0f/0.0f consts) hoisted after vertex1 copy in target, 2 insns late in mine; next: const-load source forms"
+reason = "best 132/134: lfs f0 (1.0f/0.0f consts) hoisted after vertex1 copy in target, 2 insns late in mine; next: const-load source forms. An earlier pass recorded best 92/134: corner rotation and vertex writes schedule differently despite equal instruction counts; next: use the retail stack offsets to separate rotation state from the strip vertices."
 
 [[parked]]
 function = "QuickBolt_Add"
