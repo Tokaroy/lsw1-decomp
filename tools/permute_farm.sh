@@ -12,7 +12,7 @@
 # The backlog is ranked by likely yield (tools/farm_yield.py): targets the ledger has since
 # improved are set up again, targets still climbing restart from their best output, plateaued
 # ones rest. --until ends the queue at that local time (a night window; TZ applies), --hours
-# runs for a fixed time. --slots auto uses the cores the load average leaves free, at most 7.
+# runs for a fixed time. --slots auto uses the cores left idle over a 5 s sample, at most 7.
 # --limit defaults to twice what the window can run. A match (output-0*) surfaces as the plan
 # item permuter-wins, which kickoff offers first; porting it is ordinary verified work.
 # A start while the unit is still running does nothing.
@@ -73,7 +73,13 @@ if [ -n "$until" ]; then
     fi
 fi
 if [ "$slots" = auto ]; then
-    free=$(awk -v n="$(nproc)" '{ f = n - int($1 + 0.999); print (f > 0 ? f : 0) }' /proc/loadavg)
+    # Busy cores from a 5 s /proc/stat sample: the load average lags a queue that just ended.
+    read -r _ u1 n1 s1 i1 w1 q1 sq1 st1 _ </proc/stat
+    sleep 5
+    read -r _ u2 n2 s2 i2 w2 q2 sq2 st2 _ </proc/stat
+    free=$(awk -v n="$(nproc)" -v busy=$(( (u2+n2+s2+q2+sq2+st2) - (u1+n1+s1+q1+sq1+st1) )) \
+        -v idle=$(( (i2+w2) - (i1+w1) )) \
+        'BEGIN { t = busy + idle; b = t ? n * busy / t : n; f = n - int(b + 0.999); print (f > 0 ? f : 0) }')
     slots=$(( free / jobs ))
     [ "$slots" -le 7 ] || slots=7
     if [ "$slots" -lt 1 ]; then
