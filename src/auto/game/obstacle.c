@@ -146,7 +146,7 @@ void fn_800E3278(s32 arg0) {
     }
 }
 
-s32 fn_8006DCD4(s32 *, void *);
+void fn_8006DCD4(s32 *, void *);
 extern s32 lbl_801A5DE0[];
 extern s32 lbl_801A5DEC[];
 extern s32 lbl_801A5DF8[];
@@ -463,7 +463,7 @@ void fn_80104DA4(void *arg0)
   fn_800F8618();
 }
 
-s32 fn_8006DCD4(s32 *, void *);
+void fn_8006DCD4(s32 *, void *);
 s32 fn_800A5C64(void *);
 extern s32 lbl_801A9998[];
 extern f32 lbl_801A9AF0[];
@@ -537,7 +537,7 @@ block_4:
     fn_800A5C64(arg0);
 }
 
-s32 fn_8006DCD4(s32 *, void *);
+void fn_8006DCD4(s32 *, void *);
 s32 fn_800957E0(f32, f32);
 s32 fn_800959D4(s32, s32, void *, s32, s32, u16, void *);
 extern s32 lbl_801A965C[];
@@ -634,7 +634,7 @@ void fn_800FE40C(void *arg0) {
     (*(f32 *)((s8 *)(temp_r10) + (0x778))) = (f32) lbl_801A96F4[0];
 }
 
-s32 fn_8006DCD4(s32 *, void *);
+void fn_8006DCD4(s32 *, void *);
 s32 fn_8006DD1C(s32 *, void *, f32);
 s32 ParticlesPerFrame(f32, f32);
 s32 fn_800959D4(s32, s32, void *, s32, s32, u16, void *);
@@ -1291,7 +1291,7 @@ void PodCollisionCode(void *arg0) {
     }
 }
 
-s32 fn_8006DCD4(s32 *, void *);
+void fn_8006DCD4(s32 *, void *);
 s32 fn_800A5C64(void *);
 extern s32 lbl_801A97CC[];
 
@@ -5125,4 +5125,310 @@ set_row_result:
         }
     }
     return result;
+}
+
+f32 NuVecXZDist(void *, void *, void *);
+f32 NuFsqrt(f32);
+void fn_800D99C8(s32);
+#define ZIP_P(a) (*(u8 **)((a) + 0xEEC))
+
+#define ZIP_PATH(a) (**(u8 ***)(ZIP_P(a) + 0x62C))
+
+void ZipUpCode(u8 *actor, s32 attach) {
+    s8 mode = ZIP_P(actor)[0x7DF];
+
+    if (mode == 0x14) {
+        u8 *pos = actor + 0x6C;
+        if (fn_8000CD08(pos, *(u8 **)(ZIP_PATH(actor) + 8) + *(s16 *)(ZIP_PATH(actor) + 2), NULL) < 0.010000001f) {
+            ZIP_P(actor)[0x7DF] = 0;
+            *(s16 *)(ZIP_P(actor) + 0x7A0) = -1;
+            actor[0x285] = 0;
+            *(s16 *)(actor + 0x1064) = 0;
+            ZIP_P(actor)[0x7BE] = 6;
+            *(f32 *)(ZIP_P(actor) + 0x768) = 0.0f;
+            *(f32 *)(actor + 0x7C) = *(f32 *)(*(u8 **)(*(u8 **)(actor + 0x64) + 0x20) + 0x34);
+            *(f32 *)(ZIP_P(actor) + 0x6C8) = 0.0f;
+            ZIP_P(actor)[0x7C3] = 1;
+            *(f32 *)(ZIP_P(actor) + 0x728) = 0.0f;
+            ZIP_P(actor)[0x7D8] = 0;
+            ZIP_P(actor)[0x7BD] = 1;
+            PlayJumpSfx(actor, 0);
+            *(f32 *)(ZIP_P(actor) + 0x6F0) =
+                NuVecXZDist(pos, *(u8 **)(ZIP_PATH(actor) + 8) + *(s16 *)(ZIP_PATH(actor) + 2) * 2, NULL) /
+                *(f32 *)(*(u8 **)(*(u8 **)(actor + 0x64) + 0x20) + 0x38);
+            return;
+        }
+        *(f32 *)(ZIP_P(actor) + 0x714) += lbl_80408E9C;
+        return;
+    }
+    if (mode == -1 || (lbl_80409740[mode] & 4) || mode == 7 || mode == 8) {
+        u8 **best;
+        u8 **link;
+        u8 **entry = *(u8 ***)(lbl_80409410 + 0x228);
+        if (entry == NULL) {
+            best = NULL;
+        } else {
+            f32 range;
+            f32 bestDist;
+            s32 i;
+            u8 **cand;
+            range = *(f32 *)(actor + 0xBC) + 0.25f;
+            bestDist = 1e+06f;
+            range = range * range;
+            cand = NULL;
+            for (i = 0; i < *(s32 *)(lbl_80409410 + 0x22C); i++) {
+                if (((u8 *)entry)[8] != 0) {
+                    f32 d = fn_8000CD08(actor + 0x6C, *(u8 **)(entry[0] + 8), NULL);
+                    if (d < range && (cand == NULL || d < bestDist)) {
+                        bestDist = d;
+                        cand = entry;
+                    }
+                }
+                entry = (u8 **)((u8 *)entry + 0xC);
+            }
+            best = cand;
+        }
+        *(u8 ***)(ZIP_P(actor) + 0x62C) = best;
+        link = *(u8 ***)(ZIP_P(actor) + 0x62C);
+        if (link != NULL) {
+            if (attach != 0) {
+                u8 *path;
+                f32 *start;
+                f32 *end;
+                f32 dx;
+                f32 dz;
+                f32 dy;
+                s32 ang;
+                s32 pitch;
+                if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+                    fn_800D99C8(0x274);
+                    if (fn_800D99AC() == 0x274) {
+                        CancelHint();
+                    }
+                }
+                ZIP_P(actor)[0x7DF] = 0x14;
+                path = **(u8 ***)(ZIP_P(actor) + 0x62C);
+                start = *(f32 **)(path + 8);
+                end = (f32 *)((u8 *)start + *(s16 *)(path + 2) * 2);
+                *(s16 *)(actor + 0x1068) = fn_8000ABDC(end[0] - start[0], end[2] - start[2]);
+                *(f32 *)(actor + 0x7C) = 0.0f;
+                if (*(s16 *)(actor + 0x1074) != 7) {
+                    u8 *p;
+                    ZIP_P(actor)[0x7B4] = 1;
+                    p = ZIP_P(actor);
+                    if (*(f32 *)(p + 0x6BC) < 1.0f) {
+                        p[0x7CC] = 1;
+                    } else {
+                        p[0x7CC] = 0;
+                    }
+                }
+                *(f32 *)(ZIP_P(actor) + 0x714) = 0.0f;
+                fn_8006DCD4((s32 *)"ZipUp", actor + 0x90);
+                PlayJumpSfx(actor, 0);
+                ZIP_P(actor)[0x7CB] = 0;
+                end = (f32 *)(*(u8 **)(ZIP_PATH(actor) + 8) + *(s16 *)(ZIP_PATH(actor) + 2));
+                dx = end[0] - start[0];
+                dz = end[2] - start[2];
+                dy = end[1] - start[1];
+                ang = fn_8000ABDC(dy, NuFsqrt(dx * dx + dz * dz));
+                pitch = 0x4000 - (ang < 0 ? -ang : ang);
+                if (ang < 0) {
+                    pitch = -pitch;
+                }
+                *(s16 *)(ZIP_P(actor) + 0x794) = pitch;
+                return;
+            }
+            SetHeadTarget(actor, *(u8 **)(*link + 8) + *(s16 *)(*link + 2), 3, 2.0f, 1.0f, 2.0f);
+        }
+    }
+}
+
+void NuVecScale(void *, void *, f32);
+void NuVecSub(void *, void *, void *);
+s32 fn_800BA2E8(void *, void *, s8, void *, s32, f32, f32);
+extern s32 fn_800B836C[];
+
+void BigJumpCode(u8 *actor) {
+    u8 *p = ZIP_P(actor);
+
+    if (p[0x7DF] == 0x24) {
+        u8 phase;
+        *(f32 *)(actor + 0x1E8) = 0.0f;
+        phase = p[0x7DB];
+        if (phase == 2) {
+            u8 *q;
+            *(f32 *)(p + 0x714) += lbl_80408E9C;
+            q = ZIP_P(actor);
+            if (*(f32 *)(q + 0x714) >= *(f32 *)(q + 0x718)) {
+                *(s8 *)(q + 0x7DF) = -1;
+            }
+        } else if (phase == 1) {
+            *(f32 *)(p + 0x714) = *(f32 *)(p + 0x714) + lbl_80408E9C;
+            p = ZIP_P(actor);
+            if (*(f32 *)(p + 0x714) >= *(f32 *)(p + 0x718)) {
+                if (*(s16 *)(p + 0x7A6) == 6) {
+                    *(s8 *)(p + 0x7DF) = -1;
+                } else {
+                    u8 *anim;
+                    fn_80095558(actor + 8, -1);
+                    if (*(s16 *)(ZIP_P(actor) + 0x7A0) == 0x14) {
+                        *(u16 *)(actor + 0x1066) += 0x8000;
+                        *(u16 *)(actor + 0x1068) += 0x8000;
+                        *(u16 *)(actor + 0x27E) += 0x8000;
+                    }
+                    ZIP_P(actor)[0x7DB] = 2;
+                    anim = *(u8 **)(*(u8 **)(actor + 0x60) + 0xC);
+                    if (*(s32 *)(anim + 0x54) != 0) {
+                        *(s16 *)(ZIP_P(actor) + 0x7A6) = 0x15;
+                    } else if (*(s32 *)(anim + 0x30) != 0) {
+                        *(s16 *)(ZIP_P(actor) + 0x7A6) = 0xC;
+                    } else {
+                        *(s16 *)(ZIP_P(actor) + 0x7A6) = 8;
+                    }
+                    *(f32 *)(ZIP_P(actor) + 0x718) = AnimDuration(*(s16 *)(actor + 0x1074), *(s16 *)(ZIP_P(actor) + 0x7A6), 0.0f, 0.0f, 1);
+                    p = ZIP_P(actor);
+                    if (*(f32 *)(p + 0x718) == 0.0f) {
+                        *(f32 *)(p + 0x718) = 1.0f;
+                    }
+                    *(f32 *)(ZIP_P(actor) + 0x714) = 0.0f;
+                    if ((*(s32 *)(actor + 0xF24) & 2) || (*(s32 *)(actor + 0xF28) & 0x4000)) {
+                        JudderGameCamera(MenuHeader, 0, 0, -0.3f);
+                        PlayLandSfx(actor, 3);
+                    } else {
+                        PlayLandSfx(actor, 0);
+                    }
+                    NewRumbleAllPlayers(0.6f, 0.0f);
+                    *(f32 *)(actor + 0x80) = 0.0f;
+                    *(f32 *)(actor + 0x7C) = 0.0f;
+                    *(f32 *)(actor + 0x78) = 0.0f;
+                    *(Fn800ED36CVec *)(ZIP_P(actor) + 0x5EC) = *(Fn800ED36CVec *)(actor + 0x6C);
+                    if (*(s32 *)(actor + 0xF28) & 0x4000) {
+                        Fn800ED36CVec pos;
+                        fn_800ED36C(actor, &pos, NULL);
+                        fn_800BA2E8(&pos, actor, ZIP_P(actor)[0x7E1], fn_800B836C, 0, 2.0f, 0.4f);
+                    }
+                }
+            } else {
+                f32 t = *(f32 *)(p + 0x714) / *(f32 *)(p + 0x718);
+                f32 *vel = (f32 *)(actor + 0x78);
+                *(f32 *)(actor + 0x6C) = (*(f32 *)(p + 0x5F8) - *(f32 *)(p + 0x5EC)) * t + *(f32 *)(p + 0x5EC);
+                *(f32 *)(actor + 0x70) = (*(f32 *)(p + 0x5FC) - *(f32 *)(p + 0x5F0)) * t + *(f32 *)(p + 0x5F0);
+                *(f32 *)(actor + 0x74) = (*(f32 *)(p + 0x600) - *(f32 *)(p + 0x5F4)) * t + *(f32 *)(p + 0x5F4);
+                *(f32 *)(actor + 0x70) = 2.0f * (NuSinApprox((s32)(t * 32768.0f)) * *(f32 *)(*(u8 **)(*(u8 **)(actor + 0x64) + 0x20) + 0x48)) * *(f32 *)(actor + 0xF30) + *(f32 *)(actor + 0x70);
+                NuVecSub(vel, actor + 0x6C, actor + 0x9C);
+                NuVecScale(vel, vel, 1.0f / lbl_80408E9C);
+            }
+        }
+        if (*(s8 *)(ZIP_P(actor) + 0x7DF) != -1) {
+            *(s32 *)(actor + 0x440) |= 0x20;
+        }
+    }
+}
+
+struct BigJumpFlags {
+    u32 hi : 17;
+    u32 bigJump : 1;
+    u32 lo : 14;
+};
+
+void NuMtxToQuat(u8 *actor, Fn800ED36CVec *target, s32 flag, f32 height) {
+    if (!(*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x04000000)) {
+        u8 *anim;
+        u8 *p;
+        s32 ang;
+        fn_800ABA78(actor);
+        ResetPlayerContexts(ZIP_P(actor));
+        *(s16 *)(ZIP_P(actor) + 0x7A0) = -1;
+        *(s16 *)(ZIP_P(actor) + 0x7A2) = -1;
+        ZIP_P(actor)[0x7DF] = 0x24;
+        ZIP_P(actor)[0x7DB] = 1;
+        anim = *(u8 **)(*(u8 **)(actor + 0x60) + 0xC);
+        if (*(s32 *)(anim + 0x50) != 0) {
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 0x14;
+        } else if (*(s32 *)(anim + 0x2C) != 0) {
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 0xB;
+        } else {
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 7;
+        }
+        *(f32 *)(ZIP_P(actor) + 0x718) = AnimDuration(*(s16 *)(actor + 0x1074), *(s16 *)(ZIP_P(actor) + 0x7A6), 0.0f, 0.0f, 1);
+        p = ZIP_P(actor);
+        if (*(f32 *)(p + 0x718) == 0.0f) {
+            *(f32 *)(p + 0x718) = 1.0f;
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 6;
+        } else {
+            fn_80095558(actor + 8, -1);
+        }
+        *(f32 *)(ZIP_P(actor) + 0x714) = 0.0f;
+        *(Fn800ED36CVec *)(ZIP_P(actor) + 0x5EC) = *(Fn800ED36CVec *)(actor + 0x6C);
+        *(Fn800ED36CVec *)(ZIP_P(actor) + 0x5F8) = *target;
+        if (*(s16 *)(actor + 0x1074) == 0xF) {
+            *(f32 *)(ZIP_P(actor) + 0x5FC) -= *(f32 *)(actor + 0x101C) * *(f32 *)(actor + 0xB8);
+        }
+        {
+            u8 *q = ZIP_P(actor);
+            ang = fn_8000ABDC(target->x - *(f32 *)(q + 0x5EC), target->z - *(f32 *)(q + 0x5F4));
+        }
+        ((struct BigJumpFlags *)(actor + 0xF28))->bigJump = flag;
+        *(s16 *)(actor + 0x1068) = ang;
+        *(s16 *)(actor + 0x1066) = ang;
+        *(s16 *)(actor + 0x27E) = ang;
+        PlayJumpSfx(actor, 2);
+        *(f32 *)(actor + 0xF30) = height;
+        *(s32 *)(actor + 0x440) |= 0x20;
+        if (height < 0.0f) {
+            *(f32 *)(actor + 0xF30) = 0.0f;
+        }
+    }
+}
+
+extern const f32 lbl_801A9090[];
+extern const f32 lbl_801A9094[];
+
+u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit) {
+    f32 dir[3];
+    f32 d[3];
+    f32 r2 = distanceLimit * distanceLimit;
+    s32 *tbl;
+    u8 *ent;
+    u16 ang;
+    s8 idx;
+    u8 *best;
+    s32 i;
+    f32 bestd;
+    u8 *p;
+    f32 dist;
+    s32 diff;
+
+    if (*(f32 *)(*(u8 **)(ZIP_P(actor) + 0x61C) + 0x28) > lbl_801A9090[0]) {
+        tbl = *(s32 **)(lbl_80409410 + 0x2DC);
+        if (tbl != NULL && (idx = actor[0x601]) != -1 &&
+            (ent = (u8 *)(idx * 0x104 + *tbl), *(u16 *)(ent + 0x64) & 0x40)) {
+            ang = *(u16 *)(actor + 0x626) + *(u16 *)(ent + 0x6A);
+        } else {
+            ang = gCameraAngles[0];
+        }
+        NuVecRotateY(dir, lbl_801D5988, *(u16 *)(*(u8 **)(ZIP_P(actor) + 0x61C) + 0x26) + ang);
+    }
+    best = NULL;
+    bestd = lbl_801A9094[0];
+    for (p = lbl_80409430, i = 0; i < lbl_8040B058; i++, p += 0x1098) {
+        if (p != actor && (*(u32 *)(p + 0x20C) & 0x80080000) == 0x80080000 && p[0x28F] == 0 &&
+            !(*(s32 *)(p + 0x208) & 1)) {
+            dist = fn_8000CD08(p + 0x6C, actor + 0x6C, d);
+            if (dist < r2 &&
+                (!(*(f32 *)(*(u8 **)(ZIP_P(actor) + 0x61C) + 0x28) > lbl_801A9090[0]) ||
+                 !(dir[0] * d[0] + dir[2] * d[2] < lbl_801A9090[0])) &&
+                (flags == 0 ||
+                 ((ang = fn_8000ABDC(*(f32 *)(p + 0x6C) - *(f32 *)(actor + 0x6C),
+                                          *(f32 *)(p + 0x74) - *(f32 *)(actor + 0x74)),
+                   diff = RotDiff(*(u16 *)(actor + 0x1068), ang)) >= -flags &&
+                  diff <= flags)) &&
+                dist < bestd) {
+                bestd = dist;
+                best = p;
+            }
+        }
+    }
+    lbl_8040A730 = bestd;
+    return best;
 }
