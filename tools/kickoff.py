@@ -404,9 +404,9 @@ def farm_port_lines(names: list[str]) -> list[str]:
     """How to port permuter farm matches: review the score-0 output, port it, verify strictly."""
     farm = plan.shared_work.farm_dir()
     head = names[0] if names else "NAME"
-    return [f"  python3 tools/permute_review.py {head} --root {farm}    # its score-0 output; port it by hand",
+    return [f"  python3 tools/permute_review.py {head} --root {farm}    # score-0 output and where it goes (may be absent from source); port it by hand",
             f"  python3 tools/verify_fn.py {head} --build --strict-symbols",
-            f"  python3 tools/sprint_finish.py --unit src/UNIT.c --matched-from-diff --merge"]
+            f"  python3 tools/sprint_finish.py --unit src/UNIT.c --matched-from-diff --merge    # drops matched [[parked]] rows; don't edit them by hand"]
 
 
 def worktree_summary() -> str | None:

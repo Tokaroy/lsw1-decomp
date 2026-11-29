@@ -746,6 +746,24 @@ def park_functions(rows: list[str], path: Path | None = None) -> tuple[list[str]
     return added, again
 
 
+def unpark_functions(names: list[str], path: Path | None = None) -> list[str]:
+    """Drop the `[[parked]]` rows of functions now matched (a farm or retry win), so their stale
+    plateau notes do not linger or need hand edits. Returns the names removed."""
+    path = path or PLAN
+    text = path.read_text()
+    removed = []
+    for fn in dict.fromkeys(names):
+        pat = re.compile(rf'\n*\[\[parked\]\]\nfunction = {re.escape(json.dumps(fn))}\n(?:(?!\[)[^\n]+\n)*')
+        text, n = pat.subn("\n\n", text, count=1)
+        if n:
+            removed.append(fn)
+    if removed:
+        text = text.strip("\n") + "\n"
+        tomllib.loads(text)  # never write a plan that no longer parses
+        path.write_text(text)
+    return removed
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")

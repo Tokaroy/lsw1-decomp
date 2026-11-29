@@ -272,5 +272,18 @@ class LauncherTests(unittest.TestCase):
                         pass
 
 
+class PlacementTest(unittest.TestCase):
+    SRC = "void a(void) {\n}\n\nint c(int x) {\n    return x;\n}\n"
+    ADDR = {"a": 0x100, "b": 0x200, "c": 0x300, "z": 0x50}
+
+    def test_defined_function_gives_its_line(self):
+        self.assertIn("src/u.c:4;", pr.placement("c", self.SRC, "src/u.c", self.ADDR)[0])
+
+    def test_missing_function_goes_after_previous_by_address(self):
+        self.assertIn("after a", pr.placement("b", self.SRC, "src/u.c", self.ADDR)[0])
+        self.assertIn("before a", pr.placement("z", self.SRC, "src/u.c", self.ADDR)[0])
+        self.assertIn("ordered by address", pr.placement("q", self.SRC, "src/u.c", self.ADDR)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

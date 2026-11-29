@@ -555,6 +555,15 @@ def main(argv=None) -> int:
     else:
         if done:
             print(f"- Plan claim finished: {' '.join(done)} (held while the PR is open)")
+    if verified_names and not failures:
+        try:  # matched farm or retry wins: drop their stale [[parked]] rows (no hand edits)
+            import plan
+            gone = plan.unpark_functions(verified_names)
+        except Exception as exc:
+            print(f"- Plan parked rows: not updated ({exc})")
+        else:
+            if gone:
+                print(f"- Plan parked rows removed: {' '.join(gone)} (commit config/plan.toml with the matches)")
     if failures:
         print(f"\nFAILED: {', '.join(failures)}", file=sys.stderr)
         return 1

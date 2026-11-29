@@ -334,6 +334,19 @@ class ParkFunctionsTest(unittest.TestCase):
             plan.park_functions(["old=retried: again"], path)
             self.assertEqual(tomllib.loads(path.read_text())["parked"][0]["reason"], "retried: again")
 
+    def test_unpark_removes_matched_rows_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "plan.toml"
+            path.write_text('[stage]\nname = "s"\n\n[[parked]]\nfunction = "a"\nreason = "x"\n\n'
+                            '[[parked]]\nfunction = "b"\nreason = "y"\n\n'
+                            '[[parked]]\nfunction = "c"\nreason = "z"\n')
+            self.assertEqual(plan.unpark_functions(["b", "missing", "c"], path), ["b", "c"])
+            import tomllib
+            data = tomllib.loads(path.read_text())
+            self.assertEqual([r["function"] for r in data["parked"]], ["a"])
+            self.assertEqual(data["stage"], {"name": "s"})
+            self.assertEqual(plan.unpark_functions(["missing"], path), [])
+
     def test_needs_reason(self):
         with self.assertRaises(plan.PlanError):
             plan.park_functions(["bare"], Path("/nonexistent"))

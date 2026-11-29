@@ -16,6 +16,9 @@ Prints, for the output's `source.c` against `base.c`:
   3. suspicious changes: arithmetic on `void *`, removed `volatile`, and a local that is
      read before any assignment (a text-order heuristic, so treat it as a prompt to look).
 
+  4. where the function goes: its line in the unit source, or, for a farm win that was never
+     committed (its base.c came from a sweep draft), the matched function to add it after.
+
 Port a finding into the unit source by hand and accept it only with
 `verify_fn.py NAME --build --strict-symbols`.
 """
@@ -24,6 +27,7 @@ from __future__ import annotations
 import argparse
 import collections
 import difflib
+import json
 import re
 import sys
 from pathlib import Path
@@ -584,6 +588,40 @@ def render(name: str, label: str, base: str, out: str) -> tuple[str, dict]:
     return "\n".join(lines), {"changes": changes, "diff": diff, "flags": flags}
 
 
+def placement(name: str, source: str, rel: str, addresses: dict[str, int]) -> list[str]:
+    """Where NAME belongs in unit source text `source` (shown as `rel`): its definition's line,
+    or the defined function to insert it after, by address from symbols.txt."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from sprint_finish import defined_functions
+    m = re.search(rf"\b{re.escape(name)}\s*\([^;{{}}]*\)\s*\{{", source)
+    if name in defined_functions(source) and m:
+        return [f"  in source at {rel}:{source.count(chr(10), 0, m.start()) + 1}; replace the body there"]
+    addr = addresses.get(name)
+    defined = sorted((a, fn) for fn in defined_functions(source) if (a := addresses.get(fn)) is not None)
+    if addr is None or not defined:
+        return [f"  not in {rel}; add the whole function from source.c, ordered by address"]
+    before = [fn for a, fn in defined if a < addr]
+    where = f"after {before[-1]}" if before else f"before {defined[0][1]} (first defined function)"
+    return [f"  not in {rel}: add the whole function from source.c {where} (address order),",
+            "  with any prototypes or types it needs from the declaration changes above"]
+
+
+def unit_placement(name: str, unit: str | None) -> list[str]:
+    """placement() for NAME in UNIT's source (unit from permute.json, else symbols.txt)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import verify_fn as vf
+    text = vf.SYMBOLS.read_text() if vf.SYMBOLS.is_file() else ""
+    addresses = {m.group(1): int(m.group(2), 16)
+                 for m in re.finditer(r"^(\w+) = \.text:0x([0-9A-Fa-f]+);", text, re.M)}
+    if not unit and name in addresses:
+        unit = vf.lookup_unit(addresses[name])
+    src = vf.source_for_unit(unit) if unit else None
+    if src is None or not src.is_file():
+        return [f"  unit source for {unit or name} not found"]
+    rel = src.resolve().relative_to(ROOT).as_posix() if src.resolve().is_relative_to(ROOT) else str(src)
+    return placement(name, src.read_text(errors="replace"), rel, addresses)
+
+
 def output_score(path: Path) -> tuple[int, int] | None:
     m = re.fullmatch(r"output-(\d+)-(\d+)", path.name)
     return (int(m.group(1)), int(m.group(2))) if m else None
@@ -622,6 +660,13 @@ def main(argv=None) -> int:
     label = f"{out_dir.name}" + (f" (score {score[0]})" if score else "") + f" vs {base_path.name}"
     text, _ = render(args.name, label, base_path.read_text(errors="replace"), src.read_text(errors="replace"))
     print(text)
+    meta = out_dir.parent / "permute.json"
+    try:
+        unit = json.loads(meta.read_text()).get("unit") if meta.is_file() else None
+    except ValueError:
+        unit = None
+    print("-- where it goes")
+    print("\n".join(unit_placement(args.name, unit)))
     return 0
 
 
