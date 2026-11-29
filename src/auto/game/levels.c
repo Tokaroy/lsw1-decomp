@@ -7033,6 +7033,138 @@ extern s32 str_DebugMenu_CollectStoryCharacters[];
 extern s32 str_DebugMenu_Difficulty[];
 extern s32 str_DebugMenu_FpsDisplay[];
 extern s32 str_DebugMenu_FreePlay[];
+void DebugMenu_HandleEntry2(void);
+void DebugMenu_HandleEntry3(struct lbl_80409410_s *);
+void DebugMenu_HandleEntry4(void);
+void PauseMenu_HandleEntry2(s32, s32);
+void Progress_SetSuperkitFlags(void);
+extern s32 lbl_8040B050;
+extern s32 lbl_8040B054;
+extern s32 lbl_804093AC;
+
+struct DebugMenuSelection {
+    u8 pad0[0x34];
+    s32 entry;
+    u8 pad38[0x30];
+    s32 activate;
+    s32 close;
+};
+
+void DebugMenu_HandleSelection(struct DebugMenuSelection *menu)
+{
+    register s32 selection __asm__("r9");
+    s32 target;
+    s32 option;
+
+    if (menu->activate != 0) {
+        s32 first = menu->entry;
+        selection = first;
+        __asm__("" : "+r"(selection));
+        if (first == 0) {
+            target = 9;
+            option = -1;
+            goto openMenu;
+        } else if (selection == 1) {
+            s32 current = lbl_804093AC;
+            s32 *entry;
+            option = 0;
+            entry = &lbl_804090F4;
+            while (*entry++ != current) {
+                if (++option > 1) {
+                    option = -1;
+                    break;
+                }
+            }
+            target = 8;
+            goto openMenu;
+        } else if (selection == 2) {
+            if (lbl_80409410->unk244 > 0) {
+                target = 10;
+                option = -1;
+                goto openMenu;
+            }
+        } else if (selection == 3) {
+            __asm__("" : "+r"(selection));
+            target = 3;
+            option = 1;
+        openMenu:
+            Menu_Open(target, option, -1);
+        } else if (selection == 4) {
+            register struct lbl_80409410_s *level __asm__("r3") = lbl_80409410;
+            __asm__("" : "+r"(level));
+            if (level->unk198 == 0x7B) {
+                DebugMenu_HandleEntry1();
+                /* Keep this call site separate from entry 12. */
+                __asm__ volatile("" : : : "memory");
+            } else {
+                DebugMenu_HandleEntry2();
+                DebugMenu_HandleEntry3(lbl_80409410);
+            }
+            goto resetMenu;
+        } else if (selection == 5) {
+            s32 enabled = lbl_804091FC == 0;
+            lbl_8040AFF8 = 1;
+            lbl_804091FC = enabled;
+            lbl_804091F8 = enabled;
+        } else if (selection == 6) {
+            gDebugPanelEnabled = 1 - gDebugPanelEnabled;
+        } else if (selection == 7) {
+            gDebugLiftPlayerEnabled = 1 - gDebugLiftPlayerEnabled;
+        } else if (selection == 8) {
+            gDebugFpsDisplayEnabled = 1 - gDebugFpsDisplayEnabled;
+        } else if (selection == 9) {
+            Menu_Open(11, (u8)*gDifficulty - 1, -1);
+        } else if (selection == 10) {
+            gDebugLevelStreamingEnabled = !gDebugLevelStreamingEnabled;
+        } else if (selection == 11) {
+            gDebugStreamingDisplayEnabled = !gDebugStreamingDisplayEnabled;
+        } else if (selection == 12) {
+            DebugMenu_HandleEntry1();
+            goto resetMenu;
+        } else if (selection == 13) {
+            DebugMenu_HandleEntry4();
+            goto resetMenu;
+        } else if (selection == 14) {
+            Progress_SetSuperkitFlags();
+            goto resetMenu;
+        } else if (selection == 15) {
+            option = lbl_8040B054;
+            target = 0;
+            goto pauseEntry;
+        } else if (selection == 16) {
+            option = lbl_8040B050;
+            target = 0;
+            goto pauseEntry;
+        } else if (selection == 17) {
+            *lbl_803E0498 = -1U;
+            goto resetMenu;
+        } else if (selection == 18) {
+            switch (DebugMenu_ToggleOption2()) {
+            case 0:
+                DebugMenu_ToggleOption1(1, (s32)lbl_803D9A58);
+                break;
+            case 1:
+                DebugMenu_ToggleOption1(2, (s32)lbl_803D9AB4);
+                break;
+            case 2:
+                DebugMenu_ToggleOption1(0, 0);
+                break;
+            }
+        } else if (selection == 19) {
+            target = lbl_8040B054;
+            option = lbl_8040B050;
+            option -= target;
+        pauseEntry:
+            PauseMenu_HandleEntry2(target, option);
+        resetMenu:
+            Menu_Open(-1, -1, -1);
+            Menu_CleanupAndReset();
+        }
+    } else if (menu->close != 0) {
+        Menu_CloseCurrent();
+    }
+}
+
 extern s32 str_DebugMenu_GameMode[];
 extern s32 str_DebugMenu_GoToDoor[];
 extern s32 str_DebugMenu_GoToLevel[];
@@ -7183,6 +7315,62 @@ void Menu_Unknown11_BuildOptions(void *menu)
         flags = &lbl_80408A57;
         fn_800769B4(menu, (s32) lbl_803E04F0, *flags);
     } while (difficulty <= 10);
+}
+
+extern char lbl_801A04A4[];
+extern char lbl_801A04B8[];
+extern char lbl_801A04C8[];
+extern char lbl_801A04D8[];
+extern char lbl_801A04E0[];
+extern char lbl_801A04E8[];
+extern f32 lbl_801A04EC[];
+extern f32 lbl_801A04F0[];
+extern f32 lbl_801A04F4[];
+extern f32 lbl_801A04F8[];
+extern f32 lbl_801A04FC[];
+
+void MakeTime(s32 showHours, s32 showMinutes, s32 showFraction, char *buffer, f32 time)
+{
+    s32 hours;
+    s32 minutes;
+    s32 seconds;
+    s32 fraction;
+
+    if (time < lbl_801A04EC[0]) {
+        time = lbl_801A04EC[0];
+    }
+    if (showHours != 0) {
+        hours = (s32)(time / lbl_801A04F0[0]);
+        minutes = (s32)NuFmod(time / lbl_801A04F4[0], lbl_801A04F4[0]);
+    } else {
+        hours = 0;
+        minutes = (s32)(time / lbl_801A04F4[0]);
+    }
+    if (showHours == 0 && showMinutes == 0) {
+        seconds = (s32)time;
+    } else {
+        seconds = (s32)NuFmod(time, lbl_801A04F4[0]);
+    }
+    fraction = (s32)(NuFmod(time, lbl_801A04F8[0]) * lbl_801A04FC[0]);
+    if (buffer != NULL) {
+        if (showHours != 0) {
+            if (showFraction != 0) {
+                sprintf(buffer, lbl_801A04A4, hours, minutes, seconds, fraction);
+            } else {
+                sprintf(buffer, lbl_801A04B8, hours, minutes, seconds);
+            }
+        } else if (showMinutes != 0) {
+            if (showFraction != 0) {
+                sprintf(buffer, lbl_801A04C8, minutes, seconds, fraction);
+            } else {
+                sprintf(buffer, lbl_801A04D8, minutes, seconds);
+            }
+        } else if (showFraction != 0) {
+            sprintf(buffer, lbl_801A04E0, seconds, fraction);
+        } else {
+            sprintf(buffer, lbl_801A04E8, seconds);
+        }
+    }
 }
 
 extern f32 lbl_801A018C[];
@@ -7448,6 +7636,107 @@ struct socksys_fx_s;
 s32 ParticlesPerFrame(f32, f32);
 s32 fn_80095A44(struct socksys_fx_s *, s32, const struct nuvec_s *, s32, const struct nuvec_s *);
 extern f32 lbl_801A17A8[];
+
+extern f32 lbl_801A1780[];
+extern f32 lbl_801A1784[];
+extern f32 lbl_80409160;
+extern f32 lbl_80409164;
+extern f32 lbl_80409168;
+extern f32 lbl_8040916C;
+extern f32 lbl_80409170;
+extern f32 lbl_80409174;
+
+void fn_800B57DC(void)
+{
+    s32 random1;
+    s32 random2;
+    s32 random3;
+    s32 random4;
+    s32 random5;
+    s32 random6;
+
+    random1 = ((lbl_80409134 * 0x24CD) + 1) & 0xFFFF;
+    random2 = ((random1 * 0x24CD) + 1) & 0xFFFF;
+    random3 = ((random2 * 0x24CD) + 1) & 0xFFFF;
+    lbl_80409160 = (f32)random1 * lbl_801A1780[0] * lbl_801A1784[0];
+    random4 = ((random3 * 0x24CD) + 1) & 0xFFFF;
+    lbl_80409164 = (f32)random2 * lbl_801A1780[0] * lbl_801A1784[0];
+    random5 = ((random4 * 0x24CD) + 1) & 0xFFFF;
+    lbl_80409168 = (f32)random3 * lbl_801A1780[0] * lbl_801A1784[0];
+    random6 = ((random5 * 0x24CD) + 1) & 0xFFFF;
+    lbl_8040916C = (f32)random4 * lbl_801A1780[0] * lbl_801A1784[0];
+    lbl_80409134 = random6;
+    lbl_80409170 = (f32)random5 * lbl_801A1780[0] * lbl_801A1784[0];
+    lbl_80409174 = (f32)random6 * lbl_801A1780[0] * lbl_801A1784[0];
+}
+
+extern u8 lbl_804091C4;
+extern u8 lbl_804091C5;
+extern u8 lbl_804091C6;
+extern u8 lbl_804091C7;
+extern u8 lbl_804091C8;
+extern u8 lbl_804091C9;
+extern u8 lbl_804091CA;
+extern u8 lbl_804091CB;
+extern u8 lbl_804091CC;
+extern u8 lbl_804091CD;
+extern u8 lbl_804091CE;
+extern u8 lbl_804091CF;
+extern u8 lbl_804091D0;
+extern u8 lbl_804091D1;
+extern u8 lbl_804091D2;
+extern u8 lbl_804091D3;
+
+#define LOAD_BOLT_PACK_BYTES(HIGH, NEXT, THIRD, LOW)                            \
+    do {                                                                        \
+        high = (HIGH);                                                          \
+        next = (NEXT);                                                          \
+        third = (THIRD);                                                        \
+        __asm__ volatile("" : "+r"(high), "+r"(next), "+r"(third));             \
+        high <<= 24;                                                            \
+        next <<= 16;                                                            \
+        __asm__ volatile("" : "+r"(high), "+r"(next), "+r"(third) : : "memory");\
+        low = (LOW);                                                            \
+    } while (0)
+
+void fn_800B5D00(u8 *object)
+{
+    /* The four cases join the pack tail with the bytes in fixed registers. */
+    register u32 high __asm__("r0");
+    register u32 next __asm__("r9");
+    register u32 third __asm__("r11");
+    register u32 low __asm__("r10");
+
+    switch (object[0xE4]) {
+    case 2:
+    case 9:
+        LOAD_BOLT_PACK_BYTES(lbl_804091CB, lbl_804091CA, lbl_804091C9, lbl_804091C8);
+    pack:
+        __asm__ volatile("" : "+r"(high), "+r"(next), "+r"(third), "+r"(low));
+        high |= next;
+        __asm__("" : "+r"(high), "+r"(third));
+        third <<= 8;
+        __asm__("" : "+r"(high), "+r"(third));
+        high |= third;
+        *(u32 *)(object + 0xDC) = high | low;
+        return;
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+        LOAD_BOLT_PACK_BYTES(lbl_804091CF, lbl_804091CE, lbl_804091CD, lbl_804091CC);
+        goto pack;
+    case 4:
+        LOAD_BOLT_PACK_BYTES(lbl_804091D3, lbl_804091D2, lbl_804091D1, lbl_804091D0);
+        goto pack;
+    default:
+        LOAD_BOLT_PACK_BYTES(lbl_804091C7, lbl_804091C6, lbl_804091C5, lbl_804091C4);
+        goto pack;
+    }
+}
+
+#undef LOAD_BOLT_PACK_BYTES
 
 void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuvec_s *direction) {
     struct nuvec_s *position;
@@ -9939,6 +10228,133 @@ f32 NuSinApprox(s32);
 f32 NuCosApprox(s32);
 s32 fn_800D9264(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
 extern f32 lbl_803E8650[];
+
+s32 fn_800A39A8(s32, s32, s32, s32);
+void fn_800E6338(void);
+void fn_800E82B8(void);
+void fn_80103D18(void);
+void fn_80103F64(void);
+void fn_8010403C(void);
+
+struct LevelsMenuSeedEntry {
+    u8 reserved[0x20];
+    u16 value;
+    u8 reserved22[0x12];
+};
+
+extern f32 lbl_801A05F0[];
+extern f32 lbl_801A05F4[];
+extern struct LevelsMenuSeedEntry lbl_801E15E8[];
+extern f32 lbl_803E0108[];
+extern f32 lbl_803E8420[];
+extern s32 lbl_80409138;
+extern s32 lbl_80409148;
+extern s32 lbl_8040B104;
+
+void Menu_NavigateForward(void)
+{
+    f32 remainder;
+    f32 waterLevel;
+    s32 *players;
+    s32 *seedPlayers;
+    s32 seed;
+    s32 index;
+    u8 *menuTable;
+    struct LevelsMenuSeedEntry *seedTable;
+    u16 *entryValue;
+    s32 player;
+    s32 seedPlayer;
+    s32 playerCount;
+    s32 objectCount;
+    u8 menuFlag;
+    u8 *object;
+
+    waterLevel = lbl_801A05F0[0];
+    NuRndrHackWaterLevel[0] = waterLevel;
+    NuRndrHackWaterLevel[1] = waterLevel;
+    NuRndrHackWaterLevel[2] = NuFmod(waterLevel, lbl_801A05F4[0]);
+    *(s32 *)&NuRndrHackWaterLevel[3] = 0;
+    lbl_803E8420[0] = waterLevel;
+    lbl_803E8420[1] = waterLevel;
+    lbl_803E8420[2] = NuFmod(waterLevel, lbl_801A05F4[0]);
+    *(s32 *)&lbl_803E8420[3] = 0;
+    lbl_803E0108[0] = waterLevel;
+    lbl_8040AFA0 = waterLevel;
+    lbl_80409138 = 0;
+    lbl_803E0108[1] = waterLevel;
+    remainder = NuFmod(waterLevel, lbl_801A05F4[0]);
+    *(volatile s32 *)&lbl_803E0108[3] = 0;
+    *(volatile f32 *)&lbl_803E0108[2] = remainder;
+    if (lbl_80409148 != -1) {
+        Menu_Open(lbl_80409148, -1, -1);
+        lbl_80409148 = -1;
+    } else if (lbl_80409410->unk1A8->flags & 2) {
+        Menu_Open(-1, -1, -1);
+    }
+    players = gPlayer1Pointer;
+    do {
+        player = *players++;
+        if (player != 0) {
+            fn_800A39A8(player, 1, 0, 1);
+        }
+    } while ((s32)players < (s32)(gPlayer1Pointer + 8));
+
+    fn_80103D18();
+    fn_800ABCC8();
+    fn_800D97BC();
+    if (lbl_80409410->unk1AC != NULL) {
+        s32 offset = lbl_80409410->unk19C;
+
+        /* Keep the table base relocation separate from the displacement. */
+        __asm__ volatile("" : "+r"(offset) : : "memory");
+        menuTable = (u8 *)lbl_803E0298;
+        __asm__("" : "+r"(menuTable), "+r"(offset));
+        menuTable += 0x114;
+        menuFlag = menuTable[offset * 8];
+    } else {
+        menuFlag = 0;
+    }
+    lbl_804093B0 = -1;
+    lbl_8040913C = -1;
+    lbl_8040B104 = menuFlag;
+    fn_800D875C(-1, 0);
+
+    fn_80103F64();
+    fn_800D98B4();
+    fn_8010403C();
+    lbl_803E8650[0] = lbl_801A05F0[0];
+    lbl_803E8650[1] = lbl_801A05F0[0];
+    lbl_803E8650[2] = NuFmod(lbl_801A05F0[0], lbl_801A05F4[0]);
+    *(s32 *)&lbl_803E8650[3] = 0;
+    fn_800E82B8();
+
+    playerCount = 8;
+    seedPlayers = gPlayer1Pointer;
+    seedTable = lbl_801E15E8;
+    do {
+        seedPlayer = *seedPlayers++;
+        if (seedPlayer != 0) {
+            entryValue = (u16 *)(*(u8 **)(seedPlayer + 0xEEC) + 0x148);
+            seed = (lbl_80409134 * 0x24CD + 1) & 0xFFFF;
+            index = seed / 21846;
+            lbl_80409134 = seed;
+            *entryValue = ((struct LevelsMenuSeedEntry *)((u8 *)seedTable + index * 0x34))->value;
+        }
+    } while (--playerCount != 0);
+
+    fn_800E6338();
+    object = lbl_80409430;
+    if (lbl_8040B058 > 0) {
+        objectCount = lbl_8040B058;
+        do {
+            if ((*(u32 *)(object + 0x20C) & 0x80080000) == 0x80080000) {
+                *(s32 *)(object + 0xF28) |= 0x100000;
+            }
+            object += 0x1098;
+        } while (--objectCount != 0);
+    }
+}
+
 extern f32 lbl_8040947C;
 
 void fn_800D5580(void) {

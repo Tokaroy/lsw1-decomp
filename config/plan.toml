@@ -2726,6 +2726,26 @@ function = "ProcessSpaceLevel"
 reason = "best 100/174: extra floating-point save and different fighter-slot traversal; next: isolate zero comparison load and keep indexed enabled-field and base-fighter cursors independent"
 
 [[parked]]
+function = "fn_80141E64"
+reason = "best 174/193: matrix copy and input arithmetic match; f31 save and SeekRot scheduling differ after 83 distinct compiler outputs; next: compare angle and damping lifetimes with sibling player-motion routines"
+
+[[parked]]
+function = "fn_80143A54"
+reason = "best 199/289: paired-single temporaries and rotation-tail control flow differ; next: recover stack operand lifetimes and the shared rotation tail"
+
+[[parked]]
+function = "fn_80142BA8"
+reason = "best 127/230: late parser branch and condition-register schedule differ; next: compare version checks and loop induction around the 0x530-byte spline records"
+
+[[parked]]
+function = "FlightSpline_Draw"
+reason = "best 131/288: sampling loops differ; next: recover the mode-3 condition lifetime across both sampling loops"
+
+[[parked]]
+function = "ProcessStarFighter"
+reason = "best 347/748: scalar stack placeholders obscure aim setup; next: recover the 64-byte aim matrix and four-component vectors from GC offsets"
+
+[[parked]]
 function = "fn_801451A4"
 reason = "best 136/163: threshold branches and fighter initialization schedule differ; next: recover scale constant lifetimes and isolate the indexed wing and counted inner loops"
 
@@ -3056,6 +3076,30 @@ reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x
 [[parked]]
 function = "fn_800B87BC"
 reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/fn_800B87BC.try_best.c"
+
+[[parked]]
+function = "fn_800B594C"
+reason = "best 133/237: six color conversions and their stack slots differ; next: establish conversion lifetimes and reuse the retail stack slot"
+
+[[parked]]
+function = "Menu_Unknown9_BuildOptions"
+reason = "best 129/230: float layout setup and nested row/column lifetimes differ; next: recover live ranges from the first layout block"
+
+[[parked]]
+function = "Menu_InitDefinitions"
+reason = "best 210/410: nested descriptor scans and 0x60 stack frame differ; next: reconcile row/column lifetimes with the recovered 0x68-byte group layout and float-only audio setters"
+
+[[parked]]
+function = "BoltHitGameObjects"
+reason = "best 319/721 (sweep): draft splits vector and matrix stack slots into scalars; next: recover the GC vector at SP+0x58 and matrix at SP+0x18 in the ricochet paths"
+
+[[parked]]
+function = "CheckResetBits"
+reason = "best 605/635: gPlayer1Pointer high-half scheduling and indexed-load operands, two reset switch registers, and final level-pointer reload; next: compare player array induction and branch-local operand lifetimes"
+
+[[parked]]
+function = "fn_800B3980"
+reason = "best 257/258: final clock counter addi is scheduled after the second NuFmod argument load instead of before it after 98 distinct compiler outputs; next: preserve the final clock and both NuFmod argument lifetimes in one inline update"
 
 [[parked]]
 function = "fn_80142168"
