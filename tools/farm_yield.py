@@ -14,6 +14,8 @@ tools/permute_long.sh), its directories and the shared hillclimb ledger. Tiers, 
     flat      one run since the last change found nothing: lowest best score first
     resting   left out: FLAT_LIMIT flat runs in a row, or the last setup failed, and the
               last attempt is under REST_DAYS old
+    seedless  left out: no candidate defines the function (no ledger record and no C source
+              names it, or setup found it undefined in the candidate) until the ledger has one
 
 Events this module causes (refresh, reseed) go to `yield.log` in the farm directory; a
 refresh restarts the flat count.
@@ -25,6 +27,7 @@ import ast
 import hashlib
 import json
 import shutil
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,6 +44,7 @@ class Run:
     base: int | None = None
     best: int | None = None
     setup_failed: bool = False
+    undefined: bool = False     # setup failed because the candidate does not define the function
 
     @property
     def improved(self) -> bool:
@@ -69,7 +73,11 @@ def history(farm: Path) -> dict[str, History]:
     out: dict[str, History] = {}
     pending: dict[str, Run] = {}
     for log in sorted(farm.glob("queue*.log")):
+        last = None
         for line in log.read_text(errors="replace").splitlines():
+            if line.startswith("  setup:") and last is not None and "is not defined in candidate.o" in line:
+                last.undefined = True
+                continue
             parts = line.split()
             if len(parts) < 2:
                 continue
@@ -82,6 +90,7 @@ def history(farm: Path) -> dict[str, History]:
                 run.base, run.best = _int(fields.get("base", "")), _int(fields.get("best", ""))
                 run.setup_failed = kind == "skip" and "setup-failed" in parts[2:]
                 out.setdefault(name, History()).runs.append(run)
+                last = run if run.setup_failed else None
     events = farm / EVENTS
     if events.is_file():
         for line in events.read_text().splitlines():
@@ -128,6 +137,33 @@ def ledger_improved(directory: Path, ledger: Path) -> bool:
         return False
 
 
+@dataclass
+class Seeds:
+    """Whether a candidate can exist for a function: a ledger record that snapshotted a source
+    (`recorded`), or a C file under src that names it as a function (weaker: a call counts)."""
+    ledger_names: set[str]
+    source_names: set[str]
+
+    def recorded(self, name: str) -> bool:
+        return name in self.ledger_names
+
+    def __call__(self, name: str) -> bool:
+        return name in self.ledger_names or name in self.source_names
+
+
+def seeds(src: Path, ledger: Path) -> Seeds:
+    recorded = set()
+    for path in ledger.glob("*/[0-9]*.json"):
+        try:
+            rec = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if rec.get("sources") and rec.get("function"):
+            recorded.add(rec["function"])
+    text = "\n".join(p.read_text(errors="replace") for p in src.rglob("*.c"))
+    return Seeds(recorded, set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", text)))
+
+
 def best_output(directory: Path) -> tuple[int, Path] | None:
     best = None
     for out in directory.glob("output-*"):
@@ -146,13 +182,18 @@ class Choice:
 
 
 def classify(name: str, ratio: float, size: int, farm: Path, ledger: Path, hist: dict[str, History],
-             now: float | None = None) -> Choice | None:
-    """The tier for one candidate, or None while it rests."""
+             now: float | None = None, seeded: Seeds | None = None) -> Choice | None:
+    """The tier for one candidate, or None while it rests or has no candidate."""
     now = time.time() if now is None else now
     d, h = farm / name, hist.get(name, History())
     runs = [r for r in h.runs if r.started >= h.refreshed]
     if d.is_dir() and ledger_improved(d, ledger):
         return Choice(name, "fresh", "ledger has a better candidate", (ratio * -1, size))
+    if seeded is not None and not d.is_dir():
+        if not seeded(name):
+            return None
+        if runs and runs[-1].undefined and not seeded.recorded(name):
+            return None
     if not runs and not d.is_dir():
         wrong = (1 - ratio) * size / 4
         return Choice(name, "new", f"~{wrong:.0f} wrong insns", (round(wrong, 1), size))
@@ -174,10 +215,11 @@ def classify(name: str, ratio: float, size: int, farm: Path, ledger: Path, hist:
 
 
 def rank(candidates: list[tuple[str, float, int]], farm: Path, ledger: Path,
-         now: float | None = None) -> list[Choice]:
-    """candidates: (name, closeness ratio, size in bytes). Returns the non-resting ones, best first."""
+         now: float | None = None, seeded: Seeds | None = None) -> list[Choice]:
+    """candidates: (name, closeness ratio, size in bytes). Returns the ones not resting and not
+    seedless, best first; seeded None treats every function as having a candidate."""
     hist = history(farm) if farm.is_dir() else {}
-    chosen = [c for c in (classify(n, r, s, farm, ledger, hist, now) for n, r, s in candidates) if c]
+    chosen = [c for c in (classify(n, r, s, farm, ledger, hist, now, seeded) for n, r, s in candidates) if c]
     return sorted(chosen, key=lambda c: (TIERS.index(c.tier), c.key, c.name))
 
 

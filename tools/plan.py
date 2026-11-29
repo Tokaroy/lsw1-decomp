@@ -165,10 +165,11 @@ def farm_item(idx: dict, strict: set[str] | frozenset, wins: set[str]) -> dict:
 
 def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset,
                  farm: Path | None = None, ledger: Path | None = None, prepare: bool = False,
-                 explain=None) -> list[str]:
+                 explain=None, seeded: "farm_yield.Seeds | None | bool" = True) -> list[str]:
     """Parked functions at RETRY_RATIO or closer for the permuter farm (unmatched, not already a
     farm win), ranked by likely yield (tools/farm_yield.py); resting targets are left out. With
-    prepare, refresh and reseed the chosen directories; explain(line) gets one line per target."""
+    prepare, refresh and reseed the chosen directories; explain(line) gets one line per target.
+    seeded (default: built from src and the ledger) leaves out functions with no candidate."""
     farm = farm or shared_work.farm_dir()
     wins, cands = farm_wins(farm), []
     for name, reason in parked.items():
@@ -176,13 +177,16 @@ def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset
         if ratio is None or ratio < RETRY_RATIO or name in wins or not unmatched(name, idx, strict):
             continue
         cands.append((name, ratio, idx["by_name"][name][0]["size"]))
-    chosen = farm_yield.rank(cands, farm, ledger or shared_work.ledger_dir())
+    ledger = ledger or shared_work.ledger_dir()
+    if seeded is True:
+        seeded = farm_yield.seeds(ROOT / "src", ledger)
+    chosen = farm_yield.rank(cands, farm, ledger, seeded=seeded or None)
     if prepare:
         farm_yield.prepare(chosen, farm)
     if explain:
         for c in chosen:
             explain(f"{c.tier:9} {c.name}  {c.why}")
-        explain(f"{len(chosen)} of {len(cands)} candidates; {len(cands) - len(chosen)} resting")
+        explain(f"{len(chosen)} of {len(cands)} candidates; {len(cands) - len(chosen)} resting or without a candidate")
     return [c.name for c in chosen]
 
 

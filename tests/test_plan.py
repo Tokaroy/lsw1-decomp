@@ -215,7 +215,7 @@ class RetryLaneTests(unittest.TestCase):
         parked = {"b1": "best 99/100", "b2": "retried: best 9/10", "c1": "best 95/100",
                   "c2": "best 9/10", "a2": "best 1/2", "a1": "best 9/10"}
         idx = plan.index_report(REPORT)
-        self.assertEqual(plan.farm_backlog(parked, idx, frozenset(), farm), ["c1", "b2", "b1"])
+        self.assertEqual(plan.farm_backlog(parked, idx, frozenset(), farm, seeded=None), ["c1", "b2", "b1"])
 
     def test_retry_lane_comes_after_quick_work(self):
         cl = {"items": {k: {"by": "x", "mine": False} for k in ("hub", "core", "game", "data")}, "stale": []}

@@ -45,7 +45,8 @@ class FarmYield(unittest.TestCase):
         d = self.ledger / fy.ledger_key({"name": name, "unit": "u", "compiled_symbol": None})
         d.mkdir(parents=True, exist_ok=True)
         n = len(list(d.iterdir())) + 1
-        (d / f"{n:04d}.json").write_text(json.dumps({"score": score, "sources": {"src/a.c": {"text": ""}}}))
+        (d / f"{n:04d}.json").write_text(json.dumps({"function": name, "score": score,
+                                                    "sources": {"src/a.c": {"text": ""}}}))
 
     def rank(self, cands, days=0.5):
         return [(c.name, c.tier) for c in fy.rank(cands, self.farm, self.ledger, now=T0 + days * 86400)]
@@ -94,6 +95,20 @@ class FarmYield(unittest.TestCase):
         self.assertEqual(len(list((self.farm / "archive").iterdir())), 1)
         # the refresh restarts the target: it ranks as new, whatever ran before
         self.assertEqual(self.rank([("fresh", .9, 400)], days=1), [("fresh", "new")])
+
+    def test_functions_without_a_candidate_stay_out(self):
+        src = self.farm.parent / "src"
+        src.mkdir()
+        (src / "a.c").write_text("void in_src(void) {}\nvoid caller(void) { only_called(); }\n")
+        self.ledger_record("in_ledger", [1, 2])
+        self.run_("only_called", 0, None, None, setup_failed=True)
+        self.log.append("  setup: error: 'only_called' is not defined in candidate.o")
+        (self.farm / "queue-lsw1-permute-farm.log").write_text("\n".join(["start x"] + self.log) + "\n")
+        cands = [(n, .9, 400) for n in ("in_src", "in_ledger", "nowhere", "only_called")]
+        seeded = fy.seeds(src, self.ledger)
+        ranked = fy.rank(cands, self.farm, self.ledger, now=T0 + 30 * 86400, seeded=seeded)
+        self.assertEqual(sorted(c.name for c in ranked), ["in_ledger", "in_src"])
+        self.assertTrue(fy.history(self.farm)["only_called"].runs[-1].undefined)
 
 
 if __name__ == "__main__":
