@@ -578,13 +578,51 @@ def main(argv=None) -> int:
     return apply_result(args, replaced, code, rep, sys.stdout)
 
 
+def commit_verified_match(source: Path, name: str, root: Path | None = None,
+                          before: str | None = None) -> str | None:
+    """Commit SOURCE after a strict `--apply`. A sprint baseline (or `LSW1_COMMIT_MATCHES`)
+    is what makes this a hillclimb run: a wrap-up keeps committed matches and drops the rest.
+    Returns the subject, or None when nothing was committed. A failed commit does not fail
+    the match. `LSW1_NO_COMMIT` leaves the write for the caller to commit."""
+    root = root or ROOT
+    if os.environ.get("LSW1_NO_COMMIT"):
+        return None
+    if not (root / "work" / "sprint_baseline.json").is_file() and not os.environ.get("LSW1_COMMIT_MATCHES"):
+        return None
+    git_dir = root / ".git"
+    if (git_dir / "rebase-merge").exists() or (git_dir / "rebase-apply").exists():
+        print(f"not committed: a rebase is in progress; commit {name} once it finishes", file=sys.stderr)
+        return None
+    path = source if source.is_absolute() else root / source
+    if before is not None:  # `--only` commits the whole file: never sweep in another unverified draft
+        rel = path.resolve().relative_to(root.resolve()).as_posix()
+        committed = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{rel}"],
+                                   capture_output=True, text=True)
+        if committed.returncode == 0 and committed.stdout != before:
+            print(f"not committed: {rel} had other uncommitted edits; commit {name} once they verify",
+                  file=sys.stderr)
+            return None
+    subject = f"feat(match): verify {name}"
+    proc = subprocess.run(
+        ["git", "-C", str(root), "commit", "--only", "-m", subject, "--", str(path)],
+        capture_output=True, text=True)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        print(f"not committed: {detail[-1] if detail else 'git commit failed'}", file=sys.stderr)
+        return None
+    print(f"committed {subject}")
+    return subject
+
+
 def apply_result(args, replaced: str | None, code: int, rep: dict, out) -> int:
     """--apply: write a strict MATCH into SOURCE, else say why nothing was written (gap 24)."""
     if not args.apply:
         return code
     if code == 0 and rep.get("verdict") == "MATCH":
+        before = args.source.read_text()
         args.source.write_text(replaced)
         print(f"applied to {args.source}", file=out)
+        commit_verified_match(args.source, args.name, before=before)
     else:
         print(f"not applied to {args.source}: verdict {rep.get('verdict')}, score={rep.get('score')}, "
               f"exact={rep.get('exact_insns')}/{rep.get('target_insns')}; --apply writes only a strict MATCH",

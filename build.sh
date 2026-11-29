@@ -19,8 +19,14 @@ if [[ ! -f build/tools/dtk_patched ]]; then
 fi
 python3 configure.py
 # Shared-toolchain worktrees: keep ninja from refetching tools other worktrees are running.
+# This can touch the shared toolchain directory, so it runs before the seed restamps objects.
 if [[ -L build/tools && -z ${LSW1_REFRESH:-} ]]; then
     python3 tools/ninja_mark_tools.py --primary "$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+fi
+# A fresh worktree would otherwise rebuild every object, because checkout stamps sources
+# with the current time. Seed a clean worktree that already built this commit (read-only there).
+if [[ ! -d build/GL5E4F/obj && -z ${LSW1_NO_SEED:-} ]]; then
+    python3 tools/seed_build.py || echo 'note: build seed failed; ninja will build from scratch' >&2
 fi
 # Share the cores with sibling worktrees (LSW1_JOBS overrides; see tools/jobs.py).
 JOBS=$(python3 tools/jobs.py)

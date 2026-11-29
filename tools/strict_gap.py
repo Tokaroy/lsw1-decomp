@@ -40,11 +40,39 @@ def candidates(report: dict, min_percent: float) -> list[dict]:
     return sorted(out, key=lambda r: (r["unit"], r["name"]))
 
 
-def strict_match(name: str) -> bool:
+def rodata_note(report: dict) -> str | None:
+    """Why a strict match can still sit under 100% in objdiff, or None when this report
+    does not show a `.rodata` section reloc."""
+    texts: list[str] = []
+    for item in report.get("mappings") or []:
+        if isinstance(item, (list, tuple)) and item:
+            texts.append(str(item[0]))
+        elif isinstance(item, str):
+            texts.append(item)
+    for diff in report.get("differences") or []:
+        if diff.get("kind") == "reloc" and diff.get("detail"):
+            texts.append(str(diff["detail"]))
+    hits = [text for text in texts if ".rodata" in text]
+    if not hits:
+        return None
+    return ("literal reloc targets .rodata+N rather than the retail lbl_ symbol; "
+            f"objdiff stays under 100% until the pool matches ({hits[0]})")
+
+
+def inspect(name: str) -> tuple[bool, str | None]:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
         code = vf.main([name, "--strict-symbols", "--json", "--allow-stale", "--quiet"])
-    return code == 0
+    note = None
+    try:
+        note = rodata_note(json.loads(buf.getvalue()))
+    except ValueError:
+        pass
+    return code == 0, note
+
+
+def strict_match(name: str) -> bool:
+    return inspect(name)[0]
 
 
 CACHE_NAME = "strict_verified.json"
@@ -59,27 +87,50 @@ def verified(report_path: Path = REPORT, report: dict | None = None, min_percent
              check=None) -> set[str]:
     """Names of sub-100% report functions that pass the strict verifier, cached beside the
     report (`strict_verified.json`) until the next build rewrites it. The first call after a
-    build checks every candidate (about 10 s); later calls read the cache."""
-    check = check or strict_match
+    build checks every candidate (about 10 s); later calls read the cache.
+
+    The default check also stores a `.rodata` reloc note per passing name on `verified.notes`.
+    A caller-supplied check leaves that empty and does not change the cache format."""
+    own = check is None
+    notes: dict[str, str] = {}
+
+    def default(name: str) -> bool:
+        ok, note = inspect(name)
+        if note:
+            notes[name] = note
+        return ok
+
+    run = default if own else check
     report = report if report is not None else json.loads(report_path.read_text())
     key = report_key(report_path)
     cache_path = report_path.parent / CACHE_NAME
     checked: dict[str, bool] = {}
+    cached_notes: dict[str, str] = {}
     try:
         cached = json.loads(cache_path.read_text())
         if cached.get("report") == key:
             checked = cached.get("checked", {})
+            cached_notes = dict(cached.get("notes") or {})
     except (OSError, ValueError):
         pass
     names = [r["name"] for r in candidates(report, min_percent)]
     missing = [n for n in names if n not in checked]
     if missing:
-        checked.update({n: check(n) for n in missing})
+        checked.update({n: run(n) for n in missing})
+        if own:
+            cached_notes.update(notes)
+        payload: dict = {"report": key, "checked": checked}
+        if own:
+            payload["notes"] = cached_notes
         try:
-            cache_path.write_text(json.dumps({"report": key, "checked": checked}, indent=1))
+            cache_path.write_text(json.dumps(payload, indent=1))
         except OSError:
             pass
+    verified.notes = {n: cached_notes[n] for n in names if checked.get(n) and cached_notes.get(n)} if own else {}
     return {n for n in names if checked.get(n)}
+
+
+verified.notes = {}
 
 
 def main(argv=None) -> int:
@@ -94,18 +145,27 @@ def main(argv=None) -> int:
     rows = candidates(report, args.min_percent)
     ok = verified(REPORT, report, args.min_percent)
     passed = [dict(r) for r in rows if r["name"] in ok]
+    for row in passed:
+        note = verified.notes.get(row["name"])
+        if note:
+            row["rodata"] = note
     total = {"functions": len(passed), "bytes": sum(r["size"] for r in passed), "checked": len(rows)}
     if args.json:
         print(json.dumps({"strict_only": passed, **total}, indent=2))
         return 0
     for r in passed:
-        print(f"{r['name']:<40}{r['size']:>#8x}  {r['percent']:.2f}%  {r['unit']}")
+        note = f"  {r['rodata']}" if r.get("rodata") else ""
+        print(f"{r['name']:<40}{r['size']:>#8x}  {r['percent']:.2f}%  {r['unit']}{note}")
     measures = report.get("measures", {})
     mf, mc = int(measures.get("matched_functions", 0)), int(float(measures.get("matched_code", 0)))
     print(f"\n{total['functions']} of {total['checked']} sub-100% functions pass the strict verifier "
           f"({total['bytes']:,} bytes).")
     print(f"objdiff matched: {mf:,} functions, {mc:,} bytes; with these: {mf + total['functions']:,} "
           f"functions, {mc + total['bytes']:,} bytes.")
+    if passed:
+        print("rodata: a strict match stays under 100% in objdiff when a literal reloc targets "
+              "`.rodata+N` instead of the retail `lbl_` symbol. "
+              "python3 tools/rodata_layout.py diff UNIT")
     return 0
 
 

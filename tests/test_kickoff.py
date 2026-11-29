@@ -341,6 +341,21 @@ class ItemProfileTest(unittest.TestCase):
         lines = kickoff.item_profile([{"name": "s", "size": 64, "closeness": 0.1}], ["s"], {})
         self.assertFalse(any("HARD ITEM" in l for l in lines))
 
+    def test_budget_sizes_hand_work_and_names_unswept(self):
+        from tools import kickoff
+        rows = [{"name": "a", "size": 16, "closeness": 0.5, "verdict": "MISMATCH"},
+                {"name": "b", "size": 32, "closeness": 0.2, "verdict": "MISMATCH"},
+                {"name": "swept", "size": 8, "closeness": 1.0, "verdict": "MATCH"}]
+        lines = kickoff.item_profile(rows, ["a", "b", "swept", "missing"], {}, minutes=10, per_min=0.1)
+        text = "\n".join(lines)
+        self.assertIn("fits about 1 of 3", text)
+        self.assertIn("Start a", text)
+        self.assertIn("b, missing", text)
+        self.assertIn("1 already sweep-matched", text)
+        self.assertIn("no sweep draft: missing", text)
+        quiet = kickoff.item_profile(rows, ["a"], {}, minutes=0, per_min=0.2)
+        self.assertFalse(any(line.startswith("budget:") for line in quiet))
+
 
 class FarmWinLines(unittest.TestCase):
     def test_farm_wins_skip_the_sweep_and_say_how_to_port(self):

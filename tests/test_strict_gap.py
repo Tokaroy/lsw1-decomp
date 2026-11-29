@@ -1,5 +1,6 @@
 """The strict-gap tool only re-checks partially matched report functions."""
 import unittest
+import unittest.mock
 
 from tools import strict_gap
 
@@ -15,6 +16,36 @@ class CandidateTests(unittest.TestCase):
         rows = strict_gap.candidates(report, 90.0)
         self.assertEqual([r["name"] for r in rows], ["gap"])
         self.assertEqual(rows[0]["size"], 16)
+
+
+class RodataNoteTests(unittest.TestCase):
+    def test_section_reloc_is_explained(self):
+        note = strict_gap.rodata_note({
+            "mappings": [[".rodata+0x4 -> lbl_80001234", "mapped"]],
+            "differences": [],
+        })
+        self.assertIn(".rodata+N", note)
+        self.assertIn("lbl_", note)
+        self.assertIn(".rodata+0x4", note)
+        self.assertIsNone(strict_gap.rodata_note({"mappings": [["foo = bar", "alias"]]}))
+
+    def test_verified_caches_the_note(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        report = {"units": [{"name": "main/u", "functions": [
+            {"name": "a", "size": "8", "fuzzy_match_percent": 99.0}]}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.json"
+            path.write_text(json.dumps(report))
+            with unittest.mock.patch.object(
+                    strict_gap, "inspect",
+                    return_value=(True, "literal reloc targets .rodata+N rather than the retail lbl_ symbol (x)")):
+                self.assertEqual(strict_gap.verified(path, report), {"a"})
+                self.assertIn("a", strict_gap.verified.notes)
+            strict_gap.verified.notes = {}
+            self.assertEqual(strict_gap.verified(path, report), {"a"})
+            self.assertIn(".rodata+N", strict_gap.verified.notes["a"])
 
 
 class CacheTests(unittest.TestCase):

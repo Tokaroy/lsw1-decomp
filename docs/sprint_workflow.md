@@ -177,7 +177,13 @@ ownership conflicts, records the baseline
 (objdiff figures, strict-only count, DOL hash) and opens the bench run; rerunning it only
 adds names. It refuses when the checkout is behind `origin/main` (update first: merge, or
 rebase while nothing is pushed; with no fetch it checks the last fetched `origin/main`) or
-has no build. It does not rebuild: run `bash build.sh` when `build/` is missing or stale. For
+has no build. It does not rebuild: run `bash build.sh` when `build/` is missing or stale.
+`build.sh` seeds `build/GL5E4F` from a clean worktree that already built this commit
+(a reflink or plain copy, never a hardlink, and never a write into that `build/`).
+It skips a stale build: copying one still resplits and recompiles. On 2026-11-29 a cold
+`build.sh` took 7.9 s and ran 264 compiles; seeding a current build of the same commit
+then relinked in 0.6 s with no compiles and a byte-identical DOL. Set `LSW1_NO_SEED=1`
+to force a from-scratch build. For
 work a sibling already parked, run `python3 tools/worktree_cleanup.py --index-only` and check
 `work/archive/worktrees/INDEX.md` in the main checkout.
 
@@ -200,7 +206,13 @@ instruction or pattern) and in the "Failure modes" bullets of the
 ### Work order and stop rule
 
 `kickoff.py --start --item ID` prints the item's functions cheapest first (sweep closeness,
-then size) and a `HARD ITEM` line when nothing is under 0x180 bytes or at 90%. Work in that
+then size) and a `HARD ITEM` line when nothing is under 0x180 bytes or at 90%. It also
+prints a `budget:` line for the minutes left (`--budget-minutes`, else `$LSW1_BUDGET_MINUTES`,
+else 45): how many hand functions that is at the measured new-matches-per-minute rate, with
+sweep matches not counted against it. Pass `--budget-minutes 0` to hide it. A function with
+no sweep row is listed as `no sweep draft` (a unit with no C source is never drafted).
+`score_fn.py --apply` commits a strict match when a sprint baseline exists, so a wrap-up
+keeps it; `LSW1_NO_COMMIT=1` leaves the commit to you. Work in that
 order, not address order: the 2026-11-26 `apimenu-1` run spent its budget on three mid-size
 functions at 17–52 exact instructions and never touched the 84% one the sweep listed first.
 

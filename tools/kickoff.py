@@ -593,9 +593,69 @@ def plan_gate(lane: str, item_id: str | None, args) -> tuple[str | None, dict | 
 
 
 HARD_SIZE = 0x180  # bytes: a function this big rarely matches in one 20-minute pass
+DEFAULT_MATCHES_PER_MIN = 0.2  # bench fallback: about nine new matches in a 45-minute run
 
 
-def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str, int]) -> list[str]:
+def matches_per_min(records: list[dict], model: str | None = None) -> float:
+    """New strict matches per active minute. Prefer this model's finished runs when they
+    cover at least 20 minutes; otherwise every finished run; otherwise the fallback."""
+
+    def take(rows: list[dict]) -> tuple[float, float]:
+        matched = active = 0.0
+        for rec in rows:
+            seconds = rec.get("active_seconds") or 0
+            got = rec.get("new_verified")
+            if got is None or seconds <= 0:
+                continue
+            matched += got
+            active += seconds
+        return matched, active
+
+    if model and model != "unknown":
+        matched, active = take([rec for rec in records if rec.get("model") == model])
+        if active >= 20 * 60 and matched:
+            return matched / (active / 60)
+    matched, active = take(records)
+    if active >= 20 * 60 and matched:
+        return matched / (active / 60)
+    return DEFAULT_MATCHES_PER_MIN
+
+
+def budget_minutes(args) -> float | None:
+    """Minutes to size a started item to. `--budget-minutes` wins, then
+    `$LSW1_BUDGET_MINUTES`, then 45. Zero or negative disables the advice."""
+    if getattr(args, "budget_minutes", None) is not None:
+        minutes = args.budget_minutes
+    elif os.environ.get("LSW1_BUDGET_MINUTES"):
+        minutes = float(os.environ["LSW1_BUDGET_MINUTES"])
+    else:
+        minutes = 45.0
+    return None if minutes <= 0 else minutes
+
+
+def budget_lines(order: list[str], rows: list[dict] | None, minutes: float | None,
+                 per_min: float) -> list[str]:
+    """How many hand functions a run of MINUTES minutes can start, cheapest first.
+    Sweep matches are applied, not counted against the budget. Empty when the budget
+    is disabled or the item already fits."""
+    if not minutes or minutes <= 0 or not order:
+        return []
+    swept = {r["name"] for r in sweep_matched(rows, order)}
+    hand = [name for name in order if name not in swept]
+    fit = max(1, int(minutes * per_min))
+    sweep_note = f" ({len(swept)} already sweep-matched)" if swept else ""
+    if len(hand) <= fit:
+        return [f"budget: {minutes:.0f} min fits this item's {len(hand)} hand function(s) "
+                f"at {per_min:.2f} new matches/min{sweep_note}"]
+    rest = hand[fit:]
+    tail = ", ".join(rest[:8]) + (" ..." if len(rest) > 8 else "")
+    return [f"budget: {minutes:.0f} min fits about {fit} of {len(hand)} hand functions "
+            f"at {per_min:.2f} new matches/min{sweep_note}. Start {', '.join(hand[:fit])}; "
+            f"defer the rest if the clock is short ({tail})."]
+
+
+def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str, int],
+                 minutes: float | None = None, per_min: float | None = None) -> list[str]:
     """Cheapest-first order for an item plus a "hard item" warning when nothing in it looks
     quick: every function is large and none has a sweep near miss. Lines to print."""
     best = {r.get("name"): r.get("closeness") for r in rows or []}
@@ -609,6 +669,13 @@ def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str,
                      "Expect plateaus. Stop rule: at 30 min without a strict match, park what you "
                      "tried with `tools/plan.py --park`, commit it for the PR and start the next item "
                      "(`tools/kickoff.py` ranks items with quick functions first).")
+    if rows is not None:
+        missing = [name for name in order if name not in best]
+        if missing:
+            shown = ", ".join(missing[:8]) + (" ..." if len(missing) > 8 else "")
+            lines.append(f"no sweep draft: {shown} (no sweep row; a unit with no C source is never "
+                         "drafted, docs/workflow_gaps.md#8)")
+    lines.extend(budget_lines(order, rows, minutes, per_min if per_min is not None else DEFAULT_MATCHES_PER_MIN))
     return lines
 
 
@@ -667,7 +734,8 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
             return code
     if item_id:
         sizes = {f["name"]: int(f.get("size") or 0) for f in ready_rows}
-        for line in item_profile(rows, scope or [], sizes):
+        for line in item_profile(rows, scope or [], sizes, budget_minutes(args),
+                                 matches_per_min(sb.compare(), args.model)):
             print(line)
         print(f"claim: {plan.claim(item_id)}")
     timing = ROOT / "work" / "sprint_timing.json"
@@ -724,6 +792,8 @@ def main(argv=None) -> int:
                     help="sweep results to read (default $LSW1_SWEEP_DIR or work/sweep)")
     ap.add_argument("--model", default=os.environ.get("LSW1_MODEL") or "unknown",
                     help="model id for the bench record (default $LSW1_MODEL)")
+    ap.add_argument("--budget-minutes", type=float, default=None,
+                    help="minutes left in this run (default $LSW1_BUDGET_MINUTES or 45; 0 disables)")
     ap.add_argument("--launched-at", type=float, help="epoch seconds the thread was launched (bench startup split)")
     ap.add_argument("--allow-behind", action="store_true", help="start even when behind origin/main")
     ap.add_argument("--restart", action="store_true", help="replace an existing baseline and bench run")
