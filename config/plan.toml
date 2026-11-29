@@ -3164,3 +3164,39 @@ reason = "best 335/564: 0x1500 frame and instruction count recovered, but vector
 [[parked]]
 function = "fn_800F9374"
 reason = "best 248/408: 0x190 frame recovered, but the outer actor loop carries a different register set; next: derive the actor/index increments and shared matrix-copy branches from the retail CFG"
+
+[[parked]]
+function = "fn_800FC72C"
+reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 after exhaustive assignment orders; next: test grouping the held-mask extraction in an inline input helper"
+
+[[parked]]
+function = "fn_80100218"
+reason = "best 86/88: the post-gravity motion pointer and state byte load too early around the actor flags write; next: check whether an inlined initializer for the motion byte and actor flags preserves the target schedule"
+
+[[parked]]
+function = "Move_DROIDEKA"
+reason = "best 129/132: motion pointer loads late into r9 between the gravity constant loads and byte store; next: recover the retail ApplyGravity argument order from call sites with nonzero integer arguments, then test a typed inline preamble"
+
+[[parked]]
+function = "fn_80100910"
+reason = "best 55/72 with correct four-byte table indexing (sweep 56/72 scales an already byte-scaled index): the compiler retains the frame table base across blocks instead of reloading it; next: recover the original array/slot aliasing and compare layout from other callers using both tables"
+
+[[parked]]
+function = "fn_800FE878"
+reason = "best 107/123: GCC merges the separate state 0x19 and 0x1B loads and hoists a result constant across the float comparison; next: compare the original branch grouping with other animation selectors using this timer tail"
+
+[[parked]]
+function = "fn_800FD538"
+reason = "best 264/314 with diagnostic reloads (251/314 without): motion and animation fields are reused where the target reloads, and the state selector merges duplicated branches; next: recover shared actor/model types and re-test aliases without volatile before tuning the switch"
+
+[[parked]]
+function = "fn_800FC98C"
+reason = "best 133/157: the two animation-index states merge at the same halfword load and GCC keeps the motion pointer in r9; next: reconstruct the selector with a typed motion record and distinct value scopes for the second state dispatch"
+
+[[parked]]
+function = "Move_YODA"
+reason = "best 179/245: the signed state gate and retail timer constants compile, but its predicate lives in a GPR instead of preserved CR4 and branch scheduling differs; next: recover the predicate lifetime across ResetCode and split the gravity and tail blocks before tuning masks; final batch time cap"
+
+[[parked]]
+function = "Move_POD"
+reason = "best 222/294: the gravity prologue and float clamp math now align, but held-input predicate and its CR7 lifetime diverge before the clamp; next: separate signed mode, held mask and target-rate selection into clean scopes, then recover the later transform types; final batch time cap"
