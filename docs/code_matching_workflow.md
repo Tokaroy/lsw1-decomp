@@ -513,8 +513,11 @@ appends to the running unit's backlog (exit 1 if it is not running). `--dry-run`
 command and queue. `systemctl --user stop <unit>` stops the jobs, writes
 `queue_summary.txt` (matched, improved, unchanged, failed, not started) and keeps the
 unstarted targets in the backlog; launching again with no TARGET continues from it.
-Watch with `tools/permwatch.py` (`--once` prints a snapshot; `--targets` overrides the
-queue). Review every improved output with
+Watch with `python3 tools/permwatch.py` (add `--farm` for Star's shared queue). Use
+↑/↓ to inspect a function's search, recent scores, compile errors, and the changes in its
+best saved variant. Changes come from saved candidates, while iteration scores also cover
+attempts the permuter discarded. Use `--once --details` for a text snapshot and
+`--targets NAME` to follow specific functions. Review every improved output with
 `tools/permute_review.py NAME [OUTPUT_DIR]` (default: best score). It diffs `source.c`
 against `base.c`: the normalised target body, every changed top-level declaration
 (prototype return types, extern types, structs, typedefs) and flags for `void *`

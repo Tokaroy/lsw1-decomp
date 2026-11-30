@@ -231,6 +231,47 @@ class PermwatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(pw.main(["--once", "--root", tmp]), 2)
 
+    def test_queued_targets_do_not_advertise_previous_runs_as_live_gains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "target" / "output-1-1").mkdir(parents=True)
+            (root / "target" / "overnight.log").write_text("base score = 900\n")
+            (root / "backlog.txt").write_text("target\n")
+            _, _, _, status, rows, _, _ = pw.progress(root, pw.load_queue(root, pw.DEFAULT_UNIT, None))
+            self.assertNotIn("best gain", status)
+            self.assertTrue(pw.line(rows[0], True).endswith("queued"))
+
+    def test_farm_snapshot_shows_attempts_and_the_best_saved_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp, "permute-farm")
+            target = root / "target"
+            output = target / "output-200-1"
+            output.mkdir(parents=True)
+            (root / "queue_targets-lsw1-permute-farm.txt").write_text("target\n")
+            (root / "queue-lsw1-permute-farm.log").write_text(
+                "start t\nlaunch target t\nfinish target rc=0 base=500 best=200 secs=9\n")
+            (target / "overnight.log").write_bytes(
+                b"No perm macros found. Defaulting to randomization.\n"
+                b"Will try 1 different base sources.\nbase score = 500\n"
+                b"iteration 9, 0 errors, score = 910\b\riteration 10, 1 errors, score = inf")
+            (target / "permute.json").write_text('{"focus_regions": 2, "reseeded_from": "output-500-1"}')
+            (target / "base.c").write_text(BASE)
+            (output / "source.c").write_text(BASE.replace("i < 3", "i < 4"))
+            result = subprocess.run(["python3", str(ROOT / "tools/permwatch.py"), "--farm", "--once", "--details"],
+                                    env={**os.environ, "LSW1_SHARED_WORK": tmp}, text=True, capture_output=True,
+                                    check=True)
+            self.assertIn("500→200", result.stdout)
+            self.assertIn("random source rewrites · 1 base variant · 2 marked focus regions", result.stdout)
+            self.assertIn("seeded from score 500", result.stdout)
+            self.assertIn("10 attempts · 1 compile error\n", result.stdout)
+            self.assertIn("Recent scores · 910  error", result.stdout)
+            self.assertIn("Best saved variant · score 200 vs current seed", result.stdout)
+            self.assertRegex(result.stdout, r"(?m)^    \+.*i < 4")
+
+            (target / "overnight.log").write_text("Will run for 96 iterations.\nbase score = 500\n")
+            row = pw.target(root, "target", {}, 0)
+            self.assertIn("Search · enumerating 96 macro variants", "\n".join(pw.details_lines(root, row)))
+
 
 class LauncherTests(unittest.TestCase):
     def run_launcher(self, *args):
