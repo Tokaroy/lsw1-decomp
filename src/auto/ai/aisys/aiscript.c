@@ -439,7 +439,10 @@ struct AISCRIPT_s *AIScriptLoadScp(char *name, char *path, u32 *buf, u32 *buf_en
                 lbl_80408CBC = buf_end;
                 lbl_80408CC0 = sc;
                 NuFParPushCom(parser, lbl_801BC068);
-                states = &sc->states;
+                /* Keep the state-list address calculation after NuFParPushCom. */
+                do {
+                    states = &sc->states;
+                } while (0);
                 goto next_line;
             line:
                 NuFParGetWord(parser);

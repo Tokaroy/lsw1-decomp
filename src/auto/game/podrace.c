@@ -48,6 +48,61 @@ void fn_8014BE90(void) {
     fn_8014ABAC();
 }
 
+void fn_800203A4(void* font, f32 value);
+void fn_8002043C(f32, f32, f32, f32, f32, f32, f32, void*, u16*, u32, s32);
+void fn_8007BD64(u8* text, u16* glyphs);
+void fn_8007BF24(void);
+
+extern u8* lbl_803DEE58[];
+extern void* lbl_80408C7C;
+extern f32 lbl_80409C60;
+extern f32 lbl_80409C64;
+extern f32 lbl_80409C68;
+extern f32 lbl_80409C6C;
+extern s32 lbl_8040B100;
+
+void fn_8014BEB0(u32 alpha)
+{
+    u16 glyphs[132];
+    f32 y;
+    f32 scale;
+
+    if (lbl_803DEE58[0] != NULL) {
+        switch (lbl_8040B100) {
+        case 2:
+        case 6:
+            y = 0.14f;
+            scale = 0.5f;
+            break;
+        case 1:
+            y = 0.125f;
+            scale = 0.45f;
+            break;
+        case 4:
+            y = 0.155f;
+            scale = 0.55f;
+            break;
+        case 5:
+            y = 0.16f;
+            scale = 0.6f;
+            break;
+        default:
+            y = lbl_80409C6C;
+            scale = lbl_80409C64;
+            break;
+        }
+
+        fn_8007BF24();
+        /* Keep the font load ahead of the float load. */
+        do {
+            fn_800203A4(lbl_80408C7C, lbl_80409C68);
+        } while (0);
+        fn_8007BD64(lbl_803DEE58[0], glyphs);
+        fn_8002043C(-(lbl_80409C60 * 0.5f), y, 1.0f, scale, scale, lbl_80409C60,
+                    1.0f, lbl_80408C7C, glyphs, (alpha << 24) | 0x007F5F00, 0);
+    }
+}
+
 s32 PodraceUpdateStartLights();
 s32 fn_8014D7C8();
 void fn_8014DA40(void);
@@ -1240,7 +1295,6 @@ s32 fn_8002A4B0(s32 *, s32 *, s8 *);
 extern s32 lbl_80408F8C;
 extern s32 lbl_80408FE0;
 extern s32 lbl_80409C70;
-extern s32 lbl_8040B100;
 extern s8 str_Extension_Gsc2[];
 extern s8 str_Path_Legal[];
 extern s8 str_Path_LegalCubeDanish[];

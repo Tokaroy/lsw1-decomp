@@ -38,7 +38,19 @@ inline s32 fn_800059A0(s32 handle, void* data, s32 size)
 
 s32 fn_80005A4C(s32 handle, char* str)
 {
-    return fn_800059A0(handle, str, strlen(str));
+    struct {
+        s32 size;
+        s32 handle;
+    } args;
+    s32 size;
+
+    /* This block preserves the handle move before the inlined writer's branches. */
+    do {
+        args.size = strlen(str);
+        args.handle = handle;
+        size = args.size;
+    } while (0);
+    return fn_800059A0(args.handle, str, size);
 }
 
 void NuFileEndBlockRead(s32 handle)
