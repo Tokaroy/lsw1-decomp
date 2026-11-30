@@ -51,6 +51,15 @@ historical best may come from a different seed. This read-only report needs a
 bootstrapped build. It leaves sprint start and strict acceptance to their usual
 commands.
 
+For a near-matching ProDG game candidate with extern scalar float loads, try
+`python3 tools/kickoff.py --resume-target FN SOURCE --float-probe work/probe.c`.
+Use the complete unit as `SOURCE`, with `--body DRAFT.c` if needed. The opt-in probe
+requires a retail `lfs` referencing a confirmed single-word pool and scalar uses
+in the candidate. It writes one candidate and a `.score.json` report when the
+evidence allows a probe. If it abstains or the candidate misses, continue from
+the seed and pick a search or task-pack check for the remaining difference.
+Use the normal full-unit strict verifier for acceptance.
+
 ```sh
 python3 tools/kickoff.py                # state, the plan's next item, off-plan lanes
 python3 tools/kickoff.py --start --item ID

@@ -780,7 +780,7 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
     return 0
 
 
-def resume_target(name: str, source: str, body: str | None) -> int:
+def resume_target(name: str, source: str, body: str | None, float_probe: Path | None = None) -> int:
     """Prepare a read-only retry brief from current strict evidence and the plan."""
     from contextlib import redirect_stdout
     from io import StringIO
@@ -815,6 +815,10 @@ def resume_target(name: str, source: str, body: str | None) -> int:
             print(f"Reference: {reference['reference']} ({reference['status']})")
     if park:
         print(f"Park history (historical, may use a different seed): {park}")
+    if float_probe and status != EXIT_MATCH:
+        if run_float_probe(name, Path(source), Path(body) if body else None,
+                           float_probe, report):
+            return 0
     if status == EXIT_MATCH:
         print("Next: use the project strict verification and promotion workflow.")
     elif park and "next:" in park.lower():
@@ -837,6 +841,56 @@ def resume_target(name: str, source: str, body: str | None) -> int:
     return 0
 
 
+def run_float_probe(name: str, source: Path, body: Path | None, output: Path, seed: dict) -> bool:
+    """Save and score one candidate; return true only for a strict match."""
+    from contextlib import redirect_stderr, redirect_stdout
+    from io import StringIO
+
+    import float_probe
+    import score_fn
+    from verify_fn import EXIT_MATCH
+
+    if not (metrics.near_miss(seed["exact_insns"], seed["target_insns"])
+            or seed["verdict"] == "MATCH (unverified references)"):
+        print("Float probe abstained: seed is outside the near-match range.")
+        return False
+    if score_fn.unit_mw_settings(source) or score_fn.default_compiler(source) != "prodg":
+        print("Float probe abstained: only ProDG game units are supported.")
+        return False
+    rewritten, evidence, reason = float_probe.prepare(name, source, body)
+    if reason:
+        print(f"Float probe abstained: {reason}.")
+        return False
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x") as handle:
+        handle.write(rewritten)
+    command = [sys.executable, "tools/score_fn.py", name, str(output), "--no-queue", "--json",
+               "--compiler", "prodg", "-I", str(source.resolve().parent)]
+    print("Float probe: " + ", ".join(f"{label} = {literal}" for label, literal in evidence.items()))
+    print(f"Probe command: {shlex.join(command)}")
+    with redirect_stdout(StringIO()) as result, redirect_stderr(StringIO()) as diagnostics:
+        status = score_fn.main(command[2:])
+    report = json.loads(result.getvalue()) if result.getvalue() else {"verdict": "ERROR"}
+    if diagnostics.getvalue():
+        print(diagnostics.getvalue().rstrip(), file=sys.stderr)
+    print(f"Probe result: {report['verdict']}", end="")
+    if "score" in report:
+        print(f" score={report['score']} exact={report['exact_insns']}/{report['target_insns']}", end="")
+    print()
+    next_step = ("Use the project strict verification and promotion workflow for the saved candidate."
+                 if status == EXIT_MATCH
+                 else "Keep the seed and use the probe result to narrow the remaining difference.")
+    with output.with_suffix(output.suffix + ".score.json").open("x") as handle:
+        json.dump({"candidate": str(output), "command": command, "literals": evidence,
+                   "strict_status": status, "report": report, "diagnostics": diagnostics.getvalue(),
+                   "next": next_step}, handle, indent=2)
+        handle.write("\n")
+    print(f"Next: {next_step}")
+    if status == EXIT_MATCH:
+        return True
+    return False
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--start", nargs="*", metavar="UNIT [FN]",
@@ -844,6 +898,8 @@ def main(argv=None) -> int:
     ap.add_argument("--resume-target", nargs=2, metavar=("FN", "SOURCE"),
                     help="print a live score, first difference and park handoff without claiming work")
     ap.add_argument("--body", help="with --resume-target: candidate definition to splice into SOURCE")
+    ap.add_argument("--float-probe", type=Path, metavar="NEW_SOURCE",
+                    help="with --resume-target: save and score one evidence-backed float-pool candidate")
     ap.add_argument("--item", help="the config/plan.toml item to start (with --start)")
     ap.add_argument("--start-lane", choices=["sweep", "near-misses"], help="start an automatic lane (off plan)")
     ap.add_argument("--off-plan", metavar="REASON",
@@ -863,10 +919,13 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.resume_target:
         if args.start is not None or args.start_lane or args.item:
-            ap.error("--resume-target is a read-only report; run sprint start separately")
-        return resume_target(*args.resume_target, args.body)
-    if args.body:
-        ap.error("--body needs --resume-target")
+            ap.error("--resume-target does not start a sprint; run sprint start separately")
+        if args.float_probe and (args.float_probe.exists()
+                                 or args.float_probe.with_suffix(args.float_probe.suffix + ".score.json").exists()):
+            ap.error("--float-probe requires a new candidate and report path")
+        return resume_target(*args.resume_target, args.body, args.float_probe)
+    if args.body or args.float_probe:
+        ap.error("--body and --float-probe need --resume-target")
     args.sweep_dir = args.sweep_dir or default_sweep_dir()
     if args.off_plan is not None and not args.off_plan.strip():
         ap.error("--off-plan needs a reason")
