@@ -1047,14 +1047,27 @@ def format_report(rep: Report, args, target: Func, mine: Func, tdis, mdis,
     return "\n".join(out)
 
 
-def to_json(rep: Report) -> str:
-    return json.dumps({
+def report_data(rep: Report) -> dict:
+    return {
         "function": rep.name, "verdict": rep.verdict, "exit_code": rep.exit_code,
         "target_insns": rep.target_insns, "mine_insns": rep.mine_insns,
         "exact_insns": rep.exact_insns, "mnemonic_similarity": rep.mnemonic_similarity,
         "differences": [d.__dict__ for d in rep.diffs],
         "references": [{"reference": k, "status": v} for k, v in rep.mappings],
-        "notes": rep.notes}, indent=2)
+        "notes": rep.notes}
+
+
+def to_json(rep: Report) -> str:
+    return json.dumps(report_data(rep), indent=2)
+
+
+def verification_exit_code(rep: Report, strict_symbols: bool) -> int:
+    if strict_symbols and rep.exit_code == EXIT_MATCH and "unverified" in rep.verdict:
+        return EXIT_UNVERIFIED
+    return rep.exit_code
+
+
+VERIFY_ERRORS = (ToolError, struct.error, ValueError, IndexError, OSError)
 
 
 # --------------------------------------------------------------------- main
@@ -1157,20 +1170,17 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     try:
         rep, target, mine, tdis, mdis, tpath, mpath, dol_checked = verify(args)
-    except (ToolError, struct.error, ValueError, IndexError, OSError) as e:
+    except VERIFY_ERRORS as e:
         print(f"error: {e}", file=sys.stderr)
         if args.json:
             print(json.dumps({"function": args.name, "verdict": "ERROR", "exit_code": EXIT_ERROR,
                               "error": str(e)}, indent=2))
         return EXIT_ERROR
-    code = rep.exit_code
-    if args.strict_symbols and code == EXIT_MATCH and "unverified" in rep.verdict:
-        code = EXIT_UNVERIFIED
     if args.json:
         print(to_json(rep))
     else:
         print(format_report(rep, args, target, mine, tdis, mdis, rel(tpath), rel(mpath), dol_checked))
-    return code
+    return verification_exit_code(rep, args.strict_symbols)
 
 
 if __name__ == "__main__":

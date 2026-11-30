@@ -120,24 +120,22 @@ class ScoreFnDiffJsonTests(unittest.TestCase):
         self.source.write_text("void fn(void) {}\n")
 
     def _run(self, compact):
-        def verify(args):
-            if "--json" in args:
-                print(json.dumps({
-                    "verdict": "MISMATCH", "differences": [
-                        {"kind": "operand", "index_t": 1, "index_m": 1, "detail": "mr"}],
-                    "exact_insns": 3, "target_insns": 4, "mine_insns": 4}))
-            else:
-                print("   TARGET                                 MINE")
-                print("!! mr r3, r4                             mr r3, r5                        [operand]")
-            return 1
+        report = score_fn.vf.Report("fn", "MISMATCH", 1, target_insns=4,
+                                    mine_insns=4, exact_insns=3)
+        verified = report, None, None, None, None, Path("target.o"), None, False
+        rows = ["   TARGET                                 MINE",
+                "!! mr r3, r4                             mr r3, r5                        [operand]"]
         out = io.StringIO()
         with mock.patch.object(score_fn, "missing_toolchain", return_value=[]), \
              mock.patch.object(score_fn, "compile_source", return_value=None), \
-             mock.patch.object(score_fn.vf, "main", side_effect=verify), \
+             mock.patch.object(score_fn.vf, "verify", return_value=verified) as verify, \
+             mock.patch.object(score_fn, "_verifier_listing", return_value=rows), \
              mock.patch.object(score_fn, "score", return_value=7), \
              mock.patch.object(score_fn, "_compact_diff", return_value=compact), \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             code = score_fn.main(["fn", str(self.source), "--diff-json", "--no-queue"])
+        verify.assert_called_once()
+        self.assertTrue(verify.call_args.args[0].quiet)
         self.assertEqual(code, 1)
         return out.getvalue()
 

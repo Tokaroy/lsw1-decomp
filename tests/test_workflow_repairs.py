@@ -112,13 +112,11 @@ class ScanIsolation(unittest.TestCase):
             self.assertIn('--no-queue', run.call_args.args[0])
 
     def test_no_queue_skips_queue_mutation_after_verifying(self):
-        import json
-        def verify(args):
-            print(json.dumps({'verdict': 'MATCH', 'differences': [], 'target': [], 'compiled': []}))
-            return 0
+        report = score_fn.vf.Report('f', 'MATCH', 0)
+        verified = report, None, None, None, None, None, None, False
         with patch.object(score_fn, 'missing_toolchain', return_value=[]), \
              patch.object(score_fn, 'compile_source', return_value=None), \
-             patch.object(score_fn.vf, 'main', side_effect=verify), \
+             patch.object(score_fn.vf, 'verify', return_value=verified), \
              patch.object(score_fn, 'score', return_value=[]), \
              patch.object(score_fn, 'note_queue') as queue, \
              patch.object(score_fn, 'bench_note'), \

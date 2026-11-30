@@ -455,6 +455,14 @@ At that cost 4,790 variant scores take about 10 minutes of compile time. Latency
 what limits a pass now; hypothesis quality is. Keep the gap open for the sweep (gap 7),
 where builds are long.
 
+**Score CLI replay (2026-11-30).** Across eight ProDG functions and four alternating
+before/after repetitions, median CLI latency went from 184 to 177 ms for JSON scores,
+246 to 192 ms for the full diff, and 301 to 198 ms for the compact diff. All 96 paired
+calls returned identical output and status. Scoring skips disassembly, and both diff
+formats render the initial strict comparison. In a separate profile of one JSON score,
+loading the symbol table took 105 ms and compilation took 19 ms. Reusing the parsed
+symbol table across candidates is the next latency improvement to measure.
+
 ## 14. Bench logs were polluted and lost
 
 Two problems damaged the logs:

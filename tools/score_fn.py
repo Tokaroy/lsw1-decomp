@@ -50,9 +50,7 @@ Compilers:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import hashlib
-import io
 import json
 import os
 import re
@@ -458,24 +456,20 @@ def splice_body(text: str, name: str, body: str) -> str:
     return text.rstrip("\n") + "\n\n" + body + "\n"
 
 
-def _verifier_listing(vargs: list[str]) -> str:
-    """TARGET/MINE rows from the verifier. The summary line above replaces the hex tail."""
-    lbuf = io.StringIO()
-    with contextlib.redirect_stdout(lbuf), contextlib.redirect_stderr(io.StringIO()):
-        vf.main([a for a in vargs if a != "--json"])
-    return "\n".join(ln for ln in lbuf.getvalue().splitlines() if ln.startswith(("   ", "!!")))
+def _verifier_listing(report, target, mine, target_path: Path, obj: Path) -> list[str]:
+    """Render the existing strict comparison, disassembling only for display."""
+    notes: list[str] = []
+    tdis = vf.disassemble(target_path, target, notes, "target")
+    mdis = vf.disassemble(obj, mine, notes, "mine")
+    return [row for row in vf.render(report, target, mine, tdis, mdis, full=False)
+            if row.startswith(("   ", "!!"))]
 
 
-def _compact_diff(name: str, compiled_symbol: str | None, obj: Path) -> tuple[str | None, str | None]:
-    """`(summary, None)` or `(None, reason)`. The reason is shown with the --diff listing."""
+def _compact_diff(name: str, compiled_symbol: str | None, target: Path,
+                  obj: Path) -> tuple[str | None, str | None]:
+    """Return the summary or the reason for falling back to the verifier listing."""
     import importlib
     compact = importlib.import_module("objdiff_compact")
-    try:
-        entry = vf.SymbolTable().function(name)
-        unit = vf.lookup_unit(entry.addr)
-        target = vf.find_target_object(name, entry.addr, entry.size, unit)
-    except vf.ToolError as exc:
-        return None, str(exc)
     payload, err = compact.load_diff(target, obj)
     if err:
         return None, err
@@ -571,35 +565,30 @@ def main(argv=None) -> int:
             return 0
         if not args.no_queue:
             codegen = codegen_hash(obj, args.compiled_symbol or args.name)
-        buf = io.StringIO()
-        vargs = [args.name, "--object", str(obj), "--strict-symbols", "--json"]
-        if args.compiled_symbol:
-            vargs += ["--compiled-symbol", args.compiled_symbol]
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = vf.main(vargs)
-        rep = json.loads(buf.getvalue())
+        try:
+            report, target, mine, _, _, target_path, _, _ = vf.verify(argparse.Namespace(
+                name=args.name, compiled_symbol=args.compiled_symbol, object=obj,
+                unit=None, target_object=None, no_dol=False, dol=None, quiet=True))
+        except vf.VERIFY_ERRORS as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            if args.apply:
+                print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
+            return vf.EXIT_ERROR
+        code = vf.verification_exit_code(report, strict_symbols=True)
+        rep = vf.report_data(report)
         listing = ""
-        # objdiff_compact is display-only. Import it lazily so sweep.SCORE_TOOLS,
-        # which hashes every module score_fn imports, stays the score cache key.
-        if (not args.json and rep.get("verdict") != "ERROR" and code != 0
-                and (args.diff or args.diff_json)):
+        if not args.json and code != 0 and (args.diff or args.diff_json):
+            rows = _verifier_listing(report, target, mine, target_path, obj)
+            listing = "\n".join(rows)
             if args.diff_json:
-                text, err = _compact_diff(args.name, args.compiled_symbol, obj)
-                rows = _verifier_listing(vargs)
-                first = next((ln for ln in rows.splitlines() if ln.startswith("!!")), None)
-                strict = "first mismatch: " + first if first else "first mismatch: no strict instruction row"
+                text, err = _compact_diff(args.name, args.compiled_symbol, target_path, obj)
                 if text:
+                    first = next((row for row in rows if row.startswith("!!")), None)
+                    strict = "first mismatch: " + first if first else "first mismatch: no strict instruction row"
                     listing = strict + "\n" + text
                 else:
                     listing = ("note: objdiff compact diff unavailable "
-                               f"({err}); showing score_fn.py --diff\n{rows}")
-            else:
-                listing = _verifier_listing(vargs)
-    if rep.get("verdict") == "ERROR":
-        print(f"error: {rep.get('error')}", file=sys.stderr)
-        if args.apply:
-            print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
-        return code
+                               f"({err}); showing score_fn.py --diff\n{listing}")
     rep["score"] = score(rep)
     if not args.no_queue:
         note_queue(args.name)
