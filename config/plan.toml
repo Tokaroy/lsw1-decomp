@@ -3322,3 +3322,27 @@ reason = "Best 93/98 from a typed C draft and reset-store ordering search. Scrat
 [[parked]]
 function = "fn_8008911C"
 reason = "best 84/201 exact (211 emitted, two compiled candidates): reused the current NuVec declarations to reproduce the sweep. Correcting pointer-list strides gives 81/201 (209 emitted); both use a 0x60 frame instead of 0x68 and bdnz instead of the retail GPR countdown in the first loop. Next: recover the address-taken vector stack slots and the first loop counter lifetime from GC assembly."
+
+[[parked]]
+function = "fn_80088AAC"
+reason = "best 89/139: scoped 144-pointer table and signed cleanup traversal recover the frame; prologue still saves a CR field and collection cursor lives in r3; next: split the two count tests and test shorter region cursor lifetimes without changing the table bounds"
+
+[[parked]]
+function = "fn_80088CD8"
+reason = "best 202/273 (prior aisys-2 pass; 154/273 this run): typed seed restores the fourth register argument to fn_80088AAC, but initial timer loop emits CTR and the pair loop bounds differ; next: start from the prior typed seed and preserve the first-loop countdown across the pair-loop setup"
+
+[[parked]]
+function = "fn_800875F8"
+reason = "best 175/213: reloads the region base, keeps connection vector copy before both adds and recovers 213-instruction length; frame remains 0xa8 vs 0x98 and endpoint cursor is live across the vector calls; next: shorten endpoint pointer lifetime while keeping the aggregate copy and retail interpolation order"
+
+[[parked]]
+function = "fn_80085A50"
+reason = "best 705/921 (prior pass; 657/921 this run): restored full-width file reader returns and byte store at the connection start, but the 0x170 frame retains an extra cursor-null spill at 0x114; next: carry the independent end-pointer predicate across the path loop as a single condition while retaining byte counts"
+
+[[parked]]
+function = "fn_80086A04"
+reason = "best 532/765: typed stack buffers, four-argument nested loader and distinct >5, >6, >12 version gates compile; the 0x2a0 frame still spills gate values at 0x244 and 0x248; next: shorten the lifetimes of the version predicates and check the two smallest record loops by stride"
+
+[[parked]]
+function = "AISysCharacterTestPathCnx"
+reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
