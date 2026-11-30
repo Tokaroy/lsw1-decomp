@@ -22,10 +22,10 @@ fully matched. The shared `work/sweep/results.json` is the 2026-11-10 run
 units have never been drafted by the sweep that [kickoff](sprint_workflow.md#kickoff)
 treats as current.
 
-Gap 9's baseline is 203 strict-only functions (54,460 B). The same report's
-99–100% band is now 230 functions (96,108 B). That band is an upper bound: it
-includes near misses and the strict-only formatter cores. It is an objdiff
-band, pending a fresh `rodata_layout.py survey`.
+Gap 9's baseline was 203 strict-only functions (54,460 B). A fresh
+`matching_progress.py --strict-gap` on this build is 432 functions (214,732 B).
+The report's 99–100% band is 405 functions (209,440 B). That band is an upper
+bound: it includes near misses and the strict-only formatter cores.
 
 `score_fn` latency is already 0.1 s median in `opus-gapfix-2026-11-13`,
 `opus-batch-2026-11-13` and `sol-batch-2026-11-13`
@@ -51,7 +51,7 @@ Of 990 PC pairs, 497 audit as `supported`. 292 of those are still at objdiff 0%
 |---:|---|---|---|---|---|---|
 | 1 | Sweep the units missing from the 2026-11-10 results, `config` and `force` first | matched bytes (sweep), gap 8 | 73 functions / 108,592 B at 0% now have C and a typed context; the first sweep matched 183 functions / 13,608 B in under ten minutes ([sweep history](phase3_batches.md#sweep-history)). The 2026-11-10 rerun, on units already swept, added 2 matches | S | low: same oracle and split boundaries; a cold sweep is about 1,000 s (gap 7) | no |
 | 2 | Put the supported JP PC decompile in the task pack | matched bytes per child-hour | 292 supported pairs / 337,356 B at 0%. Pairing audit is in [research](research.md#pc-builds). Packs now copy `jp_ghidra.c` from one `cache-pc` pass; weak and missing pairs add nothing | M | a supported pair can still be the wrong body; offsets must not be copied | yes, when a child reads the decompile |
-| 3 | Finish `.rodata` literals the way `float_literals` finished floats | promoted bytes, gap 9 | Retail-order pools plus real literals promoted 40 functions / 10,012 B. The float repair added 9 exact instructions over 5 nuportal functions and unblocked three hand matches (gap 21). Remaining blocker in gap 9: `extern lbl_` names and pool order. Upper bound on the report: 230 functions / 96,108 B in the 99–100% band | M | a mis-classified pool byte would move a literal; `rodata_layout.py` classifications are leads | no |
+| 3 | Finish `.rodata` literals the way `float_literals` finished floats | promoted bytes, gap 9 | Done as a repair, not a promotion. `float_literals` now rewrites strings and doubles that `carve` confirms. nustring's pool order is file-scope strings, then `fn_800077E8`, then stripped pools; the range starts 4 mod 8, so the double lands 4 bytes late and the trial was reverted. Promoted: 0 functions / 0 B. Fresh strict-only count: 432 functions / 214,732 B. The 99–100% band is 405 functions / 209,440 B | M | a mis-classified pool byte would move a literal; `rodata_layout.py` classifications are leads | no |
 | 4 | Score an m2c `--stack-structs` draft and keep it only when it scores higher | exact-instruction gain | Sweep uses `--valid-syntax` and `--context` only (`tools/sweep.py`, target `ppc-gcc-c`). The pinned m2c (`c632946`) already has the flag. Same keep-the-better pattern as sized derefs, which improved 186 drafts and worsened 49. Blocker class `draft:sp-local`: 478 functions / 467,688 B, of which 9,620 B are already ≥80% | S | a stack struct whose size misses the frame makes m2c error; the unsized draft remains | no |
 | 5 | On the farm, cut `perm_temp_for_expr` and focus the first differing block | matched bytes, unlogged | Done in `permute_setup.py`. GCC's default `perm_temp_for_expr` is 100 of 273; on the pinned permuter (`8556c81`) that pass was 0.49–0.55 of successful mutations on three farm bases (250 trials). The override is 5, which measured 0.05–0.08 on the same bases. Setup wraps the first block `score_fn.py --diff` disagrees on, or leaves the whole function when that block cannot be located. The 16 functions in the 105–200 band were re-measured with short bursts; see the note below | S | a real ProDG match may need a temporary, or a fix outside the focused block | no |
 | 6 | Narrow the sweep score key to declarations the body can see | sweep latency, gap 7 | Warm sweep is 238 s and cold is about 1,000 s, now mostly ProDG. The key still covers the whole unit, so one applied match rescores neighbours (gap 7) | M | a key that misses a visible declaration serves a stale score | no |
@@ -80,12 +80,13 @@ This repo already has that loop. The paired body for those 337,356 B is the
 REA server, which stays opt-in because its tool list costs every session
 thousands of tokens ([Ghidra and REA](research.md#ghidra-and-rea)).
 
-**3. Literals.** Extend the `float_literals` repair to strings and other
-`lbl_` pools `rodata_layout.py` can classify, and apply the placeholder step
-that already promoted `nutrig`, `nugraph_1`, `nugraph_3` and `nuvec`. Confirm
-`nustring`'s order before widening the pass. `dtk dol diff` is already the
-linked-ELF check in the ninja rule (`tools/project.py`); it does not order a
-TU's pool.
+**3. Literals.** Extended `float_literals` to strings and doubles that
+`rodata_layout.carve` classifies with no relocation hint, and confirmed
+`nustring` before widening. The placeholder step was not widened: the confirmed
+order still needs the `0x8018D840` range start, and the other surveyed units are
+not code-complete or disagree with retail `.text` order. `dtk dol diff` is
+already the linked-ELF check in the ninja rule (`tools/project.py`); it does not
+order a TU's pool. Result: [gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
 
 **4. Stack structs.** One extra m2c invocation per target, cached like the sized
 deref draft, kept only on a better exact count. Measure with

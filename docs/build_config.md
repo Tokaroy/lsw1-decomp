@@ -319,10 +319,17 @@ once its literals reach their retail offsets.
 Limits: the stripped functions' code is not recoverable, so their pools stay
 placeholders. Strings referenced through `extern lbl_` names (as in `numem` and
 `nustring`) have to become real literals first (PR #132 rejected the reverse).
-`nustring` shows a further open question: its `__FILE__` path and the
-`NuHexStringToI` message come before the pool of `fn_800077E8`, which is defined
-earlier. The `numem`/`nustring` boundary is one `VuMath.h` copy (`0x4C`) late: the
-copy at `0x8018D840` opens nustring.c. That needs a recorded range correction.
+`float_literals` does that for a draft when `carve` confirms the object
+([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)).
+
+`nustring`'s order is confirmed. `__FILE__` and the `NuHexStringToI` message are
+file-scope (0x54 bytes) and come before `fn_800077E8`'s pool; stripped
+`NuStringTable*` pools sit between that pool and `NuStrCatW`. The
+`numem`/`nustring` boundary is still one `VuMath.h` copy (`0x4C`) late: the copy
+at `0x8018D840` opens nustring.c, and `0x8018D88C` is 4 mod 8. ProDG then aligns
+`fn_800077E8`'s double 4 bytes after its retail offset. Placing the strings
+without moving the range made that worse (literal alignment 3/4 → 1/4) and was
+not kept. The range correction is still open; this pass does not change it.
 
 ### Podrace investigation (Phase 3)
 

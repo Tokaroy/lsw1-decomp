@@ -341,6 +341,8 @@ To promote the unit, its C must emit every literal in the range, strings include
 `python3 tools/rodata_layout.py diff UNIT` shows where the layout diverges and why;
 stripped pools and extra TU header copies are carried with `rodata_layout.py placeholders`
 ([stripped constant pools](build_config.md#stripped-constant-pools-and-tu-starts)).
+`nustring`'s order is confirmed there and in [gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout);
+its range stays put because the section is 4 mod 8.
 
 If main moved since the baseline, the report delta includes main's changes; record
 "includes main drift: yes" rather than building a separate baseline worktree. Run

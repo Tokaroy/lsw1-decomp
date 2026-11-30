@@ -46,7 +46,7 @@ median of 48 distinct candidates per park.
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
 | 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; `--stack-structs` draft measured 2026-11-30, kept 0/307 |
 | 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
-| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted |
+| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
 | 12 | [Functions are parked before 25 distinct hypotheses](#12-functions-are-parked-before-25-distinct-hypotheses) | distinct candidates; park recovery | fixed: `sprint_finish.py` refuses parks under 25; measured median 48, 3 of 3 parks at the floor |
@@ -262,11 +262,33 @@ Retail-order definitions, the shared `VuMath.h` header and `rodata_layout.py
 placeholders` reproduced and promoted `nutrig`, `nugraph_1`, `nugraph_3` and `nuvec`
 (40 functions, 10,012 bytes).
 
-Open: the other units are not code-complete, and most reference strings through
-`extern lbl_` names that have to become literals first. Steps 1 and 3 of the mechanism
-still raise strict-only functions in incomplete units once the functions before them
-emit their pools. `nustring` also needs its string order explained and its range start
-corrected.
+`float_literals` now also rewrites a string or double `lbl_` when `rodata_layout.carve`
+agrees with no relocation hint. A printable run shorter than eight characters stays a
+label: that is the classifier's float case (0.9f reads as `?fff`). A `.double` whose
+bytes carve as a string stays a label too. Tests: `tests/test_sweep_literals.py`.
+
+**nustring order (2026-11-30).** The referenced prefix is file-scope, not definition
+order of the later functions. `__FILE__` and `NuHexStringToI: Invalid character` are
+0x54 bytes, then `fn_800077E8`'s pool (`0.0f`, `1.0f`, `-1.0f`, `10.0f`, and the
+`lfd` constant at `0x8018D8F0`), then stripped `NuStringTable*` strings, then
+`NuStrCatW`'s `"."` and `String buff overrun.`. `nuqt.c`, `nurdpf.c` and `nurdpi.c`
+follow as stripped TUs, each opened by a `VuMath.h` copy. That is the ProDG order
+once dead-stripped functions sit between survivors.
+
+The range still starts at `0x8018D88C`, one `VuMath.h` copy (0x4C) after the copy at
+`0x8018D840` that opens the TU. `0x8018D88C` is 4 mod 8, so the `lfd` constant, which
+is absolutely 8-aligned, sits at section offset `0x64`. ProDG aligns a double to the
+section, so placing the leading strings puts that double 4 bytes later. The trial
+dropped literal alignment from 3/4 functions to 1/4 and was not kept. No split change.
+
+The same 4-mod-8 double blocks `NuHGobjEval` (`fn_8001AF8C`, section `0x80190374`).
+The fresh survey's other strict-only units still have text order different from
+retail, or they are not code-complete. `nucamera`'s `.rodata` already matches
+(14/14 literals aligned); its strict-only function is not this gap.
+
+Before → after, `matching_progress.py --strict-gap` on this build: 432 functions /
+214,732 bytes → the same. Promoted by this pass: 0 functions, 0 bytes. The report's
+99–100% band is 405 functions / 209,440 bytes.
 
 ## 10. Verification counts were mistaken for new progress
 
@@ -583,9 +605,11 @@ at 145 candidates with labels.
 `tools/sweep_repairs/literals.py` adds a final-stage `float_literals` repair. It reads
 every single-`.float` 4-byte `.rodata` object from the retail assembly and rewrites a
 label as the shortest C literal that rounds to the same bits, but only when every use is
-`label[0]`. It produces the all-literal draft first, then each label alone. Near
-`FLT_MAX`, dtk prints `3.4028235e38`, which is out of range for `struct.pack` and makes old
-GCC warn, so the repair writes the truncated `3.4028234e+38f` instead.
+`label[0]`. The same repair rewrites a `.string` or `.double` label when
+`rodata_layout.carve` agrees (gap 9). It produces the all-literal draft first, then each
+label alone. Near `FLT_MAX`, dtk prints `3.4028235e38`, which is out of range for
+`struct.pack` and makes old GCC warn, so the repair writes the truncated `3.4028234e+38f`
+instead.
 
 Before → after (same unit source, nuportal sweep, exact instructions):
 `NuAnimCurveEval` 33 → 36, `NuAnimCurveSetApplyBlendToJoint2` 256 → 258,
