@@ -236,7 +236,7 @@ def linker_symbols() -> dict[str, int]:
 class SymbolTable:
     shadowed_locals: dict[str, SymEntry] = {}
 
-    def __init__(self, path: Optional[Path] = None):
+    def __init__(self, path: Optional[Path] = None, *, text: str | None = None):
         path = SYMBOLS if path is None else path
         self.entries: dict[str, SymEntry] = {}
         self.duplicates: set[str] = set()
@@ -244,10 +244,10 @@ class SymbolTable:
         self.local_duplicates: dict[str, list[SymEntry]] = {}
         local: dict[str, bool] = {}
         try:
-            lines = Path(path).read_text(errors="replace").splitlines()
+            text = Path(path).read_text(errors="replace") if text is None else text
         except OSError as e:
             raise ToolError(f"cannot read symbols file {path}: {e}")
-        for line in lines:
+        for line in text.splitlines():
             m = _SYMBOL_LINE.match(line)
             if not m:
                 continue
@@ -1072,8 +1072,8 @@ VERIFY_ERRORS = (ToolError, struct.error, ValueError, IndexError, OSError)
 
 # --------------------------------------------------------------------- main
 
-def verify(args) -> tuple[Report, Func, Func, Optional[list], Optional[list], Path, Path, bool]:
-    symbols = SymbolTable()
+def verify(args, *, load_symbols=None) -> tuple[Report, Func, Func, Optional[list], Optional[list], Path, Path, bool]:
+    symbols = (load_symbols or SymbolTable)()
     entry = symbols.function(args.name)
     notes: list[str] = []
     unit = args.unit or lookup_unit(entry.addr)

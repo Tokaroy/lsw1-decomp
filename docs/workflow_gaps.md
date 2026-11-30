@@ -463,6 +463,63 @@ formats render the initial strict comparison. In a separate profile of one JSON 
 loading the symbol table took 105 ms and compilation took 19 ms. Reusing the parsed
 symbol table across candidates is the next latency improvement to measure.
 
+**Persistent search scorers (2026-11-30).** The two search CLIs now keep scorer
+processes alive for their current search. The workers reuse the parsed symbol table
+only when the symbol file's text is identical. Each score reads splits and opens
+target objects on the ordinary strict-verification path. Standalone scoring and the
+farm's compiler entry point continue to work without a worker pool. Set
+`LSW1_FRESH_SCORER=1` to run a fresh scorer for each variant.
+
+The retail replay used three snapshots from the sprint and farm logs. In a worktree
+with the release toolchain, split objects and retail DOL, run each command with and
+without `LSW1_FRESH_SCORER=1`. The timed replay called the same CLI entry point,
+alternated the two paths over three repetitions, and compared each candidate's
+source hash, strict report, exit status and compiled function hash. Replay inputs
+and raw reports stay local.
+
+```sh
+python3 tools/variant_search.py fn_8011A83C work/replay/near.c --limit 8 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py fn_8013C620 work/replay/plateau.c --limit 8 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py fn_800D963C work/replay/search.c --limit 32 -j 2 -o work/replay/out.c
+```
+
+- `near.c` is the `a738c9e017a164c2` sprint's `work/hc-gamevar-clean.c`,
+  prefixed with `typedef int s32;`, `extern s32 lbl_804086E8;`,
+  `extern s32 NuStrICmp(char *, char *);` and `extern void NuStrCpy(char *, char *);`,
+  each on its own line. SHA-256 starts with `316e89cf4132`. Seed 75/76.
+- `plateau.c` is `work/fn_8013C620/attempts/extern-const-array.c` from sprint
+  `2e0edc7a2df8bb74`, SHA-256 `03367dde010b…`. The farm stalled this target after
+  1,201 seconds on Nov 29. Replay seed 42/51.
+- `search.c` is `work/variant_search/fn_800D963C/best.c` from sprint
+  `d491e013964442ae`, SHA-256 `cceb6f3b1b11…`. Seed 79/82, 5,781 possible variants.
+
+| Case | Attempts / distinct codegen hashes / compile errors per run | Median search wall, fresh → pooled | Candidate median / p95, fresh → pooled |
+|---|---:|---:|---:|
+| Near-match | 7 / 4 / 3 | 0.562 → 0.268 s (2.10×) | 121 / 167 → 31 / 150 ms |
+| Parked | 4 / 4 / 0 | 0.617 → 0.524 s (1.18×) | 216 / 253 → 171 / 254 ms |
+| Large search | 32 / 4 / 0 | 13.334 → 11.345 s (1.18×) | 802 / 877 → 654 / 761 ms |
+
+All 129 paired attempts agreed. The three commands used zero model calls and found
+zero new strict-verified bytes. Historical model usage for preparing the inputs is
+unknown. The replay reused existing evidence, so wall times exclude worktree setup
+and original evidence gathering. The near-match sprint logged 2.2 seconds to create
+its worktree and 143.8 seconds of agent startup. That startup is outside the
+optimization.
+
+A separate instrumented four-score replay put seed compilation at approximately
+16, 119 and 830 ms per case. Fresh strict verification, including target lookup
+and symbol parsing, took 135, 120 and 204 ms. With warm symbols it took 30, 17 and
+101 ms. Parsing alone cost 104–107 ms fresh and reading the warm key cost about
+2 ms. CLI setup and other scorer work inside the timed profile accounted for about
+2–5 ms per seed after import. Generating the sampled variants took under 0.1 ms for
+the two small cases and 11 ms for 64 large-case variants.
+
+Keep pooling enabled on both search commands. The large case is still compile-bound.
+An eight-second comparison of a local alternative scheduling 20 candidates by
+rewrite option rank produced 7 distinct codegen hashes with 3 compile errors, versus
+4 hashes with zero errors at the existing order. Both searches retained 79/82 and
+verified zero new bytes, so the scheduling experiment stays out of the default.
+
 ## 14. Bench logs were polluted and lost
 
 Two problems damaged the logs:

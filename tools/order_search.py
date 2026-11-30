@@ -68,9 +68,12 @@ after porting it into the unit source; this tool never edits the checkout.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import itertools
 import json
 import math
+import multiprocessing
 import os
 import random
 import re
@@ -79,8 +82,9 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -502,18 +506,73 @@ def compiler_args(compiler: str | None, source: Path) -> list[str]:
     return args
 
 
+@lru_cache(maxsize=1)
+def parse_search_symbols(text: str):
+    import verify_fn
+    return verify_fn.SymbolTable(text=text)
+
+
+def search_symbols():
+    import verify_fn
+
+    path = verify_fn.SYMBOLS
+    try:
+        text = path.read_text(errors="replace")
+    except OSError as exc:
+        raise verify_fn.ToolError(f"cannot read symbols file {path}: {exc}") from exc
+    # Key on the exact text parsed below so even an edit with preserved metadata
+    # invalidates the table. Splits and target objects stay on the normal read path.
+    return parse_search_symbols(text)
+
+
+def score_in_worker(args: list[str], source: str) -> subprocess.CompletedProcess:
+    """Run the same scorer in a dedicated process with reusable parsed symbols."""
+    import score_fn
+
+    out, err = io.StringIO(), io.StringIO()
+    previous = os.environ.get(score_fn.BENCH_SOURCE_ENV)
+    os.environ[score_fn.BENCH_SOURCE_ENV] = source
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = score_fn.main(args, load_symbols=search_symbols)
+            except SystemExit as exc:
+                code = exc.code
+        return subprocess.CompletedProcess(args, code, out.getvalue(), err.getvalue())
+    finally:
+        if previous is None:
+            os.environ.pop(score_fn.BENCH_SOURCE_ENV, None)
+        else:
+            os.environ[score_fn.BENCH_SOURCE_ENV] = previous
+
+
+def search_workers(jobs: int):
+    if os.environ.get("LSW1_FRESH_SCORER") == "1":
+        return contextlib.nullcontext()
+    # The search's scheduling threads submit work concurrently. Spawn avoids
+    # inheriting their locks and keeps the CLI scorer's globals process-local.
+    return ProcessPoolExecutor(max_workers=max(1, jobs), mp_context=multiprocessing.get_context("spawn"),
+                               initializer=os.chdir, initargs=(ROOT,))
+
+
 def score_source(name: str, text: str, extra: list[str], tmpdir: Path, index: int,
-                 source: str = "order_search") -> dict:
+                 source: str = "order_search", *, workers: ProcessPoolExecutor | None = None) -> dict:
     """Compile and score one variant with score_fn.py; returns its JSON report or an error.
 
     SOURCE tags the bench `score` event (score_fn.BENCH_SOURCE_ENV) so workflow metrics keep
     mechanical search attempts apart from hand edits."""
     src = tmpdir / f"cand{index}.c"
     src.write_text(text)
-    env = dict(os.environ, LSW1_BENCH_SOURCE=source)
-    r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), name, str(src), "--json", *extra],
-                       cwd=ROOT, capture_output=True, text=True, env=env)
-    src.unlink()
+    args = [name, str(src), "--json", *extra]
+    try:
+        if workers is None:
+            env = dict(os.environ, LSW1_BENCH_SOURCE=source)
+            r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), *args],
+                               cwd=ROOT, capture_output=True, text=True, env=env)
+        else:
+            r = workers.submit(score_in_worker, args, source).result()
+    finally:
+        src.unlink()
     if r.returncode == 2 or not r.stdout.strip():
         return {"verdict": "ERROR", "error": (r.stderr or r.stdout).strip()[-500:], "returncode": r.returncode}
     rep = json.loads(r.stdout)
@@ -722,9 +781,9 @@ def main(argv=None) -> int:
     if args.compiled_symbol:
         extra += ["--compiled-symbol", args.compiled_symbol]
     extra += compiler_args(args.compiler, args.source)
-    with tempfile.TemporaryDirectory(prefix="order_search_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="order_search_") as tmp, search_workers(args.jobs) as workers:
         def scorer(text, index):
-            return score_source(args.name, text, extra, Path(tmp), index)
+            return score_source(args.name, text, extra, Path(tmp), index, workers=workers)
         if body_span and not args.climb and count(template, args.const_locals) > args.limit:
             try:
                 seed = check_seed(scorer, text)

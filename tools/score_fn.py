@@ -480,7 +480,7 @@ def _compact_diff(name: str, compiled_symbol: str | None, target: Path,
     return compact.format_summary(summary), None
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, load_symbols=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", help="retail function name in symbols.txt")
@@ -566,9 +566,10 @@ def main(argv=None) -> int:
         if not args.no_queue:
             codegen = codegen_hash(obj, args.compiled_symbol or args.name)
         try:
-            report, target, mine, _, _, target_path, _, _ = vf.verify(argparse.Namespace(
+            verify_args = argparse.Namespace(
                 name=args.name, compiled_symbol=args.compiled_symbol, object=obj,
-                unit=None, target_object=None, no_dol=False, dol=None, quiet=True))
+                unit=None, target_object=None, no_dol=False, dol=None, quiet=True)
+            report, target, mine, _, _, target_path, _, _ = vf.verify(verify_args, load_symbols=load_symbols)
         except vf.VERIFY_ERRORS as exc:
             print(f"error: {exc}", file=sys.stderr)
             if args.apply:

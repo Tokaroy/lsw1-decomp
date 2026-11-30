@@ -190,6 +190,24 @@ class LoggingTests(unittest.TestCase):
             order_search.score_source("f", "void f(void) {}", [], Path(tmp), 0, source="variant_search")
         self.assertEqual(run.call_args.kwargs["env"]["LSW1_BENCH_SOURCE"], "variant_search")
 
+    def test_search_symbols_follow_content_even_with_preserved_mtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            symbols = Path(tmp) / "symbols.txt"
+            old = "f = .text:0x80000000; // type:function size:0x4\n"
+            symbols.write_text(old)
+            with mock.patch.object(score_fn.vf, "SYMBOLS", symbols):
+                first = order_search.search_symbols()
+                self.assertIs(first, order_search.search_symbols())
+                before = symbols.stat()
+                symbols.write_text(old.replace("80000000", "80000004"))
+                os.utime(symbols, ns=(before.st_atime_ns, before.st_mtime_ns))
+                second = order_search.search_symbols()
+                self.assertEqual(first.function("f").addr, 0x80000000)
+                self.assertEqual(second.function("f").addr, 0x80000004)
+                symbols.unlink()
+                with self.assertRaisesRegex(score_fn.vf.ToolError, "cannot read symbols file"):
+                    order_search.search_symbols()
+
     def test_archive_keeps_the_longer_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
