@@ -149,3 +149,26 @@ void fn_8010C570(struct NUCREDITENTRY_s *entry, f32 elapsed)
                      255, 191, 0, 1.7f, 1, 0, 0, !fn_800CC764(2) ? (s32)(a * 0.25f) : (s32)a);
     }
 }
+
+extern s32 sprintf(char *, const char *, ...);
+extern s32 NuFileLoadBuffer(char *name, void *buffer, s32 size);
+extern const char lbl_801AA44C[], lbl_801AA468[];
+extern char lbl_803ED4E0[];
+
+void LoadLevelConfigFile(struct lbl_80409410_s *level)
+{
+    char path[128];
+    s32 size;
+
+    if (level->unk1A8->flags & 0x4000) {
+        NuStrCpy(path, lbl_801AA44C);
+    } else {
+        sprintf(path, lbl_801AA468, (char *)&level->pad0[0x80]);
+    }
+
+    size = NuFileLoadBuffer(path, lbl_803ED4E0, 0x10000);
+    level->configSize = size;
+    if (size > 0) {
+        lbl_803ED4E0[size] = '\0';
+    }
+}
