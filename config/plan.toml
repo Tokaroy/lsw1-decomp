@@ -1513,11 +1513,11 @@ functions = [
   "CheckObstacles",
   "fn_8010682C",
   "OpenDoorObstacle",
-  "CloseDoorObstacle",
+  "CloseDoorObstacle", # r0 flags and r11 part-base pins retain the retail copies across their first uses.
   "UpdateDoorObstacleAllPlayers",
   "fn_801070BC",
   "DebugMenu_HandleEntry2",
-  "fn_80107828",
+  "fn_80107828", # r0 retains raw counts and thresholds, and r30 retains the loop counters.
   "fn_80107A6C",
   "fn_80107BFC",
   "fn_80107DA4",
@@ -3296,3 +3296,39 @@ reason = "best 84/86 (ledger fb80c42577f630154437, attempt 3; 0x8010CB48, 344 B)
 [[parked]]
 function = "DebugMenu_HandleEntry2"
 reason = "Best 58/58 with one unverified reference: ProDG materializes the address of its FLT_MAX pool entry, which strict verification cannot tie to lbl_801A9BF0. A direct named reference reaches 56/58 by hoisting the load and adding an fmr. Next: test a loop preheader that materializes the named address after the outer count guard and dereferences it only after the inner count guard."
+
+[[parked]]
+function = "fn_80105A04"
+reason = "best 148/156: 64-bit save bitset and byte group state now compile; remaining base/index operand order and three load schedules; next: type the save state array at +0x98 and pass its base to the group-state restore"
+
+[[parked]]
+function = "OpenDoorObstacle"
+reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
+
+[[parked]]
+function = "UpdateDoorObstacleAllPlayers"
+reason = "best 115/117: range arithmetic and control flow align, but fsubs is scheduled before fadds; next: bias the independent far addition ahead of the near subtraction without moving the count initializer"
+
+[[parked]]
+function = "fn_80105DEC"
+reason = "best 133/207: typed animation-time frame and matrix copy; next: reproduce the inlined name lookup join that moves the result through r3 before testing r27"
+
+[[parked]]
+function = "fn_801031E0"
+reason = "best 125/173: stack vector slots and loop-invariant speed threshold recovered; next: preserve the vector aggregate stores at +0x8 and +0x10 across the scalar calls"
+
+[[parked]]
+function = "CheckObstacles"
+reason = "best 107/293: corrected floor-test return and part float loads; next: recover the missing condition-register live ranges and early TriggerObstacle exit from the inner scan"
+
+[[parked]]
+function = "fn_80102BE0"
+reason = "best 313/384: typed vector copy restores the 0x68 frame; the target still saves r24 and tests its zero value after the actor scans; next: reconstruct the shared scan initializer and preserve the final conditional reset"
+
+[[parked]]
+function = "fn_801070BC"
+reason = "best 262/417: corrected obsolete CloseDoorObstacle declaration; typed door pointer table preserves the sweep score; next: recover the first 0x34-byte part scan using the target load and flag types, then preserve the named zero load"
+
+[[parked]]
+function = "fn_80107DA4"
+reason = "best 268/510: corrected player pointer stride and word-sized part lookup at +0xAC; outer record cursor still uses r28 rather than r29; next: recover the part scan live ranges from the four 0x34-byte cursors"
