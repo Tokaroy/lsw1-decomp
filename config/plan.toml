@@ -207,7 +207,7 @@ reason = "Best 45/47 (nuspecial, candidate in source, unchanged). Retail forms a
 
 [[parked]]
 function = "NuSpecialFind"
-reason = "Best 100/101 (nuspecial, candidate in source, unchanged). Retail emits both not-found tails as separate stores at 8,0,4; source order 0,4,8 schedules to 8,0,4 but cross-jumping then merges the two tails (87 insns). All 36 display/legacy order pairs, a chained assignment, a zero local, goto and do-while were tried; permuter base 115 best 110 (pad variable) is not a strict gain. Next: make the two tails differ before scheduling (different return expression or a volatile-free side effect that GCC still deletes late)."
+reason = "retried: Best 100/101 (score [1, 2, 0, -100, 0], candidate in source, 115 distinct compiled bodies logged in this retry). Display-miss stores emit 4,8,0 instead of retail 8,0,4. Writing scene, special, display in both tails gives two separate 8,0,4 sequences in the ProDG sched2 dump, but final assembly shares the miss path (87 instructions, 82/101 exact). Aggregate clears, typed zero locals, volatile stores and empty barriers did not improve it. Next: trace the post-sched2 jump pass to identify the first shared suffix, then test an inline handle-clear helper with a distinct return-value lifetime at one call site."
 
 [[parked]]
 function = "NuAnimCurveCalcVal2"
