@@ -3289,3 +3289,7 @@ reason = "best 92/96: retail hoists lis for the reset-timer address before the o
 [[parked]]
 function = "fn_80105C74"
 reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
+
+[[parked]]
+function = "ConfigureLevelBeforeLoad"
+reason = "best 84/86 (ledger fb80c42577f630154437, attempt 3; 0x8010CB48, 344 B): an empty pointer barrier prevents lbzux after NuStrLen, but the stack output address is still scheduled before the call and the first character uses lbz instead of lbzx with the zero index. Next: recover the shared inline integer-reader shape from repeated NuAToI blocks in ConfigureLevelAfterLoad, then use it to place the output address after the pointer advance and keep the zero index live for the first byte."
