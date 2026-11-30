@@ -5799,6 +5799,28 @@ s32 fn_800CFD4C(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
     return t >= lbl_801A4F98[0];
 }
 
+extern u16 lbl_8040B05E;
+
+s32 fn_800CFD80(struct nuvec_s *vec, s16 *outFirst, s16 *outSecond) {
+    struct nuvec_s rotated;
+    u16 angle;
+    u16 firstAngle;
+
+    firstAngle = fn_8000ABDC(vec->z, vec->y);
+    angle = (s16)firstAngle;
+    if (outFirst != NULL) {
+        *outFirst = angle;
+    }
+    lbl_8040B05C = firstAngle;
+    NuVecRotateX(&rotated, vec, -(s32)firstAngle);
+    angle = fn_8000ABDC(rotated.x, rotated.y);
+    if (outSecond != NULL) {
+        *outSecond = -(s16)angle;
+    }
+    lbl_8040B05E = (u16)-(s32)angle;
+    return angle;
+}
+
 s32 fn_800CC5D8(void) {
     s32 r = 0;
     if (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 7 && *(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x37) {
@@ -5879,11 +5901,9 @@ void fn_800ABD50(void *arg0) {
     }
 }
 
-s32 fn_800CFD80(struct nuvec_s *, s16 *, s16 *);
 extern f32 lbl_801A50F0[];
 extern f32 lbl_801A50F4[];
 extern f32 lbl_801A50F8[];
-extern u16 lbl_8040B05E;
 
 void fn_800D2E44(void *arg0, s32 arg1) {
     s16 temp_r0;
