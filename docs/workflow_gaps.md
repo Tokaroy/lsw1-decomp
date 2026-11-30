@@ -520,6 +520,68 @@ rewrite option rank produced 7 distinct codegen hashes with 3 compile errors, ve
 4 hashes with zero errors at the existing order. Both searches retained 79/82 and
 verified zero new bytes, so the scheduling experiment stays out of the default.
 
+**Reduced ProDG screening (2026-11-30).** `variant_search.py --screen-finalists 4`
+replaces unrelated external function bodies with declarations for provisional compiles.
+It retains the target, static and inline helpers, and file-scope data. The seed,
+screening errors, and up to four finalists with distinct provisional reports go through
+full-unit strict scoring. Only a full-unit report can determine the saved draft or
+return a match. Promotion still requires the regular build and strict verifier.
+
+Replay the prior `fn_800D963C` levels snapshot as `work/replay/levels.c`. The second
+snapshot, `cutscene-alt.c` in the commands below, is
+`work/variant_search/fn_8003A878/best.c` from sprint `21bd695f84ea4f2f`.
+The inputs have these SHA-256 hashes:
+
+```text
+cceb6f3b1b11544ba84763f7b3d5d48359cd7cbea31386cfd65404d5a6ef15a0  levels.c
+bfc96a051678d742163c75f361422cf27822c06a975663e0788c3758d3725272  cutscene-alt.c
+```
+
+```sh
+python3 tools/variant_search.py fn_800D963C work/replay/levels.c --limit 32 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py fn_8003A878 work/replay/cutscene-alt.c --limit 32 -j 2 -o work/replay/out.c
+```
+
+Repeat with `--screen-finalists 4` using the pooled scorer in both modes. In the initial
+eight-candidate instrumented profile on each target, the mean stage times were:
+
+| Case | Preprocess | cc1 | Assemble | ELF fixup | Strict verification |
+|---|---:|---:|---:|---:|---:|
+| Levels full → reduced | 7.3 → 4.3 ms | 499 → 13 ms | 14.1 → 1.1 ms | 2.7 → 1.7 ms | 35 → 27 ms |
+| Cutscene full → reduced | 2.6 → 2.2 ms | 118 → 10 ms | 3.0 → 1.0 ms | 1.7 → 1.5 ms | 13 → 8 ms |
+
+Three alternating 32-candidate runs produced:
+
+| Case | Median elapsed | Attempt median / p95 | Distinct full-unit codegen hashes | Distinct full-unit outputs per elapsed minute |
+|---|---:|---:|---:|---:|
+| Levels full → screened | 10.400 → 3.200 s | 617 / 697 → 70 / 591 ms | 4 → 4 | 23.1 → 75.0 |
+| Cutscene full → screened | 2.648 → 1.138 s | 139 / 214 → 26 / 151 ms | 11 → 5 | 249.3 → 263.6 |
+
+Attempt latency includes both provisional and full-unit attempts in screened runs.
+The output metric uses the existing sprint hash of compiled function bytes. Across
+the fixed lists, both paths agreed on verdict, status and score for all 64 candidates.
+Levels' reported literal reference moved from `.rodata+0x28` to `.rodata+0x0` and
+retained the same verified bytes and retail destination. Cutscene's successful
+provisional reports had identical reference and difference lists. Its finalist
+contains eight named REL24 calls and six SDA21 references. Levels had zero
+compile errors. One cutscene candidate failed both paths, so screening repeated that
+failure once on the full unit. Audit of candidates outside the shortlist found zero
+better strict scores among 28 dropped levels candidates and 26 dropped cutscene candidates.
+
+Under a 12-second cap (`timeout 12`), full levels scored 32 candidates in 10.68 s.
+Screening covered 128 candidates in 6.40 s with four full-unit scores. Both confirmed
+four distinct outputs (20 per budgeted minute). Under a four-second cap
+(`timeout 4`, both `--limit 46`), both cutscene runs covered 38 candidates after pruning.
+The full run took 3.08 s and confirmed eleven distinct outputs (165 per budgeted
+minute). Screening took 1.26 s and confirmed five (75 per budgeted minute).
+Both methods retained strict best scores of `[1,6,0,-79,0]` and `[1,14,0,-125,0]`
+respectively, using zero model calls and adding zero verified bytes.
+
+Keep screening opt-in. The levels replay gained 3.25× distinct full-unit outputs per
+elapsed minute at a fixed candidate count. The cutscene replay gave up six distinct
+outputs under its fixed budget, and reduced bodies can change future rankings by
+changing layout or whole-object reference evidence.
+
 ## 14. Bench logs were polluted and lost
 
 Two problems damaged the logs:

@@ -25,6 +25,51 @@ def report(verdict, exact):
             "exact_insns": exact, "target_insns": 4, "returncode": 0 if verdict == "MATCH" else 1}
 
 
+class ScreeningTests(unittest.TestCase):
+    def test_reduction_preserves_target_and_inline_helpers(self):
+        helper = 'static inline int helper(void) { return 1; }\n'
+        retained = 'int uses_macro(void) {\n#define INNER 1\n    return INNER;\n}\n'
+        text = helper + retained + SOURCE.replace('return a;', '/* } */ return a;')
+        reduced = vs.screening_source(text, "f")
+        self.assertIn(helper + retained, reduced)
+        self.assertIn("s32 other(s32 a)\n;", reduced)
+        self.assertEqual(vs.find_function(reduced, "f").body, vs.find_function(text, "f").body)
+        self.assertEqual(reduced.count("\n"), text.count("\n"))
+
+    def test_provisional_match_cannot_win_over_full_score(self):
+        full_calls = []
+        def full(text, index):
+            full_calls.append(index)
+            self.assertIn("return a;", text)
+            return report("MISMATCH", 3 if index == 0 else 2)
+
+        def reduced(text, index):
+            self.assertNotIn("return a;", text)
+            return report("MISMATCH", 3) if index == 0 else report("MATCH", 4)
+
+        result = vs.screen_search("f", SOURCE, full, reduced, finalists=2, jobs=1,
+                                  limit=3, max_changes=1, max_error_run=64)
+        self.assertEqual(full_calls, [0, 1])
+        self.assertEqual(result["tried"], 3)
+        self.assertEqual(result["best"]["text"], SOURCE)
+        self.assertEqual(result["best"]["report"]["returncode"], 1)
+        self.assertEqual(result["screen_stats"], (2, 0, 1))
+
+    def test_reduced_compile_error_is_checked_in_full_unit(self):
+        def full(text, index):
+            return report("MATCH", 4) if index == 1 else report("MISMATCH", 3)
+
+        def reduced(text, index):
+            if index == 1:
+                return {"verdict": "ERROR", "returncode": 2}
+            return report("MISMATCH", 3)
+
+        result = vs.screen_search("f", SOURCE, full, reduced, finalists=1, jobs=1,
+                                  limit=2, max_changes=1, max_error_run=64)
+        self.assertEqual(result["errors"], 0)
+        self.assertEqual(result["best"]["report"]["returncode"], 0)
+
+
 class DiscoveryTests(unittest.TestCase):
     def test_finds_only_the_named_function(self):
         fn = vs.find_function(SOURCE, "f")

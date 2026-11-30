@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import math
 import re
 import sys
@@ -353,6 +354,113 @@ def search(name: str, text: str, scorer, *, jobs: int, limit: int, max_changes: 
             "warning": guard.report(tried)}
 
 
+# Recognize ordinary column-zero definitions. Mask comments, literals and
+# preprocessor lines so their braces cannot terminate a definition.
+_SCREEN_TOKENS = re.compile(
+    r"""^[ \t]*#(?:[^\n\\]|\\\n|\\[^\n])*|/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""",
+    re.M | re.S,
+)
+_SCREEN_DEFINITION = re.compile(
+    r"^([A-Za-z_][^\n;{}()=]*?\b)([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{", re.M,
+)
+_SCREEN_BRACE = re.compile(r"[{}]")
+_KEEP_DEFINITION = re.compile(r"\b(?:static|inline|__inline|__inline__|__attribute__)\b")
+
+
+def screening_source(text: str, name: str) -> str:
+    """Replace unrelated external definitions with declarations for provisional scoring."""
+    masked = _SCREEN_TOKENS.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
+    chunks = []
+    end = 0
+    for match in _SCREEN_DEFINITION.finditer(masked):
+        if match.start() < end:
+            continue
+        start = match.end() - 1
+        depth = 1
+        for brace in _SCREEN_BRACE.finditer(masked, match.end()):
+            depth += 1 if brace[0] == "{" else -1
+            if depth == 0:
+                end = brace.end()
+                break
+        if depth:
+            return text
+        body = text[start:end]
+        if (match[2] != name and not _KEEP_DEFINITION.search(match[1])
+                and not re.search(r"^[ 	]*#", body, re.M)):
+            chunks.append((start, end, ";" + "\n" * body.count("\n")))
+    parts = []
+    offset = 0
+    for start, end, replacement in chunks:
+        parts.extend((text[offset:start], replacement))
+        offset = end
+    parts.append(text[offset:])
+    return "".join(parts)
+
+
+def screen_search(name, text, full_score, reduced_score, *, finalists, jobs, limit,
+                  max_changes, max_error_run):
+    """Rank reduced builds and choose the winner exclusively from full-unit reports."""
+    original = find_function(text, name)
+    reduced = find_function(screening_source(text, name), name)
+    if original.head != reduced.head or original.body != reduced.body:
+        raise VariantError("could not preserve the target definition for reduced screening")
+    full = {}
+    provisional = {}
+
+    def score_variant(variant, index):
+        body = variant[len(original.before):len(variant) - len(original.tail)]
+        report = reduced_score(reduced.before + body + reduced.tail, index)
+        if report["verdict"] != "ERROR":
+            provisional[index] = report, body
+        if index == 0 or report["verdict"] == "ERROR":
+            report = full_score(variant, index)
+            full[index] = report, body
+            return report
+        # A provisional match may rank first, but cannot stop the search or be written.
+        return {**report, "returncode": 3} if report["returncode"] == 0 else report
+
+    result = search(name, text, score_variant, jobs=jobs, limit=limit,
+                    max_changes=max_changes, max_error_run=max_error_run)
+    ranked = sorted(provisional, key=lambda index: (provisional[index][0]["score"], index))
+    seen = set()
+    selected = []
+    for index in ranked:
+        report, body = provisional[index]
+        signature = json.dumps(report, sort_keys=True)
+        if signature in seen:
+            continue
+        seen.add(signature)
+        if index not in full:
+            selected.append((index, body))
+            if len(selected) == finalists:
+                break
+
+    def score_finalist(item):
+        index, body = item
+        return full_score(original.before + body + original.tail, index)
+
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        for (index, body), report in zip(selected, pool.map(score_finalist, selected)):
+            full[index] = report, body
+
+    valid = [(report["score"], index) for index, (report, _) in full.items()
+             if report["verdict"] != "ERROR"]
+    if valid:
+        score, index = min(valid)
+        report, body = full[index]
+        result["best"] = {"score": score, "text": original.before + body + original.tail, "report": report}
+    else:
+        result["best"] = None
+    disagreements = sum(
+        index in provisional and (report.get("score"), report["returncode"]) !=
+        (provisional[index][0]["score"], provisional[index][0]["returncode"])
+        for index, (report, _) in full.items()
+    )
+    full_errors = sum(report["verdict"] == "ERROR" for report, _ in full.values())
+    result["screen_stats"] = len(full), full_errors, disagreements
+    return result
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", help="retail function name in symbols.txt (also the C function name)")
@@ -371,7 +479,12 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="list the dimensions and variant count, then exit")
     ap.add_argument("--max-error-run", type=int, default=osr.DEFAULT_MAX_ERROR_RUN,
                     help=f"stop after this many compile errors in a row (default {osr.DEFAULT_MAX_ERROR_RUN}; 0: never)")
+    ap.add_argument("--screen-finalists", type=int, metavar="N",
+                    help="opt in to reduced ProDG builds, then score up to N distinct finalists "
+                         "in the full unit, in addition to the seed and screening errors")
     args = ap.parse_args(argv)
+    if args.screen_finalists is not None and (args.screen_finalists < 1 or args.compiler == "sdk"):
+        ap.error("--screen-finalists requires a positive count and ProDG")
     try:
         text = args.source.read_text()
         if args.body:
@@ -392,18 +505,33 @@ def main(argv=None) -> int:
         extra += ["-I", inc]
     if args.compiled_symbol:
         extra += ["--compiled-symbol", args.compiled_symbol]
-    extra += osr.compiler_args(args.compiler, args.source)
+    compiler = osr.compiler_args(args.compiler, args.source)
+    if args.screen_finalists and compiler[:2] == ["--compiler", "sdk"]:
+        ap.error("--screen-finalists requires ProDG")
+    extra += compiler
     with tempfile.TemporaryDirectory(prefix="variant_search_") as tmp, osr.search_workers(args.jobs) as workers:
         def scorer(variant, index):
             return osr.score_source(args.name, variant, extra, Path(tmp), index, source="variant_search", workers=workers)
         try:
-            result = search(args.name, text, scorer, jobs=args.jobs, limit=args.limit,
-                            max_changes=args.max_changes, log=print, max_error_run=args.max_error_run)
+            if args.screen_finalists:
+                def reduced_scorer(variant, index):
+                    return osr.score_source(args.name, variant, [*extra, "--no-queue"], Path(tmp), index,
+                                            source="variant_search", workers=workers)
+                result = screen_search(args.name, text, scorer, reduced_scorer, finalists=args.screen_finalists,
+                                       jobs=args.jobs, limit=args.limit, max_changes=args.max_changes,
+                                       max_error_run=args.max_error_run)
+            else:
+                result = search(args.name, text, scorer, jobs=args.jobs, limit=args.limit,
+                                max_changes=args.max_changes, log=print, max_error_run=args.max_error_run)
         except VariantError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
     best = result["best"]
     osr.print_outcome(result)
+    if "screen_stats" in result:
+        count_full, full_errors, disagreements = result["screen_stats"]
+        print(f"reduced screening: {count_full} full-unit attempts, {full_errors} full-unit errors, "
+              f"{disagreements} provisional disagreements")
     if result["pruned"]:
         print(f"skipped {result['pruned']} combinations of rewrites that did not compile alone")
     if best is None:
@@ -413,8 +541,8 @@ def main(argv=None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(best["text"])
     rep = best["report"]
-    print(f"best: {rep['verdict']} score={best['score']} exact={rep['exact_insns']}/{rep['target_insns']} "
-          f"changes={best['changes'] or 'none'}")
+    changes = f" changes={best['changes'] or 'none'}" if "changes" in best else ""
+    print(f"best: {rep['verdict']} score={best['score']} exact={rep['exact_insns']}/{rep['target_insns']}{changes}")
     print(f"wrote {out}")
     if rep["verdict"] == "MATCH" and rep["returncode"] == 0:
         print("Port it into the unit source, then accept with verify_fn.py --build --strict-symbols.")
