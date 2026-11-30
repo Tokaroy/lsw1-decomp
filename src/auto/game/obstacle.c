@@ -2467,7 +2467,7 @@ s32 fn_80105194(struct Fn80105194Self *arg0) {
 s32 fn_80108DA8(void *, s32);
 
 struct Fn8010443CEntry {
-    u8 pad0[4];
+    u8 *instance;
     u8 *obj; /* 0x4 */
     u8 flag; /* 0x8 */
     s8 a; /* 0x9 */
@@ -7065,6 +7065,78 @@ void fn_8010500C(void *world)
                 i++;
                 obstacle += *(u16 *)(obstacle + 0x1C);
             } while (i < *(s32 *)((u8 *)world + 0x23C));
+        }
+    }
+}
+
+extern s32 fn_800AC304(s32);
+extern s32 fn_800AC340(s32);
+extern u8 lbl_801D2DD4[];
+extern f32 lbl_801A9034[];
+
+void fn_800EBF2C(u8 *world)
+{
+    s32 matrix[16];
+    struct Fn8010443CEntry *entry;
+    s32 available;
+    void **players;
+    s32 i;
+    u32 offset;
+    s16 id;
+    u8 *player;
+    u8 *level;
+    u8 *flags;
+
+    if (world == NULL || *(s32 *)(world + 0x1754) == 0) {
+        return;
+    }
+    entry = *(struct Fn8010443CEntry **)(world + 0x228);
+    if (entry == NULL) {
+        return;
+    }
+
+    available = 0;
+    players = gPlayer1Pointer;
+    i = 0;
+    do {
+        player = *players;
+        if (player != NULL && (*(u32 *)(*(u8 **)(player + 0x64) + 4) & 0x01000000)) {
+            available = 1;
+        } else {
+            players++;
+            i++;
+        }
+    } while (!available && i < 8);
+
+    if (!available && lbl_804091F8 != 0) {
+        level = lbl_80408DF0;
+        i = 0;
+        if (i < *(s32 *)(level + 0x10)) {
+            offset = 0;
+            flags = lbl_801D2DD4;
+            do {
+                id = *(s16 *)(offset + (u32)*(u8 **)(level + 0x18));
+                if (fn_800AC340(id) != -1 && fn_800AC304(id) != 0 &&
+                    (*(u32 *)(flags + id * 0x48) & 0x01000000)) {
+                    available = 1;
+                } else {
+                    offset += 0x54;
+                    i++;
+                }
+                if (available) {
+                    break;
+                }
+                level = lbl_80408DF0;
+            } while (i < *(s32 *)(level + 0x10));
+        }
+    }
+
+    if (available) {
+        for (i = 0; i < *(s32 *)(world + 0x22C); i++, entry++) {
+            if (entry->flag != 0) {
+                fn_8000DC80(matrix, *(f32 **)(entry->instance + 8));
+                fn_800272A0((s32 *)(world + 0x174C), matrix, lbl_801A9034[0]);
+            }
         }
     }
 }
