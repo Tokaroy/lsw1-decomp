@@ -1439,7 +1439,9 @@ void fn_80108930(struct Fn80108930Obj *arg0, s32 arg1, s32 arg2) {
 }
 
 extern void* memset();
-s32 fn_80007610(s32, s32);
+struct nulist_s;
+struct nulnode_s;
+void fn_80007610(struct nulist_s *, struct nulnode_s *);
 
 void fn_80108B3C(void *arg0) {
     s32 temp_r3;
@@ -1455,7 +1457,7 @@ void fn_80108B3C(void *arg0) {
             var_r30 = 0;
             do {
                 var_r29 += 1;
-                fn_80007610(arg0 + 8, (*(s32 *)((s8 *)(arg0) + (4))) + var_r30);
+                fn_80007610(arg0 + 8, (struct nulnode_s *)((*(s32 *)((s8 *)(arg0) + (4))) + var_r30));
                 var_r30 += 0xA8;
             } while (var_r29 < (s32) (*(s32 *)((s8 *)(arg0) + (0))));
         }
@@ -6124,6 +6126,8 @@ extern f32 lbl_801A992C[];
 extern f32 lbl_801A9930[];
 extern f32 lbl_801A98B0[];
 extern f32 lbl_801A98B4[];
+extern f32 lbl_801A9954[];
+extern f32 lbl_801A9958[];
 
 typedef enum {
     MOTION_FN_800FF014,
@@ -6133,7 +6137,8 @@ typedef enum {
     MOTION_ASTROMECH,
     MOTION_FN_80100C38,
     MOTION_FN_801013FC,
-    MOTION_FN_800FE2A0
+    MOTION_FN_800FE2A0,
+    MOTION_FN_80101F04
 } MotionTimerEntry;
 
 static inline f32 MotionTimerZero(MotionTimerEntry entry)
@@ -6158,6 +6163,9 @@ static inline f32 MotionTimerZero(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_800FE2A0) {
         return lbl_801A96EC[0];
+    }
+    if (entry == MOTION_FN_80101F04) {
+        return lbl_801A9954[0];
     }
     return lbl_801A9750[0];
 }
@@ -6184,6 +6192,9 @@ static inline f32 MotionGravityLimit(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_800FE2A0) {
         return lbl_801A96F0[0];
+    }
+    if (entry == MOTION_FN_80101F04) {
+        return lbl_801A9958[0];
     }
     return lbl_801A9754[0];
 }
@@ -6781,4 +6792,279 @@ void fn_800FF9FC(u8 *actor)
     fn_800ED648(actor, pressedJump, heldJump, 0, 0, 0, -1);
     fn_800EB3B8(actor, pressedAttack);
     FallLandCode(actor);
+}
+
+extern f32 lbl_804098B4;
+extern f32 lbl_801A9974[];
+
+void fn_801026C4(u8 *actor)
+{
+    f32 gravity;
+    f32 timer;
+    f32 zero;
+    s16 animation;
+    u8 *motion26;
+    u8 *refreshed26;
+    u8 *motion1B;
+    u8 *updated1B;
+    u8 *refreshed1B;
+    u8 *inputMotion;
+    u8 *input;
+
+    ResetCode(actor);
+    if ((*(u8 **)(actor + 0xEEC))[0x7DF] != 0x1B) {
+        gravity = lbl_804098B4;
+    } else {
+        gravity = 0.0f;
+    }
+    ApplyGravity((s32)actor, 0, 0, gravity, 8.0f);
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        timer = *(f32 *)(motion26 + 0x714);
+        zero = 0.0f;
+        if (timer > zero) {
+            *(f32 *)(motion26 + 0x714) = timer - lbl_80408E9C;
+        }
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x78) = zero;
+            *(f32 *)(actor + 0x80) = zero;
+        }
+    }
+
+    motion1B = *(u8 **)(actor + 0xEEC);
+    if (motion1B[0x7DF] == 0x1B) {
+        animation = *(s16 *)(motion1B + 0x7A6);
+        if ((*(s32 **)(*(u8 **)(actor + 0x60) + 0xC))[animation] == 0 ||
+            fn_80095630(actor + 8, animation, 1, 0) != 0) {
+            updated1B = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(updated1B + 0x714) -= lbl_80408E9C;
+            refreshed1B = *(u8 **)(actor + 0xEEC);
+            if (*(f32 *)(refreshed1B + 0x714) <= lbl_801A9974[0]) {
+                ((s8 *)refreshed1B)[0x7DF] = -1;
+            } else if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
+                fn_801044F0(actor);
+            }
+        }
+    }
+
+    inputMotion = *(u8 **)(actor + 0xEEC);
+    input = *(u8 **)(inputMotion + 0x61C);
+    fn_800F99D4(actor, *(s32 *)(input + 8) & 0x40, 0, 0, 0, 1);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+}
+
+extern f32 lbl_801A9960[];
+extern f32 lbl_801A9964[];
+extern f32 lbl_801A9968[];
+extern f32 lbl_801A996C[];
+
+/* Both entry points use the same sequence with separate retail constants. */
+static inline void UpdateFlaggedMotionTimer(u8 *actor, s32 variant)
+{
+    u8 *initialMotion;
+    const volatile s32 *input;
+    s32 held;
+    s32 pressed;
+    s32 held40;
+    s32 pressed40;
+    f32 zero;
+    u8 *timerMotion;
+    f32 timer;
+    f32 resetTimer;
+    u8 *switchMotion;
+    u8 *triggerMotion;
+    u8 *flagMotion;
+    u8 *stateMotion;
+    u8 *resetMotion;
+    u8 *toggleMotion;
+    u8 *animationMotion;
+    u8 *refreshedMotion;
+    s32 activate;
+    s32 one;
+
+    initialMotion = *(u8 **)(actor + 0xEEC);
+    input = *(const volatile s32 **)(initialMotion + 0x61C);
+    /* Sample the held and pressed words in retail order. */
+    held = input[1];
+    pressed = input[2];
+    initialMotion[0x7B4] = 1;
+    held40 = held & 0x40;
+    pressed40 = pressed & 0x40;
+    *(s32 *)(actor + 0xF24) |= 0x10000000;
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, variant ? lbl_801A9968[0] : lbl_801A9960[0],
+                 variant ? lbl_801A9968[0] : lbl_801A9960[0]);
+
+    timerMotion = *(u8 **)(actor + 0xEEC);
+    timer = *(f32 *)(timerMotion + 0x6E0);
+    zero = variant ? lbl_801A9968[0] : lbl_801A9960[0];
+    resetTimer = variant ? lbl_801A996C[0] : lbl_801A9964[0];
+    if (timer > zero) {
+        *(f32 *)(timerMotion + 0x6E0) = timer - lbl_80408E9C;
+    }
+
+    switchMotion = *(u8 **)(actor + 0xEEC);
+    if (switchMotion[0x7E0] == 6 && actor[0x28F] == 0) {
+        activate = 0;
+        if (pressed40 != 0 || (held40 != 0 && *(f32 *)(switchMotion + 0x6E0) <= zero)) {
+            activate = 1;
+        }
+        if (activate != 0) {
+            one = 1;
+            triggerMotion = *(u8 **)(actor + 0xEEC);
+            fn_800AC058(**(s32 **)(triggerMotion + 0x61C), 1);
+            flagMotion = *(u8 **)(actor + 0xEEC);
+            flagMotion[0x7BC] = one;
+            stateMotion = *(u8 **)(actor + 0xEEC);
+            stateMotion[0x7C5] = one;
+            *(s32 *)(actor + 0xF24) |= 0x80000;
+            resetMotion = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(resetMotion + 0x6E0) = resetTimer;
+            toggleMotion = *(u8 **)(actor + 0xEEC);
+            toggleMotion[0x7DC] = toggleMotion[0x7DC] == 0;
+        }
+    }
+
+    animationMotion = *(u8 **)(actor + 0xEEC);
+    if (animationMotion[0x7DF] == 0x19) {
+        *(f32 *)(animationMotion + 0x714) -= lbl_80408E9C;
+        refreshedMotion = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshedMotion + 0x714) <= (variant ? lbl_801A9968[0] : lbl_801A9960[0])) {
+            ((s8 *)refreshedMotion)[0x7DF] = -1;
+        }
+    }
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+}
+
+void fn_80102258(u8 *actor)
+{
+    UpdateFlaggedMotionTimer(actor, 0);
+}
+
+void fn_80102400(u8 *actor)
+{
+    UpdateFlaggedMotionTimer(actor, 1);
+}
+
+void fn_80101F04(u8 *actor)
+{
+    UpdateMotionTimers(actor, MOTION_FN_80101F04);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    FallLandCode(actor);
+}
+
+struct nuhspecial_s {
+    struct nugscn_s *scene;
+    void *special;
+    void *display;
+};
+
+struct ObstacleController {
+    u8 pad0[8];
+    struct nuhspecial_s special;
+};
+
+void fn_80007680(struct nulist_s *, struct nulnode_s *);
+s32 fn_800076C4(s32 *);
+void fn_80108CCC(s32, s32);
+void (*fn_80009948(char *, s32))(char *, ...);
+extern char lbl_801A9C48[];
+extern char lbl_801A9C60[];
+
+void *ObjectControllerCreate(void *pool, char *name)
+{
+    struct nuhspecial_s special;
+    struct ObstacleController *controller = NULL;
+
+    if (pool != NULL && name != NULL) {
+        s32 *freeList = (s32 *)((u8 *)pool + 8);
+        controller = (struct ObstacleController *)fn_800076C4(freeList);
+        if (controller != NULL) {
+            fn_80007680((struct nulist_s *)freeList, (struct nulnode_s *)controller);
+            fn_80007610((struct nulist_s *)((u8 *)pool + 0x10), (struct nulnode_s *)controller);
+            if (NuSpecialFind(*(struct nugscn_s **)((u8 *)pool + 0x18), &special, name, 1) != 0) {
+                controller->special = special;
+            } else {
+                fn_80108CCC((s32)pool, (s32)controller);
+                return NULL;
+            }
+        } else {
+            fn_80009948(lbl_801A9C48, 0xBCD)(lbl_801A9C60, *(s32 *)pool);
+        }
+    }
+    return controller;
+}
+
+/* The loop advances a separate cursor beginning at each entry's flags byte. */
+struct ObstacleFlagEntry {
+    u8 flags;
+    u8 pad[0x33];
+};
+
+void fn_8010500C(void *world)
+{
+    u8 *obstacle = *(u8 **)((u8 *)world + 0x238);
+    u8 *counts;
+    s32 i;
+
+    memset((u8 *)world + 0x250, 0, 0x40);
+    memset((u8 *)world + 0x290, 0, 0x40);
+    if (obstacle != NULL) {
+        i = 0;
+        if (i < *(s32 *)((u8 *)world + 0x23C)) {
+            do {
+                if ((s8)obstacle[0x71] != -1) {
+                    if (obstacle[0x72] == 0) {
+                        s32 j = 0;
+                        counts = (u8 *)world + 0x290;
+                        *(u32 *)(obstacle + 0x18) &= ~0x20000U;
+                        if (j < obstacle[0x1E]) {
+                            u8 *entry = obstacle + 0xA8;
+                            struct ObstacleFlagEntry *flags = (void *)(obstacle + 0xD8);
+                            do {
+                                if ((flags++->flags & 0x18) == 0) {
+                                    fn_80013200(entry, 1);
+                                }
+                                j++;
+                                entry += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                    } else {
+                        s32 j = 0;
+                        counts = (u8 *)world + 0x290;
+                        *(u32 *)(obstacle + 0x18) |= 0x20000U;
+                        if (j < obstacle[0x1E]) {
+                            u8 *entry = obstacle + 0xA8;
+                            struct ObstacleFlagEntry *flags = (void *)(obstacle + 0xD8);
+                            do {
+                                if ((flags++->flags & 0x18) == 0) {
+                                    fn_80013200(entry, 0);
+                                }
+                                j++;
+                                entry += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                    }
+                    {
+                        u8 index = obstacle[0x71];
+                        u8 state = obstacle[0x72];
+                        if ((s8)state + 1 > counts[(s8)index]) {
+                            counts[(s8)index] = state + 1;
+                        }
+                    }
+                }
+                i++;
+                obstacle += *(u16 *)(obstacle + 0x1C);
+            } while (i < *(s32 *)((u8 *)world + 0x23C));
+        }
+    }
 }

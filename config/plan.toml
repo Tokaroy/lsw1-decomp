@@ -3265,3 +3265,27 @@ reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs targ
 [[parked]]
 function = "fn_8010CCA0"
 reason = "best 55/57 (96.5%), strict score [1, 2, 0, -55, 0]: ProDG emits cmpwi 126/bgt for the 127-byte scan cap and retail uses cmpwi 127/bge; next: test a pre-increment loop latch with a distinct limit-exit block to keep the signed compare against 127."
+
+[[parked]]
+function = "fn_8010286C"
+reason = "best 115/116: the ForceCode argument moves for actor and held input are swapped; next: inspect ProDG scheduler RTL for argument preparation after the actor flag test"
+
+[[parked]]
+function = "fn_8010859C"
+reason = "best 87/89: active-list address computes into r26 and copies to r3, while retail computes into r3 and copies to r26 before fn_800076C4; next: compare ProDG allocation RTL for the argument and loop-carried list pointer"
+
+[[parked]]
+function = "fn_80107A6C"
+reason = "best 94/100: reloads each animation pointer with an add plus displaced load instead of a precomputed base and indexed load; next: compare ProDG CSE RTL for typed record indexing and loop induction"
+
+[[parked]]
+function = "fn_80107BFC"
+reason = "best 102/106: initial animation-pointer lookup uses an add and displaced load before a separate reload base, versus an indexed load with a preserved base copy; next: compare ProDG CSE and allocation RTL for first lookup versus reload paths"
+
+[[parked]]
+function = "InitObstacles"
+reason = "best 92/96: retail hoists lis for the reset-timer address before the outer loop and uses a low relocation on lfs; explicit pointer creates an extra addi and direct array load materializes lis inside the loop; next: inspect pre-loop ProDG RTL for high/lo_sum expansion and induction-variable allocation"
+
+[[parked]]
+function = "fn_80105C74"
+reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
