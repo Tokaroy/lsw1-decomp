@@ -7813,3 +7813,314 @@ check_last:
 found:
     return *(u8 **)(scene + 0x220) + bestIndex * 0x1C;
 }
+
+extern const f32 lbl_801A9BF0[];
+
+void DebugMenu_HandleEntry2(void *world)
+{
+    u8 *obstacle = *(u8 **)((u8 *)world + 0x238);
+    u8 *scene;
+    s32 i;
+
+    if (obstacle == NULL) {
+        return;
+    }
+
+    scene = lbl_80409410;
+    i = 0;
+    if (i < *(s32 *)(scene + 0x23C)) {
+        const f32 *endTime = lbl_801A9BF0;
+        u8 *loopScene = scene;
+
+        /* Keep the scene pointer copy after the outer guard. */
+        asm("" : "+r"(loopScene));
+
+        do {
+            if (obstacle[0x22] == 1) {
+                u32 flags = *(u32 *)(obstacle + 0x18);
+
+                if (flags & 8) {
+                    if (flags & 0x04000000) {
+                        flags &= ~8U;
+                    } else {
+                        s32 j = 0;
+                        if (j < obstacle[0x1E]) {
+                            f32 time = *endTime;
+                            struct ObstacleFlagEntry *entries = (void *)(obstacle + 0xD8);
+                            s32 offset = 0;
+
+                            do {
+                                if ((entries++->flags & 0x18) == 0) {
+                                    u8 *base = obstacle + 0xB4;
+                                    u8 *part = *(u8 **)(base + offset);
+
+                                    if (part != NULL) {
+                                        *(u32 *)(part + 0x50) |= 0x80000000;
+                                        part = *(u8 **)(base + offset);
+                                        *(f32 *)(part + 0x4C) = time;
+                                    }
+                                }
+                                j++;
+                                offset += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                        flags = *(u32 *)(obstacle + 0x18) | 0xA8;
+                    }
+                    *(u32 *)(obstacle + 0x18) = flags;
+                }
+            }
+            i++;
+            obstacle += *(u16 *)(obstacle + 0x1C);
+        } while (i < *(s32 *)(loopScene + 0x23C));
+    }
+}
+
+extern f32 lbl_801A998C[];
+extern f32 lbl_801A9990[];
+extern u8 lbl_801D59B6[];
+
+void fn_800F7B44(u8 *, s32);
+void fn_800FBF98(u8 *);
+void fn_800FC1BC(u8 *);
+
+void fn_8010286C(u8 *actor)
+{
+    u8 *motion = *(u8 **)(actor + 0xEEC);
+    const s32 *pad = *(s32 **)(motion + 0x61C);
+    s32 pressed = pad[2];
+    s32 held = pad[1];
+    s32 heldAction;
+    s32 heldJump;
+    s32 pressedAction;
+    s32 pressedJump;
+    u8 *motion19;
+    u8 *refreshed19;
+    u8 *motion26;
+    u8 *refreshed26;
+    s32 animation = 0xEE;
+
+    heldJump = held & 0x20;
+    heldAction = held & 0x80;
+    pressedJump = pressed & 0x20;
+    pressedAction = pressed & 0x80;
+    if (lbl_801D59B6[0] != 0) {
+        animation = 0xF2;
+    }
+
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_801A998C[0], lbl_801A9990[0]);
+
+    motion19 = *(u8 **)(actor + 0xEEC);
+    if (motion19[0x7DF] == 0x19) {
+        f32 timer19;
+
+        *(f32 *)(motion19 + 0x714) -= lbl_80408E9C;
+        refreshed19 = *(u8 **)(actor + 0xEEC);
+        timer19 = *(f32 *)(refreshed19 + 0x714);
+        if (timer19 <= lbl_801A998C[0]) {
+            ((s8 *)refreshed19)[0x7DF] = -1;
+        }
+    }
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        f32 zero = lbl_801A998C[0];
+        f32 timer26 = *(f32 *)(motion26 + 0x714);
+
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion26 + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x80) = *(f32 *)(actor + 0x78) = zero;
+        }
+    }
+
+    ForcedBackCode(actor);
+    fn_800EC0A0(actor);
+    fn_800ED648(actor, pressedJump, heldJump, 0, 0, 0, -1);
+    if (*(u32 *)(actor + 0x20C) & 0x01000000) {
+        register s32 forcePressed asm("r4") = pressedAction;
+        register u8 *forceActor asm("r3") = actor;
+
+        /* Prepare these arguments in the retail order before the remaining moves. */
+        asm("" : "+r"(forcePressed), "+r"(forceActor));
+        ForceCode(forceActor, forcePressed, heldAction, animation, 1);
+        fn_800F7B44(actor, animation);
+    }
+
+    FallLandCode(actor);
+    actor[0x1083] = 0;
+    if (*(u32 *)(*(u8 **)(actor + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(actor);
+    } else {
+        fn_800FB6B0(actor);
+    }
+    fn_800FBF98(actor);
+    fn_800FC1BC(actor);
+}
+
+s32 fn_800076CC(s32 *, s32 *);
+s32 fn_800131B8(struct nuhspecial_s *);
+
+void fn_8010859C(void *controllerPool)
+{
+    register s32 *firstList asm("r3");
+    s32 *activeList;
+    u8 *entry;
+
+    if (controllerPool == NULL) {
+        return;
+    }
+
+    firstList = (s32 *)((u8 *)controllerPool + 0x10);
+    /* Form the initial call argument before preserving the list cursor. */
+    asm("" : : "r"(firstList));
+    activeList = firstList;
+    entry = (u8 *)fn_800076C4(firstList);
+    if (entry != NULL) {
+        do {
+            struct nuhspecial_s *special = (void *)(entry + 8);
+            u32 flags;
+            u16 mask;
+            s32 i;
+
+            if (*(s32 *)(entry + 0x15C) < 0 && fn_800131B8(special) == 0) {
+                flags = 0;
+            } else {
+                u8 *animation = fn_8001384C(special);
+                s32 frame;
+                s32 index;
+                s32 bit;
+                u8 *frameMasks;
+
+                if (animation != NULL) {
+                    frame = (s32)*(f32 *)(animation + 0x4C);
+                } else {
+                    frame = 1;
+                }
+                if (frame <= 0) {
+                    frame = 1;
+                } else if (frame > 0x400) {
+                    frame = 0x400;
+                }
+
+                frame--;
+                bit = frame / 32;
+                index = frame;
+                frameMasks = entry + 0xDC;
+                /* Each word holds the same frame offset from all groups of 32. */
+                flags = *(u32 *)(frameMasks + ((index - bit * 32) << 2)) & (1U << bit);
+            }
+            if (flags != 0) {
+                mask = *(u16 *)(entry + 0xD8);
+            } else {
+                mask = *(u16 *)(entry + 0xDA);
+            }
+
+            i = 0;
+            if (i < *(s32 *)(entry + 0x14)) {
+                struct nuhspecial_s *active = (void *)(entry + 0x18);
+                struct nuhspecial_s *inactive = active;
+
+                do {
+                    if ((mask >> i) & 1) {
+                        fn_80013200(active, 1);
+                    } else {
+                        fn_80013200(inactive, 0);
+                    }
+                    i++;
+                    inactive++;
+                    active++;
+                } while (i < *(s32 *)(entry + 0x14));
+            }
+
+            entry = (u8 *)fn_800076CC(activeList, (s32 *)entry);
+        } while (entry != NULL);
+    }
+}
+
+extern f32 lbl_801A9BD4[];
+extern f32 lbl_801A9BD8[];
+
+void UpdateDoorObstacleAllPlayers(u8 *door)
+{
+    f32 wide = *(f32 *)(door + 0x48);
+    f32 radius;
+    f32 margin;
+    f32 farRadius;
+    f32 nearRadius;
+    s32 close;
+    s32 nearCount;
+    s32 open;
+    s32 farCount;
+    s32 eligible;
+    u8 *player;
+    s32 i;
+
+    radius = wide > lbl_801A9BD4[0] ? wide : *(f32 *)(door + 0x44);
+
+    close = 0;
+    nearCount = 0;
+    margin = radius * lbl_801A9BD8[0];
+    open = 0;
+    nearRadius = radius - margin;
+    farCount = 0;
+    farRadius = radius + margin;
+    eligible = 0;
+    nearRadius *= nearRadius;
+    player = lbl_80409430;
+    farRadius *= farRadius;
+    i = 0;
+
+    if (i < lbl_8040B058) {
+        do {
+            if (*(s32 *)(player + 0x20C) < 0 && ((s8 *)player)[0x284] != -1
+                && (*(u32 *)(player + 0x105C) & 1)) {
+                s8 room;
+
+                eligible++;
+                if ((*(u32 *)(door + 0x18) & 0x40) && player[0x285] == 0
+                    && (*(u8 **)(player + 0xEEC))[0x7CB] != 1) {
+                    close = 1;
+                    break;
+                }
+
+                room = ((s8 *)door)[0x21];
+                if (room != -1) {
+                    if (!player[0x107C] || ((s8 *)player)[0x650] != room) {
+                        close = 1;
+                        break;
+                    }
+                } else {
+                    f32 distance = fn_8000CD08(player + 0x6C, door + 0x38, NULL);
+
+                    if (distance < nearRadius) {
+                        nearCount++;
+                    } else if (distance > farRadius) {
+                        farCount++;
+                    }
+                }
+            }
+            i++;
+            player += 0x1098;
+        } while (i < lbl_8040B058);
+    }
+
+    if (!open && !close) {
+        if (nearCount == eligible) {
+            open = 1;
+        } else if (farCount == eligible) {
+            close = 1;
+        }
+    }
+
+    if (open) {
+        OpenDoorObstacle(0, door, 1, 0, lbl_801A9BD4[0]);
+    } else if (close) {
+        CloseDoorObstacle(NULL, door);
+    }
+}

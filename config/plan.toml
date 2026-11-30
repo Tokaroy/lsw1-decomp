@@ -1487,7 +1487,7 @@ functions = [
   "fn_80102258",
   "fn_80102400",
   "fn_801026C4",
-  "fn_8010286C",
+  "fn_8010286C", # r4 pressed and r3 actor pins retain the ForceCode argument schedule.
   "fn_80102BE0",
   "fn_801031E0",
   "SetHeadTarget",
@@ -1516,12 +1516,12 @@ functions = [
   "CloseDoorObstacle", # r0 flags and r11 part-base pins retain the retail copies across their first uses.
   "UpdateDoorObstacleAllPlayers",
   "fn_801070BC",
-  "DebugMenu_HandleEntry2",
+  "DebugMenu_HandleEntry2", # Empty loopScene barrier retains the scene copy after the outer guard.
   "fn_80107828", # r0 retains raw counts and thresholds, and r30 retains the loop counters.
   "fn_80107A6C",
   "fn_80107BFC",
   "fn_80107DA4",
-  "fn_8010859C",
+  "fn_8010859C", # r3 firstList pin retains the initial argument before the active-list cursor copy.
   "fn_80108878",
   "ObjectControllerCreate",
 ]
@@ -3262,14 +3262,6 @@ reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs targ
 
 
 [[parked]]
-function = "fn_8010286C"
-reason = "best 115/116: the ForceCode argument moves for actor and held input are swapped; next: inspect ProDG scheduler RTL for argument preparation after the actor flag test"
-
-[[parked]]
-function = "fn_8010859C"
-reason = "best 87/89: active-list address computes into r26 and copies to r3, while retail computes into r3 and copies to r26 before fn_800076C4; next: compare ProDG allocation RTL for the argument and loop-carried list pointer"
-
-[[parked]]
 function = "fn_80107A6C"
 reason = "best 94/100: reloads each animation pointer with an add plus displaced load instead of a precomputed base and indexed load; next: compare ProDG CSE RTL for typed record indexing and loop induction"
 
@@ -3279,7 +3271,7 @@ reason = "best 102/106: initial animation-pointer lookup uses an add and displac
 
 [[parked]]
 function = "InitObstacles"
-reason = "best 92/96: retail hoists lis for the reset-timer address before the outer loop and uses a low relocation on lfs; explicit pointer creates an extra addi and direct array load materializes lis inside the loop; next: inspect pre-loop ProDG RTL for high/lo_sum expansion and induction-variable allocation"
+reason = "retried: best 92/96: a reset-timer pointer initializes in the preheader but adds addi and moves lbl_801A9B50@l off lfs; direct 91/96, GCSE duplicates HIGH across the inner count guard, and outer and inner for/while/goto forms did not fix it; next: form a single dominating reset-address reference before the inner guard so loop RTL can hoist HIGH while preserving the lfs LO_SUM"
 
 [[parked]]
 function = "fn_80105C74"
@@ -3289,9 +3281,6 @@ reason = "best 78/94: call-live bitset address and chunk quotient allocate to th
 function = "ConfigureLevelBeforeLoad"
 reason = "best 84/86 (ledger fb80c42577f630154437, attempt 3; 0x8010CB48, 344 B): an empty pointer barrier prevents lbzux after NuStrLen, but the stack output address is still scheduled before the call and the first character uses lbz instead of lbzx with the zero index. Next: recover the shared inline integer-reader shape from repeated NuAToI blocks in ConfigureLevelAfterLoad, then use it to place the output address after the pointer advance and keep the zero index live for the first byte."
 
-[[parked]]
-function = "DebugMenu_HandleEntry2"
-reason = "Best 58/58 with one unverified reference: ProDG materializes the address of its FLT_MAX pool entry, which strict verification cannot tie to lbl_801A9BF0. A direct named reference reaches 56/58 by hoisting the load and adding an fmr. Next: test a loop preheader that materializes the named address after the outer count guard and dereferences it only after the inner count guard."
 
 [[parked]]
 function = "fn_80105A04"
@@ -3301,9 +3290,6 @@ reason = "best 148/156: 64-bit save bitset and byte group state now compile; rem
 function = "OpenDoorObstacle"
 reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
 
-[[parked]]
-function = "UpdateDoorObstacleAllPlayers"
-reason = "best 115/117: range arithmetic and control flow align, but fsubs is scheduled before fadds; next: bias the independent far addition ahead of the near subtraction without moving the count initializer"
 
 [[parked]]
 function = "fn_80105DEC"
