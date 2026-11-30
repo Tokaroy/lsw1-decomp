@@ -44,7 +44,7 @@ median of 48 distinct candidates per park.
 | 4 | [`tools/sweep.py` is one module that every sprint edits](#4-toolssweeppy-is-one-module-that-every-sprint-edits) | none (merge friction) | fixed, #109, #114 |
 | 5 | [The plan document carries results, and its next lead is not done](#5-the-plan-document-carries-results-and-its-next-lead-is-not-done) | start to first compiling score | fixed, #113, #116 |
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
-| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; `--stack-structs` draft measured 2026-11-30, kept 0/307 |
+| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
 | 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
 | 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
@@ -204,9 +204,31 @@ Measured on 2026-11-11 over the 1,353-row sweep, one run at a time with a privat
 - Compile errors drop the temporary directory before the 1,500-character cut and start at
   a whole line, so error text no longer differs between runs or begins mid-name.
 
-Still open: the key covers the whole unit source, so applying one match rescores its
-neighbours, and a cold run is now mostly ProDG compiles. A narrower key needs every
-declaration the body can see; measure a resweep after an applied match before changing it.
+The default key still covers the whole unit. `--narrow-cache` keys a score on the
+declarations and macro state the candidate can see (preprocessed text before the
+function, inline bodies kept, later declarations the body names) and drops other
+function bodies from the m2c key as well. MWCC units and a failed preprocess stay on
+the whole-unit key.
+
+Measured 2026-11-30 in this worktree, private `LSW1_SWEEP_CACHE` under `work/`, the
+preserved cold sweep of `auto/game/levels` left untouched (`work/sweep/results.json`,
+106 functions, 1,738 s, whole-unit key). The check after that was five functions
+(`NewRumble`, `fn_800CC284`, `fn_800AFF58`, `fn_800ABE30`, and `fn_800C61DC`, which
+calls `exit_by_spline`). Cache-only wall time, hits, and the strict score:
+
+| Case | Whole-unit key | `--narrow-cache` |
+|---|---|---|
+| Cold | 4.93 s, 0/5 hit | 4.84 s, 0/5 hit |
+| Warm | 0.23 s, 5/5 hit | 0.30 s, 5/5 hit |
+| After one unrelated body edit | 6.25 s, 0/5 hit | 0.28 s, 5/5 hit |
+
+On that edit, on a visible `extern` retargeted from `s32` to `f32`, on
+`exit_by_spline`'s body (`fn_800C61DC` 49/49 MATCH → 48/49), and on a string and
+four floats planted in another function, `--narrow-cache` matched `score_fn.py`
+with the cache bypassed. It does not match when a neighbour body fails to compile:
+`NewRumble` stayed a cached MISMATCH 13/21 while the direct score was COMPILE-ERROR,
+for a broken body both before it and after it. score_fn compiles the whole
+translation unit, so that verdict is real, and the narrow key stays opt-in.
 
 **`--stack-structs` draft (2026-11-30).** One extra m2c draft per target, cached like
 the sized-deref draft and kept only when it scores strictly more exact instructions.
