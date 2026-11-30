@@ -388,6 +388,26 @@ s32 fn_8002D9E8(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c,
     return 1;
 }
 
+void fn_8002DBE4(struct ngc_mtl_state_s *state)
+{
+    s32 zero = 0;
+    s32 invalid = -1;
+
+    state->fd4 = zero;
+    state->fe0 = zero;
+    state->f148 = zero;
+    state->f2c = zero;
+    state->ff0 = zero;
+    state->f15c = zero;
+    lbl_803127F0.f08 = zero;
+    lbl_803127F0.f14 = invalid;
+    lbl_803127F0.n20 = invalid;
+    lbl_803127F0.cnt24 = invalid;
+    lbl_803127F0.cnt26 = invalid;
+    lbl_803127F0.cnt28 = invalid;
+    lbl_803127F0.cnt1e = invalid;
+}
+
 void fn_8002DC2C(void) {
     s32 zero = 0;
     s32 invalid = -1;

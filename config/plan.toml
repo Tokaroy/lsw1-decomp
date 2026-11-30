@@ -2124,9 +2124,6 @@ reason = "Strict VERIFIED 68/68; fuzzy 99.6% from the per-function .rodata float
 function = "fn_80015EFC"
 reason = "Strict VERIFIED 32/32; fuzzy 99.7% from the 0.016666668f .rodata literal pool. Next: unit promotion with owned pools."
 
-[[parked]]
-function = "fn_8002DBE4"
-reason = "Best 17/18 (ngc_mtl); state reset store at 0xE0 schedules late; order/variant search and a 180 s permuter burst did not match. Next: Recover the original subobject/alias expression for that store."
 
 [[parked]]
 function = "fn_80030A98"
