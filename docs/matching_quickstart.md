@@ -99,9 +99,12 @@ one, the first draft copies the shared seed; with no seed, run `tools/ghidra_dec
 
 When the target has a Japanese PC pair, the task pack and `draft_fn.py` also write
 `work/NAME/jp_x86.s`: the MSVC x86 body with paired names, aligned call lists, switch
-tables and an audit verdict. After the opt-in `tools/ghidra_decompile.py setup-pc`,
-`draft_fn.py` adds `jp_ghidra.c`. `next_target.py --jp-paired` lists paired targets
-([PC builds](research.md#pc-builds)).
+tables and an audit verdict. When that audit is `supported`, they also include
+`jp_ghidra.c` from the shared batch cache (`tools/ghidra_decompile.py cache-pc`):
+a 32-bit MSVC x86 decompile. Only its control flow, constants and strings are
+evidence. Struct offsets, calling convention and register use do not transfer, and
+target assembly decides. Other audits add no decompile. `next_target.py --jp-paired`
+lists paired targets ([PC builds](research.md#pc-builds)).
 
 ## 4. Score candidates (fast loop)
 

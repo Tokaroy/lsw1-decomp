@@ -50,7 +50,7 @@ Of 990 PC pairs, 497 audit as `supported`. 292 of those are still at objdiff 0%
 | Rank | Change | Metric | Evidence of gain | Cost | Risk | Tokens |
 |---:|---|---|---|---|---|---|
 | 1 | Sweep the units missing from the 2026-11-10 results, `config` and `force` first | matched bytes (sweep), gap 8 | 73 functions / 108,592 B at 0% now have C and a typed context; the first sweep matched 183 functions / 13,608 B in under ten minutes ([sweep history](phase3_batches.md#sweep-history)). The 2026-11-10 rerun, on units already swept, added 2 matches | S | low: same oracle and split boundaries; a cold sweep is about 1,000 s (gap 7) | no |
-| 2 | Put the supported JP PC decompile in the task pack | matched bytes per child-hour | 292 supported pairs / 337,356 B at 0%. Pairing audit is in [research](research.md#pc-builds). `draft_fn.py` already writes `jp_ghidra.c` after `setup-pc`, and that import is opt-in | M | a supported pair can still be the wrong body; offsets must not be copied | yes, when a child reads the decompile |
+| 2 | Put the supported JP PC decompile in the task pack | matched bytes per child-hour | 292 supported pairs / 337,356 B at 0%. Pairing audit is in [research](research.md#pc-builds). Packs now copy `jp_ghidra.c` from one `cache-pc` pass; weak and missing pairs add nothing | M | a supported pair can still be the wrong body; offsets must not be copied | yes, when a child reads the decompile |
 | 3 | Finish `.rodata` literals the way `float_literals` finished floats | promoted bytes, gap 9 | Retail-order pools plus real literals promoted 40 functions / 10,012 B. The float repair added 9 exact instructions over 5 nuportal functions and unblocked three hand matches (gap 21). Remaining blocker in gap 9: `extern lbl_` names and pool order. Upper bound on the report: 230 functions / 96,108 B in the 99–100% band | M | a mis-classified pool byte would move a literal; `rodata_layout.py` classifications are leads | no |
 | 4 | Score an m2c `--stack-structs` draft and keep it only when it scores higher | exact-instruction gain | Sweep uses `--valid-syntax` and `--context` only (`tools/sweep.py`, target `ppc-gcc-c`). The pinned m2c (`c632946`) already has the flag. Same keep-the-better pattern as sized derefs, which improved 186 drafts and worsened 49. Blocker class `draft:sp-local`: 478 functions / 467,688 B, of which 9,620 B are already ≥80% | S | a stack struct whose size misses the frame makes m2c error; the unsized draft remains | no |
 | 5 | On the farm, cut `perm_temp_for_expr` and focus the first differing block | matched bytes, unlogged | GCC weights at the pinned permuter (`8556c81`) leave `perm_temp_for_expr = 100` while marking several IDO passes as useless for GCC. Local notes already record junk temporaries lowering the permuter score without a match. A focused 180 s burst on `fn_80025FA0` ran 8.5k iterations against about 550 unfocused ([permuter](code_matching_workflow.md#decomp-permuter)). 16 farm functions are stuck at 105–200 after the stall gate | S | a real ProDG match may need a temporary, or a fix outside the focused block | no |
@@ -65,16 +65,18 @@ Kickoff already flags a stale sweep. Run `python3 tools/sweep.py` for those
 units, then `sweep_report.py --json` against the 2026-11-10 results. Record
 new strict matches as the before → after for gap 8.
 
-**2. PC decompiles in the pack.** Generation is `ghidra_decompile.py decompile-pc`
-for pairs whose audit column is `supported` (497 of 990). The pack should carry
-the x86 control flow and the strings, and the matching brief already says PC
-offsets do not transfer. Mizuchi's published loop (m2c, then compile, then
+**2. PC decompiles in the pack.** Generation is one `ghidra_decompile.py cache-pc`
+pass for pairs whose audit column is `supported` (497 of 990); packs copy
+`jp_ghidra.c` from that shared cache and do not decompile on their own. The pack
+carries the x86 control flow and the strings. The matching brief already says PC
+offsets do not transfer, and the pack header repeats that only control flow,
+constants and strings are evidence. Mizuchi's published loop (m2c, then compile, then
 objdiff, then permuter, then a sandboxed model) matched about 74% of a 60-function
 GBA/N64 sample and got extra N64 matches from the permuter on model output
 ([Mizuchi](https://github.com/Graine25/mizuchi),
 [the 60-function run](https://gambiconf.substack.com/p/can-llms-really-do-matching-decompilation)).
-This repo already has that loop. The input still missing for those 337,356 B
-is the paired body. A second Ghidra MCP would repeat the
+This repo already has that loop. The paired body for those 337,356 B is the
+`cache-pc` decompile in the pack. A second Ghidra MCP would repeat the
 REA server, which stays opt-in because its tool list costs every session
 thousands of tokens ([Ghidra and REA](research.md#ghidra-and-rea)).
 

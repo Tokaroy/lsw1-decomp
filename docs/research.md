@@ -199,10 +199,19 @@ with paired names for calls, globals and strings, float constants, switch tables
 with their case ranges, and a header that aligns the x86 and GC call lists, compares
 globals and branch counts, flags inferred pairs and shows the audit verdict. An
 unpaired x86 callee where GC calls an unnamed function is a pair lead for naming.
-With `setup-pc` (below), `draft_fn.py` also writes `jp_ghidra.c`. Use them for
-branch structure, switches, constants and unknown globals. MSVC codegen does not
-transfer, and PC-specific code differs: for example, JP `0x0041CD00` (GC
-`fn_8011EAA8`) always returns 0, so PC never allows pausing a cutscene. After
+For a pair whose audit verdict is `supported`, the task pack also includes
+`jp_ghidra.c`: a Ghidra decompile of that 32-bit MSVC x86 body, copied from a
+batch cache (or a path to the shared file when the body is large). The cache is
+one headless pass, `python3 tools/ghidra_decompile.py cache-pc`, keyed by the
+exe SHA256 and the supported pair list and stored in the shared work directory.
+Packs only read it. Weak, partial, unchecked and missing pairs add no decompile,
+and a missing Ghidra install or exe leaves a note instead of a guessed body.
+Struct offsets, calling convention and register use do not transfer; only
+control flow, constants and strings are evidence. Target assembly decides.
+Use the listing and the decompile for branch structure, switches, constants and
+unknown globals. MSVC codegen does not transfer, and PC-specific code differs:
+for example, JP `0x0041CD00` (GC `fn_8011EAA8`) always returns 0, so PC never
+allows pausing a cutscene. After
 reading both bodies, record the pair in
 [pc_jp_pairs.tsv](symbol_donors/pc_jp_pairs.tsv), which seeds later runs, and
 any global pairs in [pc_jp_globals.tsv](symbol_donors/pc_jp_globals.tsv).
@@ -313,18 +322,24 @@ Two limits apply either way:
   `symbols.txt` with the evidence rules above; regenerate the ELF (`ghidra_decompile.py elf`)
   and delete `rea.snapshot` before reopening.
 
-**Japanese PC exe (opt-in, about 2 minutes once).** Bootstrap does not run it:
+**Japanese PC exe (batch cache, not per pack).** Bootstrap does not import it.
+`cache-pc` imports the exe if needed (about 2 minutes the first time) and
+decompiles every `supported` pair in one headless pass. Later packs reuse that
+cache; CI without Ghidra or the exe still builds packs.
 
 ```sh
-python3 tools/ghidra_decompile.py setup-pc            # import + analyse the JP exe, apply paired names
-python3 tools/ghidra_decompile.py decompile-pc NAME   # x86 pair of a GC function -> work/NAME/jp_ghidra.c
+python3 tools/ghidra_decompile.py cache-pc            # supported pairs -> shared pc-decompile cache
+python3 tools/ghidra_decompile.py setup-pc            # import + analyse only
+python3 tools/ghidra_decompile.py decompile-pc NAME   # one pair, outside the pack path
 ```
 
 The project sits next to the GC one. Paired GC names and global labels are applied
 to the x86 addresses, and names from inferred pairs carry a `_jpinferred` suffix.
 `decompile-pc` re-applies names when the pair tables change and creates functions
-Ghidra missed (pointer-only targets). After `setup-pc`, `draft_fn.py` writes
-`jp_ghidra.c` next to `jp_x86.s`. PC struct offsets never transfer.
+Ghidra missed (pointer-only targets). Task packs and `draft_fn.py` copy
+`jp_ghidra.c` from the cache for a `supported` audit only. The header states that
+this is 32-bit MSVC x86: struct offsets, calling convention and register use do
+not transfer. PC struct offsets never transfer.
 
 Neither tool decodes Gekko paired-single instructions (`psq_l`, `ps_*`), which appear
 mostly in SDK math. Read those functions from the assembly.

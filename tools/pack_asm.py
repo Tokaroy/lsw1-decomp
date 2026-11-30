@@ -8,9 +8,11 @@ from asm.s (DERIVED). Hand-written files (candidate.c, status.md, notes) are nev
 drafts (draft_m2c.c, sweep_draft.c) are left for the next draft or sweep to rewrite.
 
 asm.stamp records the build asm file asm.s came from and the stats of that file, of
-build/GL5E4F/config.json and of asm.s itself. While all of them still hold, the check is a
+build/GL5E4F/config.json and of asm.s itself, plus `pc`, the supported-pair decompile
+cache identity (`tools/pc_decomp_cache.py`). While all of them still hold, the check is a
 few stat calls; otherwise (and for packs without a stamp) asm.s is compared with a fresh
-extraction once. Without build asm, asm.s is kept as it is.
+extraction once and a supported pair's `jp_ghidra.c` is rewritten from the cache.
+Without build asm, asm.s is kept as it is.
 """
 from __future__ import annotations
 
@@ -53,6 +55,19 @@ def _config(tp) -> Path:
     return tp.ASM_FILE.parent.parent / "config.json"
 
 
+def _pc_cache():
+    try:
+        from . import pc_decomp_cache
+    except ImportError:
+        import pc_decomp_cache
+    return pc_decomp_cache
+
+
+def _pc_token(name: str) -> str:
+    """Cache identity for NAME. `none` when it is not a supported PC pair."""
+    return _pc_cache().stamp_token(name)
+
+
 def stamp_current(task: Path) -> bool:
     """True while asm.stamp still describes asm.s, its build asm file and the build config."""
     try:
@@ -62,7 +77,8 @@ def stamp_current(task: Path) -> bool:
         return False
     return (stamp.get("asm") == _stat(task / "asm.s") and _stat(source) is not None
             and stamp.get("source_stat") == _stat(source)
-            and stamp.get("config") == _stat(_config(_task_pack())))
+            and stamp.get("config") == _stat(_config(_task_pack()))
+            and stamp.get("pc") == _pc_token(task.name))
 
 
 def _write(path: Path, text: str) -> None:
@@ -106,8 +122,14 @@ def refresh(name: str, task: Path) -> bool:
             (task / derived).unlink(missing_ok=True)
         shown = lambda p: p.relative_to(ROOT) if p.is_relative_to(ROOT) else p  # noqa: E731
         print(f"refreshed {shown(asm)} from {shown(source)}", file=sys.stderr)
+    # Supported pairs carry jp_ghidra.c from the batch cache. The stamp's `pc` field is
+    # that cache, so a rebuilt cache refreshes the pack without another Ghidra run.
+    # Assembly-only sweep dirs have no donor file; leave them without a PC body.
+    if (task / "donor_evidence.md").is_file() or (task / "prompt.md").is_file() or (task / "jp_ghidra.c").is_file():
+        _pc_cache().install(name, task, sym[0])
     _write(task / STAMP, json.dumps({"source": str(source), "source_stat": _stat(source),
-                                     "config": _stat(_config(tp)), "asm": _stat(asm)}) + "\n")
+                                     "config": _stat(_config(tp)), "asm": _stat(asm),
+                                     "pc": _pc_token(name)}) + "\n")
     return changed
 
 

@@ -12,7 +12,8 @@ uses those to resolve small-data accesses. REA opens the same file (see docs/res
     python3 tools/ghidra_decompile.py sync                  # re-apply names after symbols.txt changes
     python3 tools/ghidra_decompile.py status
     python3 tools/ghidra_decompile.py setup-pc              # opt-in: import the Japanese PC exe (~2 min)
-    python3 tools/ghidra_decompile.py decompile-pc FN ...   # x86 pair of each GC function -> work/FN/jp_ghidra.c
+    python3 tools/ghidra_decompile.py cache-pc              # one pass: supported pairs -> shared pc-decompile cache
+    python3 tools/ghidra_decompile.py decompile-pc FN ...   # one x86 pair -> work/FN/jp_ghidra.c (not used by packs)
 
 State lives per checkout in `<primary checkout>/build/ghidra/<checkout>-<hash>/` (`status`
 prints it; `LSW1_GHIDRA_DIR` overrides it but must have no '.'-prefixed path element). A fresh
@@ -282,17 +283,32 @@ def auto_setup() -> bool:
     return True
 
 
-def headless(args: list[str], quiet: bool = True, project: tuple[Path, str] | None = None) -> str:
+def headless(args: list[str], quiet: bool = True, project: tuple[Path, str] | None = None,
+             stream: bool = False) -> str:
     project_dir, project_name = project or (PROJECT_DIR, PROJECT_NAME)
     cmd = [find_analyze_headless(), str(project_dir), project_name, "-scriptPath", str(SCRIPTS_DIR), *args]
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
-    log = r.stdout + r.stderr
-    (GHIDRA_DIR / "last_headless.log").write_text(log)
+    log_path = GHIDRA_DIR / "last_headless.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    if stream:
+        chunks: list[str] = []
+        proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            chunks.append(line)
+            if not quiet and ("(GhidraScript)" in line or "ERROR" in line or "SEVERE" in line):
+                print(line.rstrip(), flush=True)
+        returncode = proc.wait()
+        log = "".join(chunks)
+    else:
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        returncode = r.returncode
+        log = r.stdout + r.stderr
+    log_path.write_text(log)
     lines = [l for l in log.splitlines() if "(GhidraScript)" in l or "ERROR" in l or "SEVERE" in l]
-    if not quiet or r.returncode:
+    if not stream and (not quiet or returncode):
         print("\n".join(lines) if lines else log[-2000:])
-    if r.returncode:
-        raise SystemExit(f"error: analyzeHeadless exited {r.returncode}; see {display(GHIDRA_DIR / 'last_headless.log')}")
+    if returncode:
+        raise SystemExit(f"error: analyzeHeadless exited {returncode}; see {display(log_path)}")
     if "Program is locked" in log or "Unable to lock project" in log:
         raise SystemExit("error: Ghidra project is locked by another process (close the GUI or wait)")
     return log
@@ -445,7 +461,9 @@ def cmd_xrefs(args) -> int:
 
 
 def pc_ready() -> bool:
-    return (PC_PROJECT_DIR / f"{PC_PROJECT_NAME}.gpr").exists() and (PC_PROJECT_DIR / f"{PC_PROJECT_NAME}.rep").is_dir()
+    gpr = PC_PROJECT_DIR / f"{PC_PROJECT_NAME}.gpr"
+    # A killed import leaves a 0-byte .gpr. That is not a project cache-pc can decompile.
+    return gpr.is_file() and gpr.stat().st_size > 0 and (PC_PROJECT_DIR / f"{PC_PROJECT_NAME}.rep").is_dir()
 
 
 def pc_names(tables, gc_names: dict[int, str]) -> str:
@@ -556,6 +574,12 @@ def cmd_decompile_pc(args) -> int:
     return 1 if failed else 0
 
 
+def cmd_cache_pc(args) -> int:
+    """One headless pass over supported pairs. Packs only read the result."""
+    import pc_decomp_cache
+    return pc_decomp_cache.build(timeout=args.timeout, force=args.force)
+
+
 def cmd_elf(args) -> int:
     print(ensure_elf(force=True))
     return 0
@@ -597,6 +621,11 @@ def main(argv=None) -> int:
     p.add_argument("--analysis-timeout", type=int, default=1800, help="seconds")
     p.add_argument("--max-cpu", type=int, default=shared_jobs.default_jobs())
     p.set_defaults(func=cmd_setup_pc)
+    p = sub.add_parser("cache-pc",
+                       help="decompile every supported JP PC pair into the shared cache, in one headless pass")
+    p.add_argument("--force", action="store_true", help="decompile again even when this exe and pair list are cached")
+    p.add_argument("--timeout", type=int, default=60, help="seconds per function")
+    p.set_defaults(func=cmd_cache_pc)
     p = sub.add_parser("decompile-pc", help="decompile the x86 pair of GC functions (names or 0x addresses)")
     p.add_argument("targets", nargs="+")
     p.add_argument("--out-dir", type=Path, help="write NAME.c here instead of work/NAME/jp_ghidra.c")

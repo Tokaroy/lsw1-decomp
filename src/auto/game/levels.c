@@ -11954,3 +11954,16 @@ s32 GetCounterLocator(s32 arg) {
     }
     return 0;
 }
+
+void fn_800BA584(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 scale, struct nuvec_s *out) {
+    struct nuvec_s local;
+    s32 i;
+
+    local = *b;
+    i = 3;
+    do {
+        NuVecSub(out, &local, a);
+        NuVecScaleAccum(&local, b, c, fn_8000CB50(out) / scale);
+    } while (--i != 0);
+    NuVecSub(out, &local, a);
+}

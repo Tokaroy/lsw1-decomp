@@ -768,9 +768,13 @@ def donor_markdown(addr: int, body: tuple[Path | None, str] | None = None) -> st
         ]
     elif body:
         lines.append(f"No `jp_x86.s`: {body[1]}.")
+    try:
+        from . import pc_decomp_cache
+    except ImportError:
+        import pc_decomp_cache
+    lines += pc_decomp_cache.donor_lines(addr)
     lines += [
-        "`python3 tools/ghidra_decompile.py decompile-pc NAME` writes a Ghidra decompile of the x86 body",
-        "(`jp_ghidra.c`) once `setup-pc` has run. For x86 callers and xrefs, run the `rea` CLI on",
+        "For x86 callers and xrefs, run the `rea` CLI on",
         f"`{exe}` (`rea procedure-references`, `rea xrefs`).",
         "Known global pairs: `docs/symbol_donors/pc_jp_globals.tsv`. After confirming the pair, add it to",
         "`docs/symbol_donors/pc_jp_pairs.tsv` so later runs propagate from it. In `--donor-note`, record",

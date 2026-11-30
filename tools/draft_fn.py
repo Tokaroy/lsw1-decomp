@@ -25,9 +25,11 @@ writes `work/NAME/ghidra.c` (named globals, loops, switch recovery) unless that 
 already there; `--ghidra` regenerates it. It is a reference, not a draft.
 
 When the function has a Japanese PC pair (docs/research.md#pc-builds), it also writes
-`work/NAME/jp_x86.s` (annotated x86 body, tools/pc_gc_body.py) if missing and, once
-`tools/ghidra_decompile.py setup-pc` has run, `work/NAME/jp_ghidra.c`. Both are references
-for call order, branches, globals and constants; PC offsets and codegen never transfer.
+`work/NAME/jp_x86.s` (annotated x86 body, tools/pc_gc_body.py) if missing. A pair whose
+audit verdict is `supported` also gets `work/NAME/jp_ghidra.c` from the shared batch cache
+(`tools/ghidra_decompile.py cache-pc`). That file is 32-bit MSVC x86: only control flow,
+constants and strings are evidence. The cache is not built here, and a weak or missing
+pair adds no decompile.
 """
 from __future__ import annotations
 
@@ -44,6 +46,10 @@ import ghidra_decompile  # noqa: E402
 import m2c_helpers as repairs
 import pack_asm  # noqa: E402
 import pc_gc_body  # noqa: E402
+try:
+    from . import pc_decomp_cache
+except ImportError:
+    import pc_decomp_cache  # noqa: E402
 import verify_fn as vf  # noqa: E402
 TARGET = "ppc-gcc-c"
 
@@ -161,7 +167,7 @@ def compact_asm(asm: str) -> str:
 
 
 def write_jp_references(name: str, task: Path, args) -> None:
-    """jp_x86.s and (with the PC Ghidra project) jp_ghidra.c for a JP-paired function; quiet otherwise."""
+    """jp_x86.s for a JP pair, and jp_ghidra.c from the batch cache when the audit is supported."""
     shown = lambda p: p.relative_to(ROOT) if p.is_relative_to(ROOT) else p  # noqa: E731
     if not (task / "jp_x86.s").is_file():
         path, status = pc_gc_body.write_task_body(name, task)
@@ -169,17 +175,14 @@ def write_jp_references(name: str, task: Path, args) -> None:
             print(f"wrote {shown(path)} ({status})")
         elif "no JP PC pair" not in status:
             print(f"note: {status}", file=sys.stderr)
-    jp_ghidra = task / "jp_ghidra.c"
-    if (task / "jp_x86.s").is_file() and not args.no_ghidra and ghidra_decompile.pc_ready() \
-            and (args.ghidra or not jp_ghidra.is_file()):
-        g = subprocess.run([sys.executable, str(ROOT / "tools" / "ghidra_decompile.py"), "decompile-pc", name,
-                            "--out-dir", str(task)], cwd=ROOT, capture_output=True, text=True)
-        produced = task / f"{name}.c"
-        if g.returncode == 0 and produced.is_file():
-            produced.replace(jp_ghidra)
-            print(f"wrote {shown(jp_ghidra)}")
-        else:
-            print(f"ghidra (pc): {(g.stdout + g.stderr).strip()[-300:] or 'no output'}", file=sys.stderr)
+    if args.no_ghidra:
+        return
+    # Reads the shared cache only. A miss is a note in the file, not a Ghidra launch.
+    dest = task / pc_decomp_cache.PACK_NAME
+    before = dest.read_text() if dest.is_file() else None
+    wrote = pc_decomp_cache.install(name, task)
+    if wrote is not None and before != wrote.read_text():
+        print(f"wrote {shown(wrote)}")
 
 
 def draft_one(name: str, args) -> int:
