@@ -525,6 +525,33 @@ arithmetic, removed `volatile` and locals read before assignment. A changed
 prototype with an identical body is a real result: the `fn_800FC5C0` match came from
 `fn_80095558` returning `void`.
 
+**Model suggestions are opt-in.** The farm's random search spends no tokens.
+`tools/farm_suggest.py` is a separate command for a target whose best score has
+plateaued. It sends the current best source and the `score_fn.py --diff` listing to
+a model command (`--model-cmd` or `LSW1_FARM_SUGGEST_CMD`) and scores the candidates
+the command prints. Nothing is invoked unless that command is set, and
+`permute_farm.sh` does not set it.
+
+```sh
+# claude -p reads the prompt on stdin. --bare --tools "" does not load this checkout or edit files.
+# Haiku is the cheap model. Skip this until `claude auth status` reports logged in.
+export LSW1_FARM_SUGGEST_CMD='claude -p --bare --model haiku --tools ""'
+python3 tools/farm_suggest.py NuPPLoadBuffer --farm "$(python3 tools/shared_work.py)/permute-farm"
+```
+
+The command must print exactly `--candidates` whole files (default 8, at most 10)
+between `===CANDIDATE n===` lines and a final `===END===`, with no other text. A
+candidate that compiles and scores at least as well as the seed (permuter score,
+lower better) is saved under `NAME/suggest/bases/` and as `output-SCORE-N`. The best
+of those replaces `base.c`, so the next random run starts from it. A score of 0 is
+`output-0*`, which is already the `permuter-wins` item: port it with
+`permute_review.py NAME --root FARM`. Each round is a `suggest` line in the farm's
+`yield.log`. permwatch shows the search mode `model suggestions`. Rounds per target
+(default 3), prompt size (default 48 KiB) and the model timeout (default 180 s) are
+bounded. While a permuter is running for that target the new base stays under
+`suggest/bases/` and the next `farm_yield.prepare` installs it; that step does not
+call a model.
+
 Record a candidate with
 `hillclimb.py try` when it improves the incumbent or settles a hypothesis;
 exploratory attempts do not need ledger entries.

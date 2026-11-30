@@ -21,8 +21,10 @@ tools/permute_long.sh), its directories and the shared hillclimb ledger. Tiers, 
               tools/farm_seed.py drafts one from the sweep before the farm starts, and a
               failed draft rests REST_DAYS
 
-Events (refresh, reseed, redraft) go to `yield.log` in the farm directory; a refresh restarts
-the flat count.
+Events (refresh, reseed, redraft, suggest, suggest-install) go to `yield.log` in the farm
+directory. A refresh, a suggest-install, or a suggest round that kept a candidate
+restarts the flat count. `suggest` lines are model-suggestion rounds from
+tools/farm_suggest.py (the unattended farm never writes them).
 """
 
 from __future__ import annotations
@@ -60,6 +62,7 @@ class History:
     runs: list[Run] = field(default_factory=list)
     refreshed: float = 0.0
     drafted: float = 0.0
+    suggestions: list[dict] = field(default_factory=list)
 
 
 def _int(text: str) -> int | None:
@@ -100,12 +103,35 @@ def history(farm: Path) -> dict[str, History]:
     if events.is_file():
         for line in events.read_text().splitlines():
             parts = line.split()
-            if len(parts) >= 3 and parts[0] in ("refresh", "redraft"):
-                h = out.setdefault(parts[1], History())
-                if parts[0] == "refresh":
-                    h.refreshed = max(h.refreshed, float(parts[2]))
-                else:
-                    h.drafted = max(h.drafted, float(parts[2]))
+            if len(parts) < 3:
+                continue
+            kind, name, when = parts[0], parts[1], parts[2]
+            if kind not in ("refresh", "redraft", "suggest", "suggest-install"):
+                continue
+            h = out.setdefault(name, History())
+            try:
+                stamp = float(when)
+            except ValueError:
+                continue
+            if kind == "redraft":
+                h.drafted = max(h.drafted, stamp)
+                continue
+            if kind == "refresh":
+                h.refreshed = max(h.refreshed, stamp)
+                continue
+            fields = dict(p.split("=", 1) for p in parts[3:] if "=" in p)
+            if kind == "suggest-install":
+                h.refreshed = max(h.refreshed, stamp)
+                continue
+            kept = _int(fields.get("kept", "")) or 0
+            h.suggestions.append({"when": stamp, "kept": kept,
+                                  "best": _int(fields.get("best", "")), "seed": _int(fields.get("seed", "")),
+                                  "installed": fields.get("installed") == "1",
+                                  "round": _int(fields.get("round", "")),
+                                  "error": fields.get("error")})
+            # A kept candidate is a new base, including one held until prepare while a job runs.
+            if fields.get("installed") == "1" or kept > 0:
+                h.refreshed = max(h.refreshed, stamp)
     return out
 
 
@@ -250,6 +276,22 @@ def rank(candidates: list[tuple[str, float, int]], farm: Path, ledger: Path,
     return sorted((c for c in chosen if c.tier in tiers), key=lambda c: (tiers.index(c.tier), c.key, c.name))
 
 
+def _install_pending_suggestion(farm: Path, directory: Path, now: float) -> None:
+    """Install a base that farm_suggest held back while this target was running.
+
+    The model command stays out of the farm. This only copies a source the suggestion
+    tool already scored and left under NAME/suggest/bases/.
+    """
+    try:
+        meta = json.loads((directory / "permute.json").read_text())
+    except (OSError, ValueError):
+        return
+    if not any(not item.get("used") for item in meta.get("suggest_pending") or []):
+        return
+    import farm_suggest
+    farm_suggest.install_pending(directory, now)
+
+
 def event(farm: Path, *words) -> None:
     with (farm / EVENTS).open("a") as f:
         f.write(" ".join(str(w) for w in words) + "\n")
@@ -277,11 +319,12 @@ def prepare(choices: list[Choice], farm: Path, now: float | None = None) -> None
                 meta = json.loads(meta_path.read_text())
             except (OSError, ValueError):
                 meta = None
-            if best is None or meta is None or meta.get("reseeded_from") == best[1].name:
-                continue
-            shutil.copyfile(d / "base.c", d / "base.prev.c")
-            shutil.copyfile(best[1] / "source.c", d / "base.c")
-            (d / "base_plain.c").unlink(missing_ok=True)   # the output has no PERM focus macros
-            meta.update(focus_regions=0, reseeded_from=best[1].name)
-            meta_path.write_text(json.dumps(meta, indent=2) + "\n")
-            event(farm, "reseed", c.name, int(now), best[0])
+            if best is not None and meta is not None and meta.get("reseeded_from") != best[1].name:
+                shutil.copyfile(d / "base.c", d / "base.prev.c")
+                shutil.copyfile(best[1] / "source.c", d / "base.c")
+                (d / "base_plain.c").unlink(missing_ok=True)   # the output has no PERM focus macros
+                meta.update(focus_regions=0, reseeded_from=best[1].name)
+                meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+                event(farm, "reseed", c.name, int(now), best[0])
+        if d.is_dir():
+            _install_pending_suggestion(farm, d, now)

@@ -69,6 +69,7 @@ median of 48 distinct candidates per park.
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
 | 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
+| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | tool ready, off by default; 0 `suggest` events in the farm log |
 
 ## 1. Stale task packs change scores
 
@@ -746,3 +747,23 @@ command returned zero candidates before the fix and eight afterward. The finishe
 claim sorted ahead of the unfinished one and supplied the local item filter.
 Processing unfinished claims first restored the next item's targets while
 preserving both ownership records for sibling worktrees.
+
+## 32. Plateaued farm targets get no structural suggestions
+
+The farm only randomises a seed. A target can sit on one score for thousands of
+iterations (`NuPPLoadBuffer` was still at permuter score 145, base score 145, after
+14,340 iterations in the shared farm log). Nothing in that loop asks for a different
+type, signedness, declaration order, temporary, volatile, loop shape or inline helper.
+
+`tools/farm_suggest.py` is that step, off unless `LSW1_FARM_SUGGEST_CMD` or
+`--model-cmd` is set. The unattended farm, its systemd unit and its quota do not
+call it. A round appends a `suggest` line to the farm `yield.log`, which
+`farm_yield.history` reads, and permwatch labels the target `model suggestions`.
+Kept candidates become `output-*` seeds so the next random run starts from the best
+of them. A score of 0 is the existing `permuter-wins` item.
+
+Before: 0 `suggest` lines in the shared farm `yield.log`. After: still 0 there.
+`cursor-agent`, `claude` and `codex` are installed on this machine and none was
+logged in, so no live round was run and park recovery is unchanged. The measurement
+is a later match of a function that has a `suggest` line, counted by the park
+recovery metric.

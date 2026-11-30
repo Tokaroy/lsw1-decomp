@@ -255,6 +255,12 @@ def details_lines(root, row):
     seed = meta.get("reseeded_from")
     if isinstance(seed, str) and (seed_score := permute_review.output_score(Path(seed))):
         mode.append(f"seeded from score {seed_score[0]}")
+    rounds = meta.get("suggestion_rounds")
+    if isinstance(rounds, int) and rounds > 0:
+        mode.append("model suggestions")
+        kept = meta.get("suggestion_kept")
+        if isinstance(kept, int):
+            mode.append(f"{kept} suggestion {'base' if kept == 1 else 'bases'} kept")
     if mode:
         lines.append("Search · " + " · ".join(mode))
     if row["iters"]:

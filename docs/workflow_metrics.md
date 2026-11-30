@@ -58,6 +58,10 @@ The events have limits:
   appear here; `sweep_report.py` measures them.
 - Hillclimb ledgers and permuter runs are not read. Hillclimb scores through
   `score_fn.py` or `verify_fn.py`, so its candidate attempts are already logged.
+- Farm model-suggestion rounds are not bench events. `tools/farm_suggest.py` appends
+  `suggest` lines to the farm `yield.log`, and `farm_yield.history` reads them. Park
+  recovery moves when a later run matches one of those functions; the `suggest` line
+  is the before/after record for that hook. The unattended farm does not write them.
 - An event's `MATCH` is `score_fn.py`'s strict verdict at the time. It is not the final
   `sprint_finish.py` verification.
 
