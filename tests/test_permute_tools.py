@@ -23,13 +23,16 @@ class SetupTests(unittest.TestCase):
     def test_compile_script_runs_cc1_as_and_fixup_directly(self):
         text = ps.compile_script("fn_8000A64C")
         self.assertTrue(text.startswith("#!/usr/bin/env bash\n"))
-        self.assertIn('cc1.exe -quiet -O2 "$1" -o "$tmp/c.s"', text)
+        self.assertIn('cc1.exe -quiet -O2 "$src" -o "$tmp/c.s"', text)
         self.assertIn('powerpc-eabi-as -mgekko -o "$3" "$tmp/c.s"', text)
         self.assertIn('dtk_patched elf fixup "$3" "$3"', text)
+        self.assertIn("PERM_RANDOMIZE", text)
+        self.assertIn("strip_perm_macros", text)
 
     def test_fallback_script_wraps_score_fn_compile_only(self):
         text = ps.score_compile_script("fn_8000A64C")
-        self.assertIn('score_fn.py fn_8000A64C "$1" --compile-only -o "$3"', text)
+        self.assertIn('score_fn.py fn_8000A64C "$src" --compile-only -o "$3"', text)
+        self.assertIn("strip_perm_macros", text)
 
     def test_focus_markers_become_perm_macros_or_vanish(self):
         src = ("void f(int *p) {\n/* permute: begin */\np[0] = 1;\n/* permute: lineswap */\n"
@@ -68,6 +71,8 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(settings["func_name"], "NuFdiv")
         self.assertEqual(settings["compiler_type"], "gcc")
         self.assertTrue(settings["objdump_command"].endswith("permute_objdump.py --dir /w/permute/NuFdiv"))
+        self.assertEqual(settings["weight_overrides"]["perm_temp_for_expr"], ps.PERM_TEMP_FOR_EXPR)
+        self.assertLess(settings["weight_overrides"]["perm_temp_for_expr"], 100)
 
     def test_body_is_spliced_into_unit_source_with_focus_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -118,6 +123,41 @@ class SetupTests(unittest.TestCase):
                 text, prov = ps.ledger_best("f", "u", None, "src/u.c", ledger)
             self.assertEqual(text, "b")
             self.assertIn("score [1, 1]", prov)
+
+    def test_focus_insertion_wraps_the_inner_block_only(self):
+        text = ("void f(int a)\n"
+                "{\n"
+                "    if (a) {\n"
+                "        a = 1;\n"
+                "        a = 2;\n"
+                "    }\n"
+                "    return a;\n"
+                "}\n")
+        span = ps.innermost_block(text, "f", 4)
+        self.assertIsNotNone(span)
+        marked = ps.insert_focus_markers(text, *span)
+        self.assertIn("/* permute: begin */\n        a = 1;\n        a = 2;\n/* permute: end */\n", marked)
+        self.assertNotIn("return a;\n/* permute: end */", marked)
+        self.assertIsNone(ps.innermost_block(text, "f", 7))
+        self.assertIsNone(ps.innermost_block(text, "f", None))
+        self.assertIsNone(ps.innermost_block(text, "missing", 4))
+
+    def test_strip_perm_macros_leaves_a_compilable_body(self):
+        src = ("void f(int *p) {\n/* permute: begin */\np[0] = 1;\n/* permute: lineswap */\n"
+               "p[1] = 2;\np[2] = 3;\n/* permute: end */\n/* permute: end */\n}\n")
+        marked, n = ps.focus(src, keep=True)
+        self.assertEqual(n, 2)
+        plain = ps.strip_perm_macros(marked)
+        self.assertNotIn("PERM_", plain)
+        self.assertIn("p[0] = 1;", plain)
+        self.assertIn("p[1] = 2;", plain)
+        self.assertEqual(ps.strip_perm_macros("int x;\n"), "int x;\n")
+
+    def test_mismatch_index_is_the_first_diff_row(self):
+        rows = [(0, 0, "ok", ""), (1, 1, "mapped", ""), (2, 2, "operand", "")]
+        self.assertEqual(ps._mismatch_mine_index(rows), 2)
+        self.assertEqual(ps._mismatch_mine_index([(0, 0, "ok", ""), (1, None, "length", "")]), 0)
+        self.assertIsNone(ps._mismatch_mine_index([(0, 0, "ok", "")]))
 
 
 class ObjdumpTests(unittest.TestCase):

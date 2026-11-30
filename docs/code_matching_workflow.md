@@ -457,8 +457,7 @@ ways and falls back to the wrapper, with a warning, if the objects differ. `--ru
 reuses an existing directory unless `--force` is given.
 
 **Focus the search.** Whole-function random mutation rarely lands a one-slot schedule
-fix. Mark the region that differs in a copy of the candidate and pass it with
-`--source`:
+fix. Markers already in the candidate (`--source` or `--body`) are kept:
 
 ```c
 /* permute: begin */      /* only randomize these lines: PERM_RANDOMIZE(...) */
@@ -469,11 +468,26 @@ fix. Mark the region that differs in a copy of the candidate and pass it with
 /* permute: end */
 ```
 
-The markers become PERM macros in `base.c`. Setup writes a marker-free `base_plain.c`
-for scoring the base. With a focus region, the 180 s burst on `fn_80025FA0` ran 8.5k
-iterations, against about 550 with the old compile step and no focus. Use `--climb`
-above for pure statement order: the permuter samples line orders at random, and for
-12 lines it found nothing that climbing found in 495 compiles.
+With no markers, setup inserts `/* permute: begin */` … `/* permute: end */` around
+the innermost compound statement that contains the first `score_fn.py --diff`
+disagreement. The line is the stabs record from a second `cc1 -gstabs` compile,
+used only when those instruction words match the plain `-O2` object. When that
+line is the function body itself, or the map does not line up, the region stays
+the whole function. The markers become PERM macros in `base.c`. Setup writes a
+marker-free `base_plain.c` for scoring the base. `compile.sh` strips `PERM_RANDOMIZE`
+and `PERM_LINESWAP` when they are still in the file, so `farm_suggest.py` can compile
+`base.c`; the permuter expands the macros before it calls `compile.sh`.
+
+`settings.toml` sets `[weight_overrides] perm_temp_for_expr = 5`. The pinned permuter's
+GCC default is 100 out of 273, and that pass is about half of successful mutations
+(0.49–0.55 over 250 trials on the farm bases `fn_800A1EE8`, `fn_80006398` and
+`NuPPLoadBuffer`). Weight 5 brings the share to 0.05–0.08 on those same bases. A
+real match can still introduce a temporary; it is no longer the common mutation.
+
+With a focus region, the 180 s burst on `fn_80025FA0` ran 8.5k iterations, against
+about 550 with the old compile step and no focus. Use `--climb` above for pure
+statement order: the permuter samples line orders at random, and for 12 lines it
+found nothing that climbing found in 495 compiles.
 
 **Read setup's warnings before running.** `permute_setup.py` warns when:
 
@@ -482,7 +496,8 @@ above for pure statement order: the permuter samples line orders at random, and 
 - the function still has m2c names (`temp_r3`, `var_f31`). Rename or fold the
   temporaries and drop redundant casts first, so mutations act on real structure
   rather than on m2c noise.
-- there is no focus region.
+- there is no focus region (the differing block could not be located, so the
+  search is the whole function).
 
 Scoring uses a verifier-backed dumper rather than normalised objects. The
 permuter's objdump scorer compares relocation symbol names (`.rodata+0x8` never

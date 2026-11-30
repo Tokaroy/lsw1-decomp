@@ -53,7 +53,7 @@ Of 990 PC pairs, 497 audit as `supported`. 292 of those are still at objdiff 0%
 | 2 | Put the supported JP PC decompile in the task pack | matched bytes per child-hour | 292 supported pairs / 337,356 B at 0%. Pairing audit is in [research](research.md#pc-builds). Packs now copy `jp_ghidra.c` from one `cache-pc` pass; weak and missing pairs add nothing | M | a supported pair can still be the wrong body; offsets must not be copied | yes, when a child reads the decompile |
 | 3 | Finish `.rodata` literals the way `float_literals` finished floats | promoted bytes, gap 9 | Retail-order pools plus real literals promoted 40 functions / 10,012 B. The float repair added 9 exact instructions over 5 nuportal functions and unblocked three hand matches (gap 21). Remaining blocker in gap 9: `extern lbl_` names and pool order. Upper bound on the report: 230 functions / 96,108 B in the 99–100% band | M | a mis-classified pool byte would move a literal; `rodata_layout.py` classifications are leads | no |
 | 4 | Score an m2c `--stack-structs` draft and keep it only when it scores higher | exact-instruction gain | Sweep uses `--valid-syntax` and `--context` only (`tools/sweep.py`, target `ppc-gcc-c`). The pinned m2c (`c632946`) already has the flag. Same keep-the-better pattern as sized derefs, which improved 186 drafts and worsened 49. Blocker class `draft:sp-local`: 478 functions / 467,688 B, of which 9,620 B are already ≥80% | S | a stack struct whose size misses the frame makes m2c error; the unsized draft remains | no |
-| 5 | On the farm, cut `perm_temp_for_expr` and focus the first differing block | matched bytes, unlogged | GCC weights at the pinned permuter (`8556c81`) leave `perm_temp_for_expr = 100` while marking several IDO passes as useless for GCC. Local notes already record junk temporaries lowering the permuter score without a match. A focused 180 s burst on `fn_80025FA0` ran 8.5k iterations against about 550 unfocused ([permuter](code_matching_workflow.md#decomp-permuter)). 16 farm functions are stuck at 105–200 after the stall gate | S | a real ProDG match may need a temporary, or a fix outside the focused block | no |
+| 5 | On the farm, cut `perm_temp_for_expr` and focus the first differing block | matched bytes, unlogged | Done in `permute_setup.py`. GCC's default `perm_temp_for_expr` is 100 of 273; on the pinned permuter (`8556c81`) that pass was 0.49–0.55 of successful mutations on three farm bases (250 trials). The override is 5, which measured 0.05–0.08 on the same bases. Setup wraps the first block `score_fn.py --diff` disagrees on, or leaves the whole function when that block cannot be located. The 16 functions in the 105–200 band were re-measured with short bursts; see the note below | S | a real ProDG match may need a temporary, or a fix outside the focused block | no |
 | 6 | Narrow the sweep score key to declarations the body can see | sweep latency, gap 7 | Warm sweep is 238 s and cold is about 1,000 s, now mostly ProDG. The key still covers the whole unit, so one applied match rescores neighbours (gap 7) | M | a key that misses a visible declaration serves a stale score | no |
 | 7 | Optional `objdiff-cli diff --format json` beside `score_fn.py --diff` | exact-instruction gain | Report generation already calls `objdiff-cli`. One-shot JSON diffs are a separate mode ([objdiff CLI](https://github.com/encounter/objdiff)). Children already diff by block with `--diff`. JSON is a parseable form of a diff they can already read | S | an objdiff percent can pass while the strict verifier fails, which is gap 9 | fewer, if the JSON replaces a long listing |
 
@@ -93,12 +93,45 @@ deref draft, kept only on a better exact count. Measure with
 slice is 9,620 B, so the expected yield is draft quality on that slice.
 It leaves the 108,592 B of 0% code for the resweep and the PC packs.
 
-**5. Farm weights and focus.** `permute_setup.py` writes `compiler_type = "gcc"`
-and no `[weight_overrides]`. Set `perm_temp_for_expr` well below the base 100
-in that `settings.toml`, and insert `/* permute: begin */` around the first
-block `score_fn.py --diff` disagrees on. Skip the model-suggestion step: another
-worker is adding it. Re-measure the 16 functions in the 105–200 band. Farm
-bytes stay out of `workflow_metrics.py` until a cohort reads `queue*.log`.
+**5. Farm weights and focus.** `permute_setup.py` writes `[weight_overrides]
+perm_temp_for_expr = 5` (GCC's default is 100) and inserts `/* permute: begin */`
+around the first block `score_fn.py --diff` disagrees on. The line map is a
+`cc1 -gstabs` compile whose instruction words must match the plain `-O2` object;
+otherwise the region stays the whole function. `compile.sh` strips `PERM_RANDOMIZE`
+and `PERM_LINESWAP` when a focused `base.c` is compiled directly, which is how
+`farm_suggest.py` scores a seed. The model-suggestion step itself is unchanged.
+Farm bytes stay out of `workflow_metrics.py` until a cohort reads `queue*.log`.
+
+The weight was measured on the pinned permuter, not chosen to match the 0.5 used
+for IDO-only passes. At weight 100, `perm_temp_for_expr` was 0.552, 0.492 and
+0.520 of 250 successful mutations on `fn_800A1EE8`, `fn_80006398` and
+`NuPPLoadBuffer`. Weights 8 and 6 were still 0.06–0.10. Weight 5 was 0.076, 0.052
+and 0.052. The 16 functions stuck at 105–200 after the stall gate were re-run
+from those farm bases in temporary directories, 45 s and `-j 2`, with the old
+settings and again with weight 5 plus focus. The permuter score did not move
+in any burst. Iterations rose from 7,366 to 8,409 (+14%), and from 5,288 to
+6,237 (+18%) on the 11 functions whose first disagreement sat in a nested
+block. The other five stayed whole-function searches. `block` is a nested
+compound statement; `function` is the fallback.
+
+| Function | Focus | Score before | Score after | Iterations | it/s before | it/s after |
+|---|---|---:|---:|---:|---:|---:|
+| `NuGCutSceneSysPostBackgroundLoad` | block | 105 | 105 | 554 → 591 | 12.3 | 13.1 |
+| `fn_8011C090` | block | 105 | 105 | 515 → 569 | 11.4 | 12.6 |
+| `NuSpecialFind` | block | 110 | 110 | 418 → 580 | 9.3 | 12.9 |
+| `fn_80126B44` | block | 110 | 110 | 523 → 593 | 11.6 | 13.2 |
+| `NuFParGetWord` | block | 115 | 115 | 502 → 590 | 11.2 | 13.1 |
+| `fn_800FC72C` | function | 115 | 115 | 349 → 317 | 7.8 | 7.0 |
+| `fn_80126584` | function | 120 | 120 | 533 → 526 | 11.8 | 11.7 |
+| `fn_80006398` | block | 135 | 135 | 458 → 551 | 10.2 | 12.2 |
+| `fn_800D3814` | function | 135 | 135 | 285 → 337 | 6.3 | 7.5 |
+| `fn_80107A6C` | block | 135 | 135 | 379 → 403 | 8.4 | 9.0 |
+| `fn_800AC8C8` | block | 140 | 140 | 336 → 408 | 7.5 | 9.1 |
+| `NuPPLoadBuffer` | function | 145 | 145 | 540 → 576 | 12.0 | 12.8 |
+| `fn_80107BFC` | function | 145 | 145 | 371 → 416 | 8.2 | 9.2 |
+| `fn_8013C8E8` | block | 155 | 155 | 524 → 667 | 11.6 | 14.8 |
+| `fn_800A1EE8` | block | 160 | 160 | 670 → 783 | 14.9 | 17.4 |
+| `Action_SnapToSockPosition` | block | 185 | 185 | 409 → 502 | 9.1 | 11.2 |
 
 **6. Cache key.** The implementation note is already in gap 7. Measure a resweep
 after one applied match before changing the key. This moves latency, which is
