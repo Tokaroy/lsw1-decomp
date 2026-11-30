@@ -2620,7 +2620,7 @@ reason = "draft 79/208 not hand-attempted (time limit spent on fn_8013EA90); nex
 
 [[parked]]
 function = "fn_8013C620"
-reason = "code 51/51 but MATCH (unverified references): 0.0f literal is address-taken (lis/addi r30, lfs 0(r30)) so strict check cannot compare it to lbl_801AEC5C; extern lbl_801AEC5C[] form scores 30/51; next: a const/static rodata form that keeps the address hoist and names the symbol"
+reason = "retried: best 51/51 instructions, strict match blocked by address-taken anonymous zero at lbl_801AEC5C. A static const scalar folds back into the anonymous pool. An unsized const extern scores 42/51 because ProDG folds the low relocation into lfs. An explicit pointer with an empty barrier keeps lis/addi but changes the frame and inner-loop schedule. Next: test an explicit counts pointer with an outer do/while to keep counts in r4 and the zero address in r30."
 
 [[parked]]
 function = "fn_8004A6A4"
