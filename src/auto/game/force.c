@@ -109,7 +109,9 @@ typedef struct NUFORCELEVELGROUP_s {
 } NUFORCELEVELGROUP;
 
 typedef struct NUFORCESAVESTATE_s {
-    u8 unk0[0xe0];
+    u8 unk0[0x70];
+    u16 visibilityBits;
+    u8 unk72[0xe0 - 0x72];
     u64 objectBits[4];
     u8 unk100[0x40];
     struct NUFORCESAVEGROUP_s {
@@ -184,6 +186,75 @@ void fn_801205AC(NUFORCESCENE *scene)
     }
 }
 
+struct FORCEVISIBILITYSLOT_s {
+    struct nuhspecial_s special;
+    u8 flags;
+    u8 padD[3];
+};
+
+extern s32 fn_800130F4(struct nuhspecial_s *);
+extern void fn_80013200(struct nuhspecial_s *, s32);
+
+void fn_801209A4(NUFORCESCENE *scene)
+{
+    s32 entryIndex;
+    s32 bitIndex;
+    NUFORCEENTRY *entry;
+    s32 slotIndex;
+    struct FORCEVISIBILITYSLOT_s *slot;
+    s32 visible;
+
+    if (scene->unk57C != 0 || (entry = scene->entries) == NULL) {
+        return;
+    }
+
+    entryIndex = 0;
+    bitIndex = 0;
+    if (entryIndex < scene->entryCount) {
+        do {
+            slotIndex = 0;
+            if (slotIndex < entry->count) {
+                slot = (struct FORCEVISIBILITYSLOT_s *)((u8 *)entry + 0x24);
+                do {
+                    u32 flags = slot->flags;
+                    s32 masked = flags & 0xC;
+                    /* Keep the mask and zero comparison separate in ProDG. */
+                    asm("" : "+r"(masked));
+                    if (masked == 0) {
+                        s32 update = 0;
+                        if (entry->flags & 8) {
+                            update = 1;
+                            if ((scene->save->visibilityBits >> bitIndex) & 1) {
+                                visible = 0;
+                            } else {
+                                visible = 1;
+                            }
+                        } else if (flags & 3) {
+                            visible = flags & 1;
+                            update = 1;
+                        } else {
+                            visible = 0;
+                        }
+                        if (update != 0 && fn_800130F4(&slot->special) != 0) {
+                            fn_80013200(&slot->special, visible);
+                        }
+                    }
+                    slotIndex++;
+                    slot++;
+                } while (slotIndex < entry->count);
+            }
+            if (entry->flags & 8) {
+                if ((scene->save->visibilityBits >> bitIndex) & 1) {
+                    entry->object->flags |= 0x101;
+                }
+                bitIndex++;
+            }
+            entryIndex++;
+            entry = (NUFORCEENTRY *)((u8 *)entry + entry->size);
+        } while (entryIndex < scene->entryCount);
+    }
+}
+
 void fn_80121724(NUFORCESCENE *scene)
 {
     NUFORCEENTRY *entry;
@@ -208,7 +279,6 @@ void fn_80121724(NUFORCESCENE *scene)
     }
 }
 
-extern s32 fn_800130F4(struct nuhspecial_s *);
 extern struct nuinstanim_s *fn_8001384C(struct nuhspecial_s *);
 extern void fn_80120EF8(NUFORCEOBJECT *, s32, s32);
 extern void JudderGameCamera(void *, s8, s8, f32);

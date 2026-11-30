@@ -1549,7 +1549,7 @@ functions = [
   "fn_801220A8",
   "fn_8012228C",
 ]
-note = "No source file yet: the first slice scaffolds src/auto/game/force.c."
+note = "fn_801209A4 uses one empty register barrier to keep the slot mask and zero comparison separate. Next: test a slot-flag layout that emits the same comparison in natural C."
 # at revision 1: 13 functions, 17,708 bytes left
 
 [[stage.item]]
