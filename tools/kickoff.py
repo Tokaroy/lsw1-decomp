@@ -37,6 +37,8 @@ import shlex
 import subprocess
 import sys
 import time
+
+ENTRY_TIME = time.time()
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -897,6 +899,8 @@ def main(argv=None) -> int:
                     help="start a plan item (with --item ID) or, off plan, a unit sprint")
     ap.add_argument("--resume-target", nargs=2, metavar=("FN", "SOURCE"),
                     help="print a live score, first difference and park handoff without claiming work")
+    ap.add_argument("--triage", action="store_true", help="with --resume-target: run one bounded decision pass")
+    ap.add_argument("--triage-tight", action="store_true", help="with --triage: score only the seed")
     ap.add_argument("--body", help="with --resume-target: candidate definition to splice into SOURCE")
     ap.add_argument("--float-probe", type=Path, metavar="NEW_SOURCE",
                     help="with --resume-target: save and score one evidence-backed float-pool candidate")
@@ -917,12 +921,24 @@ def main(argv=None) -> int:
     ap.add_argument("--restart", action="store_true", help="replace an existing baseline and bench run")
     ap.add_argument("--force", action="store_true", help="start a unit or item another branch or checkout owns")
     args = ap.parse_args(argv)
+    if args.triage and (not args.resume_target or args.float_probe):
+        ap.error("--triage requires --resume-target and chooses its own probe")
+    if args.triage_tight and not args.triage:
+        ap.error("--triage-tight requires --triage")
     if args.resume_target:
         if args.start is not None or args.start_lane or args.item:
             ap.error("--resume-target does not start a sprint; run sprint start separately")
         if args.float_probe and (args.float_probe.exists()
                                  or args.float_probe.with_suffix(args.float_probe.suffix + ".score.json").exists()):
             ap.error("--float-probe requires a new candidate and report path")
+        if args.triage:
+            import retry_triage
+
+            try:
+                launched_at = args.launched_at if args.launched_at is not None else ENTRY_TIME
+                return retry_triage.dispatch(*args.resume_target, args.body, launched_at, args.triage_tight)
+            except (ValueError, OSError) as exc:
+                ap.error(str(exc))
         return resume_target(*args.resume_target, args.body, args.float_probe)
     if args.body or args.float_probe:
         ap.error("--body and --float-probe need --resume-target")

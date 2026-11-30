@@ -3342,14 +3342,23 @@ reason = "best 246/631: Mac prototype order and GC buffer extents recover most o
 [[parked]]
 function = "fn_80128D58"
 reason = "best 706/989: 0x4a0 frame now agrees after restoring four 64-entry arrays and moving the distance load past NuVecDot, but one mask word spills at 0x434 where retail initializes r22; next: reconstruct the two mask words as one accumulator from their bit updates and final call"
+triage_range = "0x80129054–0x8012909C, 0x80129B80–0x80129B94"
+triage_question = "Which row cursors and counters advance on the three paths joining at 0x8012909C, and which registers advance unconditionally at the scan back edge?"
+triage_compile_if = "Save a predecessor-to-update table with registers and stack-row offsets. Compile if one seed cursor update disagrees on a named edge."
 
 [[parked]]
 function = "fn_8012AD98"
 reason = "best 457/993: explicit state-machine branches restore the middle block omitted by the draft, but the opening argument move uses r22 in place of r23 and 35 instructions are missing; next: trace distinct success and fallback returns at 0x8012B638 and 0x8012BC28 and rebuild their incoming branches"
+triage_range = "0x8012AE58–0x8012AF08"
+triage_question = "Which fields come from the current 0x58-byte node, the next node, and the connection record in the first vector calculation?"
+triage_compile_if = "Save a base-plus-offset table with load width and consuming call argument. Compile if one access in the seed can be corrected from that table."
 
 [[parked]]
 function = "fn_80127FF8"
 reason = "best 387/856: resolving the three CR7 tests and using a u64 stack argument produces a compiling draft, but frame is 0x98 versus 0x88; next: derive the high and low halves of each character mask from the target paired word loads and stores and express them as u64 operations"
+triage_range = "0x80128314–0x801283E0"
+triage_question = "Do the two loads of the indexed awareness entry feed one 64-bit value or two independently live words at the first mask test?"
+triage_compile_if = "Save an offset-to-register and use table for both words. Compile if the table identifies a particular incorrect seed load width, word order or value lifetime."
 
 [[parked]]
 function = "Action_CreateCreatures"

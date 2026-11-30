@@ -51,6 +51,29 @@ historical best may come from a different seed. This read-only report needs a
 bootstrapped build. It leaves sprint start and strict acceptance to their usual
 commands.
 
+For a bounded named retry, add `--triage` to the same command. Supply the
+saved unit and optional body from the park handoff. The pass scores that seed,
+reuses the current task-pack assembly and park evidence, and prints a JSON
+decision with a local checkpoint under `work/retry-triage/`.
+
+- **Try a match** returns a strict seed match or the result of a specific
+  scalar float-pool experiment. Use the normal strict verifier for acceptance.
+- **Answer one question** names the assembly range, the fact to extract and
+  the file to save it in. Extend with one specific experiment if the new fact
+  satisfies the compile condition.
+- **Defer this target** preserves the checkpoint and points back to
+  `next_target.py`. The JSON record is local to this retry and does not
+  register an exhausted park or add a function to the sprint queue.
+
+Use `--triage-tight` when quota is tight. It limits the single-target pass to
+one seed compile and can still return one evidence question. The standard pass
+has a ceiling of three strict compiles including the seed and currently
+dispatches at most two. Pass `--launched-at EPOCH` from the actual triage
+dispatch to count startup against the eight-second tool deadline. Without it,
+the clock starts at kickoff's Python entry. The tool makes zero model calls.
+An agent that invokes it still has its own model usage. Triage is opt-in.
+See the [retail replay](retry_triage_replay.md) for the rollout decision.
+
 For a near-matching ProDG game candidate with extern scalar float loads, try
 `python3 tools/kickoff.py --resume-target FN SOURCE --float-probe work/probe.c`.
 Use the complete unit as `SOURCE`, with `--body DRAFT.c` if needed. The opt-in probe
