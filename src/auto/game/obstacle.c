@@ -7726,3 +7726,90 @@ nextGroup:
         group = (struct ObstacleDoorGroup *)((u8 *)group + group->size);
     }
 }
+
+void *fn_8001384C(void *);
+extern f32 lbl_801A8FDC[];
+extern f32 lbl_801A8FE0[];
+extern s32 lbl_8040A728;
+
+u8 *fn_800EB1F0(u8 *actor)
+{
+    u8 *scene;
+    register u8 *currentScene asm("r9");
+    register f32 bestDistanceSquared asm("fr30");
+    f32 radiusSquared;
+    f32 excludedFrame;
+    s32 index;
+    s32 bestIndex;
+    s32 count;
+    u8 *entry;
+
+    currentScene = lbl_80409410;
+    entry = *(u8 **)(currentScene + 0x220);
+    scene = currentScene;
+    if (entry != NULL) {
+        radiusSquared = 2.0f * *(f32 *)(actor + 0xBC);
+        radiusSquared *= radiusSquared;
+        index = 0;
+        bestDistanceSquared = lbl_801A8FDC[0];
+        asm("" : "+f"(bestDistanceSquared));
+        bestIndex = -1;
+        if (index < *(s32 *)(scene + 0x224)) {
+            excludedFrame = lbl_801A8FE0[0];
+            do {
+                void *special = entry + 0x10;
+                u8 *animation;
+
+                if (fn_800130F4(special) == 0 ||
+                    (animation = fn_8001384C(special)) == NULL ||
+                    (*(s32 *)(animation + 0x50) >= 0 && *(f32 *)(animation + 0x4C) != excludedFrame)) {
+                    s32 useEntryRange = entry[0xC] & 2;
+                    f32 distanceSquared = fn_8000CD08(actor + 0x90, *(u8 **)(*(u8 **)entry + 8), NULL);
+
+                    if (useEntryRange) {
+                        if (distanceSquared < *(f32 *)(entry + 8)) {
+                            goto check_first;
+                        }
+                    } else if (distanceSquared < radiusSquared) {
+check_first:
+                        if (bestIndex == -1 || distanceSquared < bestDistanceSquared) {
+                            bestDistanceSquared = distanceSquared;
+                            lbl_8040A728 = 0;
+                            bestIndex = index;
+                        }
+                    }
+                    if (!(entry[0xC] & 1)) {
+                        u8 *path = *(u8 **)entry;
+                        distanceSquared = fn_8000CD08(actor + 0x90,
+                                              *(u8 **)(path + 8) + (*(s16 *)path - 1) * *(s16 *)(path + 2),
+                                              NULL);
+                        if (useEntryRange) {
+                            if (distanceSquared < *(f32 *)(entry + 8)) {
+                                goto check_last;
+                            }
+                        } else if (distanceSquared < radiusSquared) {
+check_last:
+                            if (bestIndex == -1 || distanceSquared < bestDistanceSquared) {
+                                bestDistanceSquared = distanceSquared;
+                                lbl_8040A728 = 1;
+                                bestIndex = index;
+                            }
+                        }
+                    }
+                }
+                index++;
+                entry += 0x1C;
+                currentScene = lbl_80409410;
+                count = *(s32 *)(currentScene + 0x224);
+                scene = currentScene;
+            } while (index < count);
+        }
+        if (bestIndex != -1) {
+            goto found;
+        }
+    }
+    return NULL;
+
+found:
+    return *(u8 **)(scene + 0x220) + bestIndex * 0x1C;
+}

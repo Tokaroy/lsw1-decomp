@@ -1373,7 +1373,7 @@ functions = [
   "MovePlayer_ROTATIONAL",
   "MovePlayer_CIRCLE",
   "fn_800EAD30",
-  "fn_800EB1F0",
+  "fn_800EB1F0", # r9 preserves the scene pointer copies; fr30 and an empty barrier keep the best squared distance in the retail register.
   "fn_800EB3B8",
 ]
 # at revision 1: 17 functions, 19,808 bytes left
