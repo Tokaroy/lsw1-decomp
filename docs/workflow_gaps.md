@@ -4,6 +4,7 @@ Review of 2026-11-10 over the session threads of 2026-10-30 to 2026-11-10, PRs #
 #108, CI history and the tools, extended on 2026-11-12 with the first [workflow
 metrics](workflow_metrics.md) baseline. Each gap has its evidence and its state. Update
 the state when a gap closes; delete the row when nothing remains to say.
+Candidate fixes for the open rows are ranked in the [tooling survey](tooling_survey.md).
 
 ## Ranking rule
 
