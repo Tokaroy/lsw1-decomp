@@ -2620,7 +2620,7 @@ reason = "draft 79/208 not hand-attempted (time limit spent on fn_8013EA90); nex
 
 [[parked]]
 function = "fn_8013C620"
-reason = "retried: best 51/51 instructions, strict match blocked by address-taken anonymous zero at lbl_801AEC5C. A static const scalar folds back into the anonymous pool. An unsized const extern scores 42/51 because ProDG folds the low relocation into lfs. An explicit pointer with an empty barrier keeps lis/addi but changes the frame and inner-loop schedule. Next: test an explicit counts pointer with an outer do/while to keep counts in r4 and the zero address in r30."
+reason = "retried: best 51/51, with one unverified reference: strict match blocked by the address-taken anonymous zero at lbl_801AEC5C; the load through r30 keeps an unsized .rodata pool entry. A static const scalar folds back into the anonymous pool. A named const array and an unsized const extern reached 42/51: ProDG folded the low half of the address into lfs and reallocated the outer-loop index. An explicit pointer with an empty barrier keeps lis/addi but changes the frame and inner-loop schedule; separate loads and guarded loops also changed the instruction sequence. next: compare ProDG RTL for the literal and named array from expand through loop optimization and target the first pass that changes the materialized address to a low-half load; also test an explicit counts pointer with an outer do/while to keep counts in r4 and the zero address in r30."
 
 [[parked]]
 function = "fn_8004A6A4"
