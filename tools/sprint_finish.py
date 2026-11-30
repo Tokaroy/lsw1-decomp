@@ -424,23 +424,30 @@ def main(argv=None) -> int:
             ap.error("--matched-from-diff needs --source (or --unit as the unit's source path)")
         args.functions = metrics.dedupe(args.functions + [
             fn for src in sources for fn in matched_from_diff(src) if fn not in parked_names])
-    if not args.functions and not args.parked and not args.deferred:
+    base = json.loads(BASELINE.read_text()) if BASELINE.is_file() else None
+    checkpoints = (base or {}).get("unattended", {}).get("outcomes", {})
+    args.functions = metrics.dedupe(args.functions + [
+        name for name, record in checkpoints.items()
+        if record["status"] == "verified" and name not in parked_names])
+    accounted = set(args.functions) | parked_names
+    blocked = {name: record["evidence"] for name, record in checkpoints.items()
+               if record["status"] == "defer" and name not in accounted}
+    if not args.functions and not args.parked and not args.deferred and not blocked:
         ap.error("name the matched functions (or use --baseline)")
 
-    base = json.loads(BASELINE.read_text()) if BASELINE.is_file() else None
     if not args.unit:
         ap.error("finish requires --unit and the complete --queue")
     if args.unit:
         queue = metrics.dedupe(args.queue or (base or {}).get("queue", []))
         if sources:
-            named = set(args.functions) | parked_names
+            named = set(args.functions) | parked_names | blocked.keys()
             prior = set().union(*(defined_at_base(src) for src in sources))
             queue, dropped = drop_prior_matches(queue, named, prior)
             if dropped:
                 print(f"queue: {', '.join(dropped)} already matched before this branch "
                       "(reverified while scoring, not progress); left out of accounting", file=sys.stderr)
         try:
-            validate_queue(queue, args.functions, args.parked, args.deferred)
+            validate_queue(queue, args.functions, args.parked, [*args.deferred, *blocked])
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -501,7 +508,7 @@ def main(argv=None) -> int:
         failures.append("DOL hash changed")
 
     parked = [p.split("=", 1) for p in args.parked]
-    print(f"\nSprint: `{args.unit or 'UNIT'}` ({sum(results.values())} matched, {len(parked)} parked, {len(args.deferred)} deferred)\n")
+    print(f"\nSprint: `{args.unit or 'UNIT'}` ({sum(results.values())} matched, {len(parked)} parked, {len(args.deferred) + len(blocked)} deferred)\n")
     print("| Function | Result |\n|---|---|")
     for fn, ok in results.items():
         print(f"| {fn} | {'VERIFIED' if ok else '**FAILED strict check**'} |")
@@ -514,6 +521,8 @@ def main(argv=None) -> int:
         n = handoffs.get(fn)
         print(f"| {fn} | deferred: not finished this run ({n if n is not None else 'no'} distinct candidates); "
               "resume next run |")
+    for fn, note in blocked.items():
+        print(f"| {fn} | evidence-blocked: {note} |")
     if short_handoff:
         print(f"\nShort handoffs ({args.short_handoff}): {', '.join(short_handoff)}")
     print("\n- Promoted: none (promotion requires a separate complete-unit gate)")
@@ -544,8 +553,8 @@ def main(argv=None) -> int:
     verified_names = [fn for fn, ok in results.items() if ok]
     record = {"unit": args.unit, "verified": len(verified_names),
               "verified_bytes": sum(symbol_sizes(verified_names).values()), "parked": len(parked),
-              "deferred": len(args.deferred), "tool_commits": len(tools), "failed": failures,
-              "parked_names": [p[0] for p in parked], "deferred_names": list(args.deferred),
+              "deferred": len(args.deferred) + len(blocked), "tool_commits": len(tools), "failed": failures,
+              "parked_names": [p[0] for p in parked], "deferred_names": [*args.deferred, *blocked],
               "parked_hypotheses": evidence, "short_park": args.short_park if short else None,
               "deferred_hypotheses": handoffs, "short_handoff": args.short_handoff if short_handoff else None}
     new_names = new_verified_names(base, results)

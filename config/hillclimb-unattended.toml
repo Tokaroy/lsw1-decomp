@@ -1,0 +1,33 @@
+# LSW1-only opt-in overrides for the lsw1-decomp project in Hillclimb projects.toml.
+batches = false
+kickoff = "python3 tools/kickoff.py --unattended --start --budget-minutes {budget_minutes} --launched-at {launched_at}"
+focus = """
+Set LSW1_MODEL and run the Kickoff command first. Build once if prompted, then
+rerun it. Kickoff's live shortlist includes eligible farm wins and takes
+precedence over any farm suggestion in this brief. Use the saved seed. If no
+claim is offered, do the one evidence task and rerun kickoff if it yields a seed.
+
+Work one named experiment for up to eight minutes. Run
+python3 tools/kickoff.py --unattended --checkpoint verified after strict
+verification on applied source, or --checkpoint defer --evidence "missing fact
+and how to get it". This picks the next ready target. Use --checkpoint continue
+--evidence "new fact and next experiment" for one extension ending by minute 20
+from dispatch. Evidence-blocked work stays deferred. Use normal accounting for
+exhausted parks and normal strict verification and promotion gates.
+
+At the handoff window or first Hillclimb wrap-up signal, add --handoff to the
+final checkpoint to skip rotation. With a queue, run sprint_finish.py --unit LABEL
+and --source as needed. This finalizes the queue and claims even with no match. Complete PR checks and formatting before hillclimb finish.
+After hillclimb finish and hillclimb kick return, send the final summary and
+end the turn.
+"""
+short_focus = """
+Set LSW1_MODEL and run the Kickoff command below first. If it requests a build,
+build once and rerun it. Kickoff selects the first eligible target, including
+any available score-zero farm result. If a farm candidate is mentioned above,
+use kickoff's live decision. Use the saved seed and follow the printed
+checkpoint, or do the single evidence task if no claim is offered. Keep time for
+strict verification and PR handoff. Use --handoff with the final checkpoint.
+After hillclimb finish and hillclimb kick return, send the final summary and end
+the turn.
+"""

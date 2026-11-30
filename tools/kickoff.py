@@ -893,6 +893,158 @@ def run_float_probe(name: str, source: Path, body: Path | None, output: Path, se
     return False
 
 
+def unattended(args) -> int:
+    """Claim, checkpoint and rotate within one dispatch baseline."""
+    import fcntl
+    import unattended_shortlist as ranking
+
+    if args.start is not None and not (args.launched_at and 0 < args.launched_at <= time.time()):
+        print("error: unattended start requires a past dispatch timestamp (--launched-at)", file=sys.stderr)
+        return 2
+    if not build_state()["ready"]:
+        print("Run bash build.sh once, then rerun the same kickoff command.")
+        return 2
+    if args.start is not None and not args.allow_behind and (behind := sf.behind_origin()):
+        print(sf.BEHIND_ERROR.format(behind), file=sys.stderr)
+        return 2
+    claim_dir = plan.claims_dir()
+    claim_dir.mkdir(parents=True, exist_ok=True)
+    with (claim_dir / "unattended.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            return unattended_locked(args, ranking)
+        except (plan.PlanError, nt.TargetError, OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
+
+def unattended_locked(args, ranking) -> int:
+    base = json.loads(sf.BASELINE.read_text()) if sf.BASELINE.is_file() else {}
+    run = base.get("unattended")
+    now = time.time()
+    if base and not run:
+        raise ValueError("finish the existing sprint before starting unattended work")
+    if args.checkpoint:
+        if not run or not run.get("active"):
+            raise ValueError("no active unattended target")
+        active = run["active"]
+        name = active["name"]
+        if args.checkpoint == "continue":
+            deadline = min(now + 8 * 60, run["launched"] + 20 * 60, run["handoff"])
+            if (not (args.evidence or "").strip() or active.get("extension")
+                    or now > active["check"] or deadline <= now):
+                raise ValueError("continue once before the checkpoint, with new evidence and a specific next experiment")
+            active["extension"] = args.evidence
+            active["check"] = deadline
+        else:
+            if args.checkpoint == "verified" and not sf.verify(name):
+                raise ValueError(f"{name} does not have a strict proof in the current source")
+            if args.checkpoint == "defer" and not (args.evidence or "").strip():
+                raise ValueError("describe the missing evidence and how to obtain it with --evidence")
+            run["outcomes"][name] = {"status": args.checkpoint, "evidence": args.evidence}
+            run["active"] = None
+        metrics.write_state(sf.BASELINE, base)
+        sb.append("checkpoint", name=name, status=args.checkpoint, evidence=args.evidence)
+    if args.handoff:
+        print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        return 0
+    if run and run.get("active"):
+        active = run["active"]
+        remaining = max(0, round(active["check"] - now))
+        if now >= run["handoff"]:
+            print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        else:
+            print(f"Continue {active['name']}; checkpoint in {remaining} s. "
+                  "At the checkpoint, verify or defer and rotate.")
+            print(*active["commands"], sep="\n")
+        return 0
+
+    launch = run["launched"] if run else (args.launched_at or now)
+    minutes = budget_minutes(args) or 45
+    handoff = run["handoff"] if run else launch + (minutes - min(5, minutes / 3)) * 60
+    if now >= handoff:
+        print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        return 0
+    state = plan_status(not args.no_remote)
+    names = {n for stage in state["stages"] for item in stage["items"] for n in item["functions"]}
+    rows, _ = nt.collect(max_size=0x100000, names=names)
+    owned = nt.owned_units(rows, remote=not args.no_remote)
+    sweep, meta, mtime = load_sweep(args.sweep_dir)
+    if sweep_status(sweep, meta, mtime)["state"] != "fresh":
+        sweep = []
+    ranked = ranking.evidence(state, rows, owned, set(run["outcomes"]) if run else set(), ROOT, now,
+                              sweep=sweep, sweep_dir=args.sweep_dir)
+    ready = [r for r in ranked if r["tier"] < 4]
+    proven = sum(r["size"] for r in ready if r["tier"] < 2)
+    if args.launched_at is not None or run:
+        print(f"Dispatch to decision: {time.time() - launch:.1f} s.")
+    print(f"Ready: {len(ready)} targets, {proven:,} B with saved proof pending port/reverification, "
+          f"{sum(r['size'] for r in ready) - proven:,} B in focused experiments (yield unknown).")
+    if not ready:
+        print("No claim offered.")
+        if ranked:
+            row = ranked[0]
+            print(f"Evidence task for {row['name']} ({row['size']:,} B, "
+                  f"saved score {'historical' if row['seed'] else 'unknown'}): {row['next_step']}.")
+            if row["seed"]:
+                print(unattended_seed_command(row))
+            elif row.get("source"):
+                print(f"python3 tools/draft_fn.py {shlex.quote(row['name'])} --no-ghidra")
+                print("Use hillclimb.py try --body with the draft and the normal donor note to save one score.")
+            else:
+                print(f"python3 tools/ls1_task_pack.py {shlex.quote(row['name'])} --out-dir work")
+        return 0
+    row = ready[0]
+    name, item = row["name"], row["item"]
+    seed = row["seed"]
+    score = (f"{seed['exact']}/{seed['total']}" + ("" if seed["current"] else " historical")
+             if seed else "unknown")
+    print(f"Next: {item} / {name} ({row['size']:,} B, saved score {score}). {row['next_step']}.")
+    if args.start is None and not args.checkpoint:
+        return 0
+    if time.time() >= handoff:
+        print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        return 0
+    if not run:
+        run = {"launched": launch, "handoff": handoff, "outcomes": {}}
+        code = sf.record_baseline([name], allow_behind=True, extra={"unattended": run})
+        if code:
+            return code
+        base = json.loads(sf.BASELINE.read_text())
+        timing = ROOT / "work" / "sprint_timing.json"
+        if not timing.exists():
+            sf.phase(timing, "matching")
+        sb.start(args.model, None, launch, lane="plan", item=item)
+    elif name not in base["queue"]:
+        base["queue"].append(name)
+        base["strict_baseline"][name] = sf.verify(name)
+    print(f"claim: {plan.claim(item)}")
+    commands = (farm_port_lines([name])[:2] if row["tier"] == 0
+                else [unattended_seed_command(row)])
+    run["active"] = {"name": name, "item": item, "check": min(time.time() + 8 * 60, handoff),
+                     "commands": commands}
+    base.update(unattended=run, lane="plan", item=item)
+    metrics.write_state(sf.BASELINE, base)
+    sb.append("decision", name=name, item=item, tier=row["tier"], bytes=row["size"], saved_score=score)
+    print(f"queue head: {name}. Checkpoint within 8 min, or earlier if the named experiment is exhausted.")
+    print(*commands, sep="\n")
+    print("Run kickoff.py --unattended --checkpoint {verified,defer,continue}; "
+          "use --evidence for defer (blocker and how to resolve it) or continue (new finding and next experiment).")
+    return 0
+
+
+def unattended_seed_command(row):
+    command = f"python3 tools/kickoff.py --resume-target {shlex.quote(row['name'])}"
+    triage = " --triage" if row.get("triage") else ""
+    if body := row["seed"].get("body"):
+        return f"{command} {shlex.quote(row['source_path'])} --body {shlex.quote(str(body))}{triage}"
+    source = row["seed"]["source"]
+    path = ROOT / "work" / "unattended-seeds" / source["sha256"] / Path(row["source_path"]).name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source["text"])
+    return f"{command} {shlex.quote(str(path))}{triage}"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--start", nargs="*", metavar="UNIT [FN]",
@@ -920,11 +1072,26 @@ def main(argv=None) -> int:
     ap.add_argument("--allow-behind", action="store_true", help="start even when behind origin/main")
     ap.add_argument("--restart", action="store_true", help="replace an existing baseline and bench run")
     ap.add_argument("--force", action="store_true", help="start a unit or item another branch or checkout owns")
+    ap.add_argument("--unattended", action="store_true", help="use the evidence-ranked dispatch shortlist")
+    ap.add_argument("--checkpoint", choices=["verified", "defer", "continue"])
+    ap.add_argument("--evidence", help="checkpoint finding or blocker and the specific next experiment")
+    ap.add_argument("--handoff", action="store_true", help="record this checkpoint and finish without rotating")
     args = ap.parse_args(argv)
     if args.triage and (not args.resume_target or args.float_probe):
         ap.error("--triage requires --resume-target and chooses its own probe")
     if args.triage_tight and not args.triage:
         ap.error("--triage-tight requires --triage")
+    args.sweep_dir = args.sweep_dir or default_sweep_dir()
+    if args.unattended:
+        if (args.item or args.start or args.start_lane or args.resume_target or args.force
+                or args.body or args.float_probe
+                or args.restart or args.off_plan or (args.checkpoint and args.start is not None)):
+            ap.error("use --unattended alone, with --start, or with --checkpoint")
+        if args.handoff and args.checkpoint not in {"verified", "defer"}:
+            ap.error("--handoff needs a verified or deferred checkpoint")
+        return unattended(args)
+    if args.checkpoint or args.evidence or args.handoff:
+        ap.error("--checkpoint, --evidence and --handoff require --unattended")
     if args.resume_target:
         if args.start is not None or args.start_lane or args.item:
             ap.error("--resume-target does not start a sprint; run sprint start separately")
@@ -942,7 +1109,6 @@ def main(argv=None) -> int:
         return resume_target(*args.resume_target, args.body, args.float_probe)
     if args.body or args.float_probe:
         ap.error("--body and --float-probe need --resume-target")
-    args.sweep_dir = args.sweep_dir or default_sweep_dir()
     if args.off_plan is not None and not args.off_plan.strip():
         ap.error("--off-plan needs a reason")
     if args.start is not None and args.start_lane:

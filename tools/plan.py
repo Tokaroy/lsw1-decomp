@@ -610,6 +610,17 @@ def status(remote: bool = True, plan: dict | None = None, report: dict | None = 
 def target_item(state: dict) -> dict | None:
     """This checkout's claimed item, else the next item."""
     if state.get("mine"):
+        # A dispatch can retain earlier claims until verification while working a later item.
+        try:
+            baseline = json.loads((ROOT / "work" / "sprint_baseline.json").read_text())
+            active = baseline.get("unattended", {}).get("active") or {}
+        except (OSError, ValueError):
+            active = {}
+        claim = state.get("claims", {}).get("items", {}).get(active.get("item"), {})
+        if claim.get("mine"):
+            item = find_item(state, active["item"])
+            if item:
+                return item
         item = find_item(state, state["mine"])
         if item:
             return item
