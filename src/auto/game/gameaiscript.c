@@ -404,10 +404,10 @@ f32 fn_8012D220(s32 arg0) {
     return (*(f32 *)((s8 *)((*(void **)((s8 *)(((arg0 * 0x48) + (*(s32 *)((s8 *)(lbl_80408DF0) + (0x20))))) + (0x20)))) + (0x90)));
 }
 
-s32 fn_80109128(s32);
+u8 *fn_80109128(u8 *scene, const char *name);
 
-void fn_80136D84(void) {
-    fn_80109128(lbl_80409410);
+void fn_80136D84(void *unused, const char *name) {
+    fn_80109128((u8 *)lbl_80409410, name);
 }
 
 u32 NuAToI(char *);
@@ -6525,5 +6525,131 @@ s32 Action_PlaceOnSock(void *sys, void *process, struct gameaiscript_packet_s *p
             = *(struct gameaiscript_vec_s *)(object + 0x6c);
         *(struct gameaiscript_vec_s *)(object + 0x78) = lbl_801D5964;
     }
+    return 1;
+}
+
+extern char str_ScriptParam_WaitTime[];
+
+s32 Action_GoToDoorTrigger(void *sys, void *process, struct gameaiscript_packet_s *packet,
+    char **params, s32 count, s32 firstTime, f32 time)
+{
+    struct gameaiscript_vec_s delta;
+    u8 *pk = (u8 *)packet;
+    u8 *object;
+    struct gameaiscript_owner_s *owner;
+    u8 *door;
+    u8 *state;
+    u8 *trigger;
+    u8 *target;
+    u8 **targetAddress;
+    u8 *candidate;
+    u8 *reservedBy;
+    u8 **triggers;
+    char *value;
+    s32 i;
+    f32 best;
+    f32 distance;
+
+    if (packet != 0 && (owner = packet->owner) != 0) {
+        object = owner->object;
+        if (firstTime != 0) {
+            *(u8 **)(object + 0x660) = 0;
+            for (i = 0; i < count; i++) {
+                if (NuStrIStr(params[i], str_ScriptParam_Name) != 0) {
+                    i++;
+                    if (i < count)
+                        *(u8 **)(pk + 0xb4) = fn_80109128((u8 *)lbl_80409410, params[i]);
+                } else if ((value = NuStrIStr(params[i], str_ScriptParam_WaitTime)) != 0) {
+                    *(f32 *)((u8 *)process + 0x40) = AIParamToFloat(packet, value + 9);
+                }
+            }
+        }
+        door = *(u8 **)(pk + 0xb4);
+        if (door != 0) {
+            state = *(u8 **)door;
+            if (state != 0 && (*(u32 *)(state + 0x18) & 0x80)) {
+                if (*(u8 **)(object + 0x660) != 0 && *(f32 *)((u8 *)process + 0x40) > 0.0f) {
+                    f32 remaining = *(f32 *)((u8 *)process + 0x40) - time;
+                    *(f32 *)((u8 *)process + 0x40) = remaining;
+                    if (remaining < 0.0f) {
+                        *(f32 *)((u8 *)process + 0x40) = 0.0f;
+                        *(u8 **)(pk + 0xb4) = 0;
+                        goto done;
+                    }
+                } else {
+                    *(u8 **)(pk + 0xb4) = 0;
+                    return 1;
+                }
+            }
+            {
+                /* Keep the null test separate from the saved target pointer. */
+                register u8 *found asm("r0") = *(u8 **)(object + 0x660);
+                register u8 *copied = found;
+                asm("" : "+r" (copied) : "r" (found));
+                target = copied;
+                if (found != 0)
+                    goto have_target;
+                best = 3.4028235e38f;
+                {
+                    /* The retail entry test reuses r0 for the byte count. */
+                    register s32 triggerCount asm("r0") = door[6];
+                    i = 0;
+                    /* Retail uses the null target copy as the initial zero. */
+                    if ((s32)copied < triggerCount) {
+                        do {
+                            candidate = ((u8 **)(door + 0x14))[i];
+                            reservedBy = *(u8 **)(candidate + 0xa0);
+                            if ((reservedBy == 0 || reservedBy == object) && *(f32 *)(candidate + 0xa4) == 0.0f) {
+                                distance = fn_8000CDFC((u8 *)packet->owner + 0x6c, candidate + 0x38, &delta);
+                                if (distance < best) {
+                                    *(u8 **)(object + 0x660) = candidate;
+                                    best = distance;
+                                }
+                            }
+                        } while (++i < door[6]);
+                    }
+                }
+                if (*(u8 **)(object + 0x660) != 0) {
+                    *(s32 *)(object + 0x664) = 1;
+                    if ((*(u32 *)(pk + 0x118) & 0x8000) &&
+                        *(s32 *)(pk + 0x10c) == *(s32 *)(*(u8 **)((u8 *)sys + 0xc) + 8)) {
+                        struct gameaiscript_pathstate_s *current = (struct gameaiscript_pathstate_s *)(pk + 0x10c);
+                        struct gameaiscript_pathstate_s *path = (struct gameaiscript_pathstate_s *)(object + 0x66c);
+                        *path = *current;
+                        *(u32 *)(object + 0x678) &= ~0x8000;
+                    } else {
+                        memset(object + 0x66c, 0, 0x18);
+                    }
+                    {
+                        register u8 *found asm("r0") = *(u8 **)(object + 0x660);
+                        u8 *copied = found;
+                        asm("" : "+r" (copied) : "r" (found));
+                        target = copied;
+                        if (found == 0)
+                            goto no_target;
+                    }
+                } else {
+                    return 0;
+                }
+            }
+            {
+            have_target:
+                if (*(s32 *)(object + 0x664) == 1 &&
+                    ((reservedBy = *(u8 **)(target + 0xa0)) == 0 || reservedBy == object)) {
+                    targetAddress = &target;
+                    *(f32 *)(*targetAddress + 0xa4) = 0.25f;
+                    if (*(u32 *)(object + 0x678) & 0x8000)
+                        AIMoveInstruction(packet, target + 0x38, 0.0f, object + 0x66c, 1, 0.0f);
+                    else
+                        fn_8008B4D8(sys, *targetAddress + 0x38, (struct gameaiscript_pathstate_s *)(object + 0x66c), 0, 1);
+                } else {
+                    *(u8 **)(object + 0x660) = 0;
+                }
+            }
+        }
+    no_target:
+        return 0;
+    }
+done:
     return 1;
 }
