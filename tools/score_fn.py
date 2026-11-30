@@ -13,7 +13,13 @@ keeping and `verify_fn.py --build --strict-symbols` for acceptance.
 
 Output is one line: verdict, score (lower is better, same order as
 hillclimb.py), exact instructions and the first difference. `--diff` adds the
-side-by-side TARGET/MINE listing (mismatched rows marked `!!`). `--body FILE`
+side-by-side TARGET/MINE listing (mismatched rows marked `!!`). `--diff-json`
+prints that same first `!!` row, then a compact summary of
+`objdiff-cli diff --format json` (mismatch ranges, a kind for each difference,
+and the first differing block). If objdiff-cli is missing or fails,
+`--diff-json` prints that fact and the `--diff` listing. Neither flag is
+acceptance; `verify_fn.py --strict-symbols` is.
+`--body FILE`
 scores FILE in place of NAME's definition without editing SOURCE (`--apply`
 writes it back on a strict MATCH), so one unit source can host many trials.
 When SOURCE has no definition of NAME yet, the body is appended instead, so a
@@ -452,6 +458,34 @@ def splice_body(text: str, name: str, body: str) -> str:
     return text.rstrip("\n") + "\n\n" + body + "\n"
 
 
+def _verifier_listing(vargs: list[str]) -> str:
+    """TARGET/MINE rows from the verifier. The summary line above replaces the hex tail."""
+    lbuf = io.StringIO()
+    with contextlib.redirect_stdout(lbuf), contextlib.redirect_stderr(io.StringIO()):
+        vf.main([a for a in vargs if a != "--json"])
+    return "\n".join(ln for ln in lbuf.getvalue().splitlines() if ln.startswith(("   ", "!!")))
+
+
+def _compact_diff(name: str, compiled_symbol: str | None, obj: Path) -> tuple[str | None, str | None]:
+    """`(summary, None)` or `(None, reason)`. The reason is shown with the --diff listing."""
+    import importlib
+    compact = importlib.import_module("objdiff_compact")
+    try:
+        entry = vf.SymbolTable().function(name)
+        unit = vf.lookup_unit(entry.addr)
+        target = vf.find_target_object(name, entry.addr, entry.size, unit)
+    except vf.ToolError as exc:
+        return None, str(exc)
+    payload, err = compact.load_diff(target, obj)
+    if err:
+        return None, err
+    try:
+        summary = compact.summarize(payload, name, mine_name=compiled_symbol or name)
+    except compact.CompactError as exc:
+        return None, str(exc)
+    return compact.format_summary(summary), None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -481,6 +515,9 @@ def main(argv=None) -> int:
                     help="with --body: write the replacement into SOURCE when the result is a strict MATCH")
     ap.add_argument("--diff", action="store_true",
                     help="also print the verifier's side-by-side listing (mismatched rows plus context)")
+    ap.add_argument("--diff-json", action="store_true",
+                    help="print a compact objdiff JSON summary instead of the --diff listing; "
+                         "fall back to that listing if objdiff-cli is unavailable")
     ap.add_argument("--diagnostics-dir", type=Path, help="new directory for ProDG RTL dumps and logs")
     ap.add_argument("--cc1-native", type=Path,
                     help="evaluate a source-built cc1 (tools/sn-gcc/build.sh); with GDBG=1/LADBG=1 and "
@@ -540,16 +577,24 @@ def main(argv=None) -> int:
             vargs += ["--compiled-symbol", args.compiled_symbol]
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
             code = vf.main(vargs)
+        rep = json.loads(buf.getvalue())
         listing = ""
-        if args.diff and not args.json:
-            lbuf = io.StringIO()
-            with contextlib.redirect_stdout(lbuf), contextlib.redirect_stderr(io.StringIO()):
-                vf.main([a for a in vargs if a != "--json"])
-            # Keep the TARGET/MINE rows; the summary line below replaces the hex tail.
-            lines = lbuf.getvalue().splitlines()
-            keep = [ln for ln in lines if ln.startswith(("   ", "!!"))]
-            listing = "\n".join(keep)
-    rep = json.loads(buf.getvalue())
+        # objdiff_compact is display-only. Import it lazily so sweep.SCORE_TOOLS,
+        # which hashes every module score_fn imports, stays the score cache key.
+        if (not args.json and rep.get("verdict") != "ERROR" and code != 0
+                and (args.diff or args.diff_json)):
+            if args.diff_json:
+                text, err = _compact_diff(args.name, args.compiled_symbol, obj)
+                rows = _verifier_listing(vargs)
+                first = next((ln for ln in rows.splitlines() if ln.startswith("!!")), None)
+                strict = "first mismatch: " + first if first else "first mismatch: no strict instruction row"
+                if text:
+                    listing = strict + "\n" + text
+                else:
+                    listing = ("note: objdiff compact diff unavailable "
+                               f"({err}); showing score_fn.py --diff\n{rows}")
+            else:
+                listing = _verifier_listing(vargs)
     if rep.get("verdict") == "ERROR":
         print(f"error: {rep.get('error')}", file=sys.stderr)
         if args.apply:

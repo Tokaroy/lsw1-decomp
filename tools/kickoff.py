@@ -452,7 +452,7 @@ def lane_table(state: dict) -> tuple[list[str], dict, dict | None, dict | None]:
     lines.append(f"  near-misses  {len(near)} fn, {near_lane['bytes']:,} B at >=90%{filt}; top {units_of(near)}"
                  f"  ->  python3 tools/sweep_permute.py --apply, or python3 tools/kickoff.py --start-lane near-misses --off-plan REASON")
     hint = (f"python3 tools/score_fn.py {drafts[0]['name']} {drafts[0]['source']} "
-            f"--body {state['sweep_dir'] / drafts[0]['name'] / 'sweep_draft.c'} --diff") if drafts else "-"
+            f"--body {state['sweep_dir'] / drafts[0]['name'] / 'sweep_draft.c'} --diff-json") if drafts else "-"
     lines.append(f"  drafts 80-90 {len(drafts)} fn, {sum(r['size'] for r in drafts):,} B; top {units_of(drafts)}"
                  f"  ->  {hint}")
     if state["units"]:
@@ -767,12 +767,12 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         first = next((r for r in ready_rows if r["name"] == head), None)
         src = (first or {}).get("source_path") or "src/UNIT.c"
         print(f"  python3 tools/next_target.py           # the item's targets, ranked")
-        print(f"  python3 tools/score_fn.py {head or 'NAME'} {src} --diff")
+        print(f"  python3 tools/score_fn.py {head or 'NAME'} {src} --diff-json")
         print(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
               "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")
     else:
         src = f"src/{unit}.c" if unit else "src/UNIT.c"
-        print(f"  python3 tools/score_fn.py {queue[0] if queue else 'NAME'} {src} --diff")
+        print(f"  python3 tools/score_fn.py {queue[0] if queue else 'NAME'} {src} --diff-json")
         print(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
               "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")
     return 0

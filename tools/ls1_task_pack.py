@@ -449,8 +449,12 @@ Write a matching C function for `{name}` in the LEGO Star Wars: The Video Game
 
 Read `docs/code_matching_workflow.md`. Establish a compiled baseline, then change one
 source-level hypothesis per attempt. Record each with `tools/hillclimb.py try`
-using `--unit`, `--source` and `--hypothesis`. Keep the best source, inspect the
-first differing instructions, and park the target at the experiment budget.
+using `--unit`, `--source` and `--hypothesis`. Read the mismatch with
+`python3 tools/score_fn.py {name} src/UNIT.c --diff-json`: the first line is the
+same `!!` row as `--diff`, then the shorter objdiff ranges. `--diff` remains for a
+listing of only a few instructions. Accept a candidate only with
+`verify_fn.py --strict-symbols` (an objdiff percent is not a match). Park the
+target at the experiment budget.
 A strict function match is VERIFIED; only linked retail-range checks make it
 PROMOTED. Screenshots and mnemonic similarity are not acceptance evidence.
 Read `donor_evidence.md` before drafting game/Nu2 code. Inspect the listed donor

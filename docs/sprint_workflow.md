@@ -98,9 +98,12 @@ child-hour, compile errors 69% → 4%). Give them to every child and sprint.
    rodata labels, and argument order. Every Opus fix that day was of this kind. Fix
    types and layout; do not tune registers or pad frames with scratch locals. Register
    order is the last step, and only once the instruction stream matches.
-2. **Diff by asm block.** Use `score_fn.py --diff` and walk the target one basic block
-   at a time. Find the first block that differs and explain it before changing a later
-   one.
+2. **Diff by asm block.** Use `score_fn.py --diff-json` and walk the first block it
+   names. The `first mismatch` line is the same `!!` row as `--diff`. The ranges under
+   it are objdiff's alignment (opcode, register, immediate, branch, relocation, symbol,
+   insert, delete), capped at eight plus a count. Use `--diff` when that listing is only
+   a few lines, or when objdiff-cli is unavailable (the flag then prints `--diff` itself).
+   An objdiff percent is not acceptance; `verify_fn.py --strict-symbols` is.
 3. **A plateau needs 25 distinct compiled candidates.** Count hypotheses the compiler
    saw as different, not calls: the `codegen` hash in the bench log tells you when two
    edits compiled to the same code. With fewer than 25, the function is not a plateau.
@@ -286,7 +289,7 @@ Do not project whole-project completion from one easy-function run.
 
 | Tool | Behavior |
 |---|---|
-| `score_fn.py NAME src/UNIT.c --body try.c --diff --apply` | scores `try.c` in place of NAME's definition, prints the TARGET/MINE listing on a mismatch, writes the unit only on a strict MATCH |
+| `score_fn.py NAME src/UNIT.c --body try.c --diff-json --apply` | scores `try.c` in place of NAME's definition, prints the strict first `!!` row and the compact objdiff ranges on a mismatch, writes the unit only on a strict MATCH |
 | `hillclimb.py try` | ledger of recorded candidates; configurable `--patience`, `--max-attempts` and verifier `--timeout` ([defaults](code_matching_workflow.md#measure-and-iterate)) |
 | `variant_search.py NAME src/UNIT.c -j 8` | searches source rewrites; over `--limit` it tries the fewest-change variants first; refuses a seed that does not compile and stops after `--max-error-run` (64) ERRORs in a row |
 | `order_search.py` | `--auto` marks assignment runs with call/dependency barriers and writes only the definition; exhaustive statement-order search defaults to `--limit 5040` (7!); `--climb` handles larger spaces with a configurable `--budget` (default 2000 scored variants); same seed check and `--max-error-run` |

@@ -346,7 +346,7 @@ python3 tools/pattern_library.py show re4:game/cam_ctrl.cpp:IsChangeCamera__13Ca
 - `similar` ranks corpus functions by mnemonic 3-gram overlap, then by sequence
   similarity of operand shapes. It helps you choose a control-flow skeleton for a draft.
 - `window` takes `--len` instructions around `--at`, which is usually the first mismatch
-  `verify_fn.py` or `score_fn.py --diff` reports. It returns the longest corpus runs
+  `verify_fn.py` or `score_fn.py --diff-json` reports. It returns the longest corpus runs
   with the same mnemonics, ranked by how many operands also have the same shape. Each
   hit prints its instructions and the source lines that produced them.
 

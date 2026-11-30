@@ -1,0 +1,54 @@
+{
+  "left": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 50.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_OP_MISMATCH",
+            "instruction": {
+              "address": "0",
+              "formatted": "lwz r3, 0x4(r4)",
+              "parts": [
+                {"opcode": {"mnemonic": "lwz"}},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"signed": "4"}},
+                {"basic": "("},
+                {"arg": {"opaque": "r4"}},
+                {"basic": ")"}
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "right": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 50.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_OP_MISMATCH",
+            "instruction": {
+              "address": "0",
+              "formatted": "lbz r3, 0x4(r4)",
+              "parts": [
+                {"opcode": {"mnemonic": "lbz"}},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"signed": "4"}},
+                {"basic": "("},
+                {"arg": {"opaque": "r4"}},
+                {"basic": ")"}
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

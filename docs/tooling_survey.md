@@ -55,7 +55,7 @@ Of 990 PC pairs, 497 audit as `supported`. 292 of those are still at objdiff 0%
 | 4 | Score an m2c `--stack-structs` draft and keep it only when it scores higher | exact-instruction gain | Sweep uses `--valid-syntax` and `--context` only (`tools/sweep.py`, target `ppc-gcc-c`). The pinned m2c (`c632946`) already has the flag. Same keep-the-better pattern as sized derefs, which improved 186 drafts and worsened 49. Blocker class `draft:sp-local`: 478 functions / 467,688 B, of which 9,620 B are already ≥80% | S | a stack struct whose size misses the frame makes m2c error; the unsized draft remains | no |
 | 5 | On the farm, cut `perm_temp_for_expr` and focus the first differing block | matched bytes, unlogged | Done in `permute_setup.py`. GCC's default `perm_temp_for_expr` is 100 of 273; on the pinned permuter (`8556c81`) that pass was 0.49–0.55 of successful mutations on three farm bases (250 trials). The override is 5, which measured 0.05–0.08 on the same bases. Setup wraps the first block `score_fn.py --diff` disagrees on, or leaves the whole function when that block cannot be located. The 16 functions in the 105–200 band were re-measured with short bursts; see the note below | S | a real ProDG match may need a temporary, or a fix outside the focused block | no |
 | 6 | Narrow the sweep score key to declarations the body can see | sweep latency, gap 7 | Warm sweep is 238 s and cold is about 1,000 s, now mostly ProDG. The key still covers the whole unit, so one applied match rescores neighbours (gap 7) | M | a key that misses a visible declaration serves a stale score | no |
-| 7 | Optional `objdiff-cli diff --format json` beside `score_fn.py --diff` | exact-instruction gain | Report generation already calls `objdiff-cli`. One-shot JSON diffs are a separate mode ([objdiff CLI](https://github.com/encounter/objdiff)). Children already diff by block with `--diff`. JSON is a parseable form of a diff they can already read | S | an objdiff percent can pass while the strict verifier fails, which is gap 9 | fewer, if the JSON replaces a long listing |
+| 7 | Optional `objdiff-cli diff --format json` beside `score_fn.py --diff` | exact-instruction gain | Done. `score_fn.py --diff-json` prints the strict first `!!` row, then ranges from objdiff JSON. On 15 near misses the listing was 77,247 B and the compact text 10,281 B; the first `!!` row agreed 15/15. Wall time rose from 5.15 s to 8.39 s. See the note | S | an objdiff percent can pass while the strict verifier fails, which is gap 9; the flag does not replace `verify_fn.py --strict-symbols` | fewer on a long listing (about 19k → 2.6k tokens here) |
 
 ## Notes on each change
 
@@ -138,10 +138,57 @@ compound statement; `function` is the fallback.
 after one applied match before changing the key. This moves latency, which is
 ranked under bytes.
 
-**7. JSON diffs.** Worth a flag once rank 1–3 are measured. It does not replace
-`verify_fn.py --strict-symbols`. [decomp.me](https://decomp.me) scratches stay
-unwritten for ProDG units: `tools/project.py` leaves the scratch block empty
-because that compiler has no preset. MWCC SDK units can already emit one.
+**7. JSON diffs.** `score_fn.py --diff-json` runs `objdiff-cli diff --format json`
+([objdiff CLI](https://github.com/encounter/objdiff), pinned 3.6.1) on the retail
+object and the candidate, then prints the strict verifier's first `!!` row and a
+compact summary: mismatch ranges, a kind (opcode, register, immediate, branch,
+relocation, symbol, insert or delete) and the first differing block. At most eight
+ranges are printed. The raw JSON is the whole unit and is not shown. If objdiff-cli
+is missing or fails, the flag says so and prints the `--diff` listing. Acceptance
+stays `verify_fn.py --strict-symbols`. `permute_setup.py` and `farm_suggest.py`
+still read that listing, because a focus region and a model prompt need every
+strict row, and objdiff's alignment can pair a different mine instruction than the
+`!!` row.
+
+The 2026-11-10 sweep's 200 rows at ≥80% exact all strict-match on current source,
+so they have no listing left to shrink. The sample is seven functions that the
+current objdiff report scores at 80–99% and that `verify_fn.py` still calls
+MISMATCH, plus eight farm bases whose best permuter score is 105–200. Farm
+sources were the saved `source.c` files, read and compiled here with `--no-queue`.
+Nothing under the shared farm or sweep directory was written. Bytes are the
+listing or the compact text, not the score line. Tokens are those bytes divided
+by 4. Times are one `score_fn.py` invocation each and include the compile.
+
+| Function | Band | listing | compact | listing time | compact time | First `!!` |
+|---|---|---:|---:|---:|---:|---|
+| `fn_80012C44` | report 93% | 847 B | 573 B | 0.34 s | 0.41 s | same |
+| `__cvt_fp2unsigned` | report 94% | 512 B | 584 B | 0.28 s | 0.34 s | same |
+| `clipPortal` | report 95% | 8,306 B | 893 B | 0.35 s | 0.47 s | same |
+| `fn_80008E78` | report 84% | 11,241 B | 806 B | 0.33 s | 0.43 s | same |
+| `NuAnimCurve2CalcVal` | report 86% | 28,869 B | 868 B | 0.47 s | 0.62 s | same |
+| `NuFileOpen` | report 92% | 11,791 B | 959 B | 0.45 s | 0.53 s | same |
+| `fn_80013B28` | report 91% | 5,705 B | 927 B | 0.30 s | 0.41 s | same |
+| `NuFParGetWord` | farm 115 | 764 B | 500 B | 0.28 s | 0.36 s | same |
+| `fn_80006398` | farm 135 | 2,298 B | 803 B | 0.31 s | 0.39 s | same |
+| `fn_8011C090` | farm 105 | 510 B | 412 B | 0.30 s | 0.45 s | same |
+| `fn_80126B44` | farm 110 | 937 B | 541 B | 0.33 s | 0.50 s | same |
+| `fn_800FC72C` | farm 115 | 1,430 B | 596 B | 0.48 s | 2.23 s | same |
+| `fn_800A1EE8` | farm 160 | 681 B | 474 B | 0.34 s | 0.49 s | same |
+| `NuSpecialFind` | farm 110 | 863 B | 500 B | 0.30 s | 0.36 s | same |
+| `fn_8013C8E8` | farm 155 | 2,493 B | 845 B | 0.29 s | 0.40 s | same |
+| **15 functions** | | **77,247 B** | **10,281 B** | **5.15 s** | **8.39 s** | **15/15** |
+
+`__cvt_fp2unsigned` is the one compact text that grew: the listing is two
+mismatched instructions, and the header is longer than the rows it replaces.
+`fn_800FC72C`'s object is large, and one-shot JSON includes every symbol, which
+is why that call took 2.23 s. A strict code match with unverified references
+(`fn_8013C620`, exit 3) has no `!!` row; compact was 543 B against a 499 B
+listing, so the brief keeps `--diff` for a short listing. The matching brief
+uses `--diff-json` where the listing is the long one.
+
+[decomp.me](https://decomp.me) scratches stay unwritten for ProDG units: `tools/project.py`
+leaves the scratch block empty because that compiler has no preset. MWCC SDK
+units can already emit one.
 
 ## Left out
 

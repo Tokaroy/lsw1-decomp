@@ -1,0 +1,42 @@
+{
+  "left": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 70.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_DELETE",
+            "instruction": {
+              "address": "0",
+              "formatted": "stw r0, 0x4(r28)",
+              "parts": [{"opcode": {"mnemonic": "stw"}}]
+            }
+          },
+          {"diff_kind": "DIFF_INSERT"},
+          {"instruction": {"address": "4", "formatted": "blr", "parts": [{"opcode": {"mnemonic": "blr"}}]}}
+        ]
+      }
+    ]
+  },
+  "right": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 70.0,
+        "instructions": [
+          {"diff_kind": "DIFF_INSERT"},
+          {
+            "diff_kind": "DIFF_INSERT",
+            "instruction": {
+              "address": "0",
+              "formatted": "addi r3, r3, 0x1",
+              "parts": [{"opcode": {"mnemonic": "addi"}}]
+            }
+          },
+          {"instruction": {"address": "4", "formatted": "blr", "parts": [{"opcode": {"mnemonic": "blr"}}]}}
+        ]
+      }
+    ]
+  }
+}

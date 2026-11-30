@@ -1,0 +1,50 @@
+{
+  "left": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 90.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_ARG_MISMATCH",
+            "arg_diff": [{}, {"diff_index": 0}],
+            "instruction": {
+              "address": "0",
+              "formatted": "mr r3, r4",
+              "parts": [
+                {"opcode": {"mnemonic": "mr"}},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"opaque": "r4"}}
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "right": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 90.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_ARG_MISMATCH",
+            "arg_diff": [{}, {"diff_index": 0}],
+            "instruction": {
+              "address": "0",
+              "formatted": "mr r3, r5",
+              "parts": [
+                {"opcode": {"mnemonic": "mr"}},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"opaque": "r5"}}
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

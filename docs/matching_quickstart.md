@@ -114,14 +114,17 @@ python3 tools/score_fn.py NAME src/UNIT.c
 
 It takes well under a second and prints the verdict, score, exact instructions
 and the first difference. Change one source choice per attempt, guided by that
-first difference. `--diff` adds the disassembled TARGET/MINE listing (mismatched rows
-marked `!!`) instead of hex words. `--body try.c` scores `try.c`, one full definition
+first difference. `--diff-json` prints that same first `!!` row, then compact
+objdiff ranges (77,247 B down to 10,281 B on the
+[measured near misses](tooling_survey.md#7-json-diffs)). `--diff`
+is the full TARGET/MINE listing, and the fallback when objdiff-cli is missing.
+`--body try.c` scores `try.c`, one full definition
 of NAME plus any new externs, in place of NAME in the unit source without editing it.
 Externs and `struct` definitions the unit already declares are dropped from the body, so
 m2c's guessed prototypes cannot conflict. `--apply` writes it in only on a strict MATCH:
 
 ```sh
-python3 tools/score_fn.py NAME src/UNIT.c --body /tmp/try.c --diff --apply
+python3 tools/score_fn.py NAME src/UNIT.c --body /tmp/try.c --diff-json --apply
 ```
 
 When the draft is close, try the known cheap rewrites in one run (declaration order of
