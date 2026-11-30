@@ -1079,3 +1079,100 @@ errors. Candidate median/p95 was 730/801 ms versus 747/864 ms. Both returned
 79/82, zero verified bytes. The experiment changes which variants are tried,
 so it stays out of default scheduling. Keep the packet opt-in for named
 retries. These results do not establish a whole-job speedup.
+
+### Evidence-driven scalar float probe (2026-11-30)
+
+At baseline `d91252b`, retry packets (#306) already show the strict mismatch
+and park record. Sweep's existing float repair runs late, after other alternatives.
+The opt-in kickoff probe applies the same literal conversion rules to a narrower
+case: a current near-match, a retail `lfs` naming a single-word float pool in
+the target unit, and a matching extern whose uses in the draft are all scalar
+reads. It compiles one joint replacement through the usual scorer. It keeps
+the seed, retains the probe source and strict report, and does not apply changes.
+
+**What closed the gap in previous runs.** The development case,
+`drawViewFrustrum` (`daa11b5`), replaced three equivalent extern loads with
+literals, exposing the register and load order seen in the retail assembly.
+`NuAnimCurveEval` (`1d3f879`) also removed temporaries and moved literals to
+their consuming stores. `fn_80064670` (#297) needed aggregate-copy layout and
+an inline helper; the target uses an address/stride pattern that a float
+rewrite cannot explain. `fn_8006DA58` (#302) needed indexed halfword operand
+order and a load before mask materialization, visible in the `lhzx`/mask
+sequence. The case-boundary mismatch in `fn_80063F80` was independently
+resolved below by the existing explicit-default variant.
+
+**Why parked candidates repeated.** `fn_8013C620` reached 51/51 with an
+unverified reference; array variants changed address materialization and
+register allocation, and a scalar literal cannot preserve the address-taking
+semantics. `fn_800D963C` parked at 79/82 after 2,023 scorer calls for 16
+recorded function-byte hashes. Its remaining differences were load and
+argument scheduling. The archived 75/76 `fn_8011A83C` snapshot is a non-float
+near-match control. Neither latter seed has a confirmed scalar pool edit.
+
+**Replay.** The reference and probe each had a ceiling of 3 compiles and
+12 seconds per target, with zero model calls. The probe uses one seed
+compile and at most one additional compile. The reference is the existing
+variant search using one worker:
+
+```sh
+python3 tools/variant_search.py FN SOURCE [--body DRAFT] --limit 3 -j 1 -o work/first-pass/baseline.c
+python3 tools/kickoff.py --resume-target FN SOURCE [--body DRAFT] --float-probe work/first-pass/probe.c
+python3 tools/score_fn.py FN work/first-pass/probe.c --compile-only -o work/first-pass/probe.o
+python3 tools/verify_fn.py FN --object work/first-pass/probe.o --strict-symbols
+```
+
+The first two commands are timed; the independent verification is outside
+the budget. Use a new output filename for every probe. All unit sources
+came from the named historical revisions, with headers and the pinned
+compiler from the baseline checkout. No eventual source patch was in
+the replay inputs.
+
+- `portal-pre.c`, `portal-late.c`, and `portal-earlier.c` are
+  `src/auto/nu3d/nuportal_gen.c` from `daa11b5^`, `1d3f879^`, and
+  `b802716^`. SHA-256 prefixes: `c5227d7303c6`, `e00418392a7a`,
+  `97b9b87063a3`.
+- For the six archive cases below, use
+  `work/sweep/FN/sweep_draft.c` from the primary checkout's Nov 7 sweep
+  as `DRAFT`, and `git show COMMIT^:src/auto/UNIT.c` as `SOURCE`.
+  Draft SHA-256 prefixes are in the table.
+- The three controls use the near, plateau and search inputs and hashes
+  from the whole-job trace. Raw reports and candidate source stay local
+  in `work/first-pass/`.
+
+| Target | Input or unit parent / draft hash prefix | Attempts / distinct bodies, search → probe | Search → probe wall (s) | Outcome |
+|---|---|---:|---:|---|
+| drawViewFrustrum (development) | portal-pre | 3 / 2 → 2 / 2 | 0.47 → 0.71 | Probe matches on compile 2, 332 B |
+| NuAnimCurveEval | portal-late | 3 / 2 → 2 / 2 | 0.49 → 0.78 | Probe regresses 41/43 → 40/43, seed retained |
+| drawSquare | portal-late | 1 / 1 → 1 / 1 | 0.35 → 0.25 | Seed matches on both paths |
+| fn_8001D0D8 | portal-earlier | 0 / 0 → 1 / 1 | 0.12 → 0.29 | Search has no variants, seed 58/97, probe abstains |
+| fn_800A1C70 | e65357a^ game/main / 02c829d69fdb | 3 / 2 → 2 / 1 | 0.39 → 0.75 | Both 30/31 |
+| fn_8006DD1C | 72350d4^ gamelib/audio / b63bf139c2db | 1 / 0 → 1 / 0 | 0.27 → 0.19 | Seed compile error on both paths |
+| fn_80063F80 | 3c25452^ gamelib/debris / 73235e7f78ad | 3 / 2 → 1 / 1 | 0.42 → 0.24 | Search matches on compile 2, 264 B, probe abstains |
+| fn_800C525C | 6e9c753^ game/levels / 7e25722928b7 | 3 / 2 → 1 / 1 | 1.85 → 0.68 | 59/64, probe abstains |
+| Action_FollowPath | c39e0e7^ ai/aisys/aisys / 40a618310322 | 1 / 0 → 1 / 0 | 0.43 → 0.43 | Seed compile error on both paths |
+| fn_8007452C | 598fb85^ gui/gamemenu/apimenu / a33c747ca29d | 3 / 2 → 1 / 1 | 0.51 → 0.31 | 108/115, probe abstains |
+| fn_8013C620 | plateau | 3 / 3 → 1 / 1 | 0.58 → 0.28 | 42/51, probe abstains |
+| fn_800D963C | search | 3 / 3 → 1 / 1 | 2.37 → 1.18 | 79/82, probe abstains |
+| fn_8011A83C | near | 3 / 3 → 1 / 1 | 0.32 → 0.60 | 75/76, probe abstains |
+
+Outside development, first-compile matches were 1/12 on either path.
+Within three compiles, search matched 2/12 and the standalone probe matched
+1/12. The probe abstained on seven cases, attempted two held-out edits,
+and reported two input compile errors. No new park was recorded. The three
+winning sources passed separate `verify_fn.py --strict-symbols` checks.
+All bytes are historical replay bytes; no present-day matching progress
+was booked. Distinct bodies are hashes of compiled function bytes before
+relocations, not separate proof of strict verification.
+
+**Follow-up experiment.** The missed `NuAnimCurveEval` label begins a larger
+pool, so the narrow probe excluded it. An offline test substituted both
+constants, inlined the single-use projection load, and tried both edits
+together. None matched (40/43, 41/43, and 40/43). The branch-structure
+alternative was stronger: retail `fn_80063F80` branches on zero and adding
+`case 0:` beside the existing default gave 66/66 from 60/66. Variant search
+already generates that edit, so it needs no duplicate implementation.
+
+Keep the float probe opt-in. It recovered a known match but failed to
+improve held-out first-pass rate. The smaller budget and abstentions are
+useful observations for routing, without evidence for replacing broad
+search or claiming a general match-rate improvement.
