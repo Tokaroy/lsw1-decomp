@@ -3293,3 +3293,7 @@ reason = "best 78/94: call-live bitset address and chunk quotient allocate to th
 [[parked]]
 function = "ConfigureLevelBeforeLoad"
 reason = "best 84/86 (ledger fb80c42577f630154437, attempt 3; 0x8010CB48, 344 B): an empty pointer barrier prevents lbzux after NuStrLen, but the stack output address is still scheduled before the call and the first character uses lbz instead of lbzx with the zero index. Next: recover the shared inline integer-reader shape from repeated NuAToI blocks in ConfigureLevelAfterLoad, then use it to place the output address after the pointer advance and keep the zero index live for the first byte."
+
+[[parked]]
+function = "DebugMenu_HandleEntry2"
+reason = "Best 58/58 with one unverified reference: ProDG materializes the address of its FLT_MAX pool entry, which strict verification cannot tie to lbl_801A9BF0. A direct named reference reaches 56/58 by hoisting the load and adding an fmr. Next: test a loop preheader that materializes the named address after the outer count guard and dereferences it only after the inner count guard."
