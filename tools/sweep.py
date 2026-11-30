@@ -4,6 +4,8 @@
     python3 tools/sweep.py                          # all ready targets, report only
     python3 tools/sweep.py --max-size 0x400 -j 16   # bound the sweep
     python3 tools/sweep.py --unit auto/game/ --apply
+    python3 tools/sweep.py --unit auto/game/config --include-defined
+    python3 tools/sweep.py --all --retry fn_8005A3F8
 
 For each `next_target.py` target this runs m2c in `--valid-syntax` mode on the retail
 assembly, rewrites m2c's macros into plain C, and scores the draft with `score_fn.py
@@ -14,9 +16,14 @@ retried without m2c's declaration. No model or agent is involved.
 m2c also reads the unit source, preprocessed, as `--context`: its structs, globals and
 prototypes (including the unit's headers) type the draft's field accesses and calls. Each
 target is drafted with and without that context and the better-scoring draft is kept, so
-typing a header can only raise the sweep's yield. m2c declares only the arguments a
-function reads, so each draft is also scored with its signature padded to the registers
-those arguments arrive in (`pad_signature`), keeping the better score.
+typing a header can only raise the sweep's yield. With `--stack-structs` one further
+draft passes m2c's `--stack-structs` (cached with the other m2c output). It is kept only
+when it scores strictly better (`better`); an m2c error, or text already queued, leaves
+the existing drafts. It is off by default: on 2026-11-30 it was kept 0 times in 307
+(docs/workflow_gaps.md, gap 7), and each use costs another m2c run and ProDG score.
+m2c declares only the arguments a function reads, so each draft is also scored
+with its signature padded to the registers those arguments arrive in (`pad_signature`),
+keeping the better score.
 Each draft's callee declarations are then repaired (`fix_prototypes`: the unit's or the
 repo's prototype, or a variadic/unprototyped one where the target sets cr1eq) and its
 undeclared stack slots folded into arrays (`stack_arrays`), keeping the better score.
@@ -121,9 +128,21 @@ def warm_m2c_cache(context: Path) -> None:
                     "--context", str(context), str(warm)], capture_output=True)
 
 
+def m2c_cmd(context: Path | None = None, sized: bool = False, stack_structs: bool = False) -> list[str]:
+    """m2c invocation for one draft. SIZED is an environment variable, not a flag;
+    `--stack-structs` is a flag and therefore part of the m2c cache key."""
+    cmd = [sys.executable, str(draft_fn.m2c_dir() / "m2c.py"), "-t", draft_fn.TARGET, "--valid-syntax"]
+    if stack_structs:
+        cmd.append("--stack-structs")
+    if context is not None:
+        cmd += ["--context", str(context)]
+    return cmd
+
+
 def m2c_output(cmd: list[str], asm: Path, context: Path | None, sized: bool = False) -> str:
     """m2c's C for ASM ('' on failure), cached in CACHE_ROOT/m2c by m2c commit, flags
-    (SIZED included), asm and context text: sweep.py's own post-processing still reruns."""
+    (SIZED included; `--stack-structs` is already in CMD), asm and context text:
+    sweep.py's own post-processing still reruns."""
     h = hashlib.sha256(m2c_version().encode())
     for part in (" ".join(cmd[2:-1] if context else cmd[2:]) + (" sized" if sized else ""), asm.read_text(),
                  file_digest(context) if context else ""):
@@ -175,21 +194,21 @@ def file_digest(path: Path) -> str:
     return _DIGESTS[key]
 
 
-def draft(name: str, context: Path | None = None, sized: bool = False) -> tuple[str, str]:
+def draft(name: str, context: Path | None = None, sized: bool = False,
+          stack_structs: bool = False) -> tuple[str, str]:
     """(status, C body) for NAME; status is 'ok', 'no-asm', 'm2c-failed' or 'unhandled'.
 
     SIZED sets M2C_SIZED_DEREFS (tools/patches/m2c-sized-derefs.patch): `*(a + b)` derefs
-    keep their load width as `*(u8 *)(a + b)`, which the C types may otherwise lose."""
+    keep their load width as `*(u8 *)(a + b)`, which the C types may otherwise lose.
+    STACK_STRUCTS passes `--stack-structs`, which emits the inferred frame struct. A
+    failing run returns 'm2c-failed' and the caller keeps the draft it already has."""
     task = OUT / name
     asm = pack_asm.ensure_asm(name, OUT, asm_only=True)  # created when missing, refreshed from the build when stale
     if not asm.is_file() or not asm.read_text().strip():
         return "no-asm", ""
-    m2c = draft_fn.m2c_dir()
     m2c_in = task / "asm_m2c.s"
     m2c_in.write_text(prepare_asm(asm.read_text()))
-    cmd = [sys.executable, str(m2c / "m2c.py"), "-t", draft_fn.TARGET, "--valid-syntax"]
-    if context is not None:
-        cmd += ["--context", str(context)]
+    cmd = m2c_cmd(context, sized, stack_structs)
     raw = m2c_output(cmd, m2c_in, context, sized)
     if not raw:
         return "m2c-failed", ""
@@ -203,6 +222,17 @@ def draft(name: str, context: Path | None = None, sized: bool = False) -> tuple[
     body = draft_fn.clean(body, name, asm.read_text())
     body = body.replace('#include "types.h"\n', "", 1).strip() + "\n"
     return "ok", body
+
+
+def queue_stack_struct_draft(name: str, context: Path | None, drafts: list) -> None:
+    """Append one `--stack-structs` draft to DRAFTS.
+
+    Each item is `(context, (status, body), from_stack)`. An m2c error, or text already
+    queued, appends nothing: the existing drafts stay the candidates."""
+    got = draft(name, context, stack_structs=True)
+    if got[0] != "ok" or any(got == item[1] for item in drafts):
+        return
+    drafts.append((context, got, True))
 
 
 CONFLICT = re.compile(r"conflicting types for [`'‘](\w+)|redefinition of [`'‘](\w+)|"
@@ -435,6 +465,9 @@ def repair_draft(name: str, source: str, body: str, asm_text: str, unit_text: st
     return res, out
 
 
+STACK_STRUCTS = False  # set by --stack-structs
+
+
 def sweep_one(t: dict) -> dict:
     name, source = t["name"], t["source"]
     row = {"name": name, "unit": t["unit"], "source": source, "size": t["size"]}
@@ -444,11 +477,13 @@ def sweep_one(t: dict) -> dict:
     drafts = []
     for context in [None] + ([ctx] if ctx else []):
         plain = draft(name, context)
-        drafts.append((context, plain))
+        drafts.append((context, plain, False))
         sized = draft(name, context, sized=True)
         if sized != plain:  # scored only where the width casts change the draft
-            drafts.append((context, sized))
-    for context, (status, body) in drafts:
+            drafts.append((context, sized, False))
+    if STACK_STRUCTS:
+        queue_stack_struct_draft(name, ctx, drafts)  # one extra run; errors are not queued
+    for context, (status, body), from_stack in drafts:
         if status != "ok":
             res = {"verdict": status.upper()}
         else:
@@ -458,7 +493,13 @@ def sweep_one(t: dict) -> dict:
             res, body = final_repairs(name, source, res, body,
                                       (OUT / name / "asm.s").read_text(), unit_text)
         if best is None or better(res, best[0]):
+            if from_stack:
+                res["stack_structs"] = True  # kept only when this draft scores strictly better
             best = (res, body)
+        elif from_stack:
+            # Scored and not kept: the existing draft remains. Record the alt for the
+            # before/after count; it does not change the body.
+            best[0]["stack_structs_alt"] = {"verdict": res["verdict"], "exact": res.get("exact")}
         if res["verdict"] == "MATCH":
             break
     res, body = best
@@ -543,17 +584,49 @@ def kept_rows(previous: list[dict], unit: str, todo: list[dict]) -> list[dict]:
             and not r.get("applied")]
 
 
+def include_defined_targets(unit: str, max_size: int) -> list[dict]:
+    """Functions already defined in src/ under units starting with UNIT.
+
+    `next_target.py --all` skips those, which is why a unit that gained C after the
+    last sweep (gap 8) never appears in a plan-scoped run. Passing the names into
+    `collect` keeps them, the same way a plan item keeps its drafted functions."""
+    import next_target
+    import verify_fn as vf
+    defined = next_target.defined_in_src()
+    splits = tuple(vf.text_split_ranges())
+    names = {name for name, addr, size in next_target.read_symbols()
+             if size and size <= max_size and name in defined
+             and (found := vf.lookup_unit(addr, splits)) and found.startswith(unit)}
+    if not names:
+        return []
+    rows, _ = next_target.collect(max_size, 0, [unit], names=names)
+    return rows
+
+
 def targets(args) -> list[dict]:
     cmd = [sys.executable, str(ROOT / "tools" / "next_target.py"), "--json", "--no-remote",
            "--limit", "100000", "--max-size", args.max_size]
+    if getattr(args, "all", False) or getattr(args, "include_defined", False):
+        cmd.append("--all")
     if args.unit:
         cmd += ["--unit", args.unit]
-    return json.loads(subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    rows = json.loads(subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    if getattr(args, "include_defined", False) and args.unit:
+        have = {r["name"] for r in rows}
+        rows.extend(r for r in include_defined_targets(args.unit, int(args.max_size, 0))
+                    if r["name"] not in have)
+    return rows
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--unit", help="unit prefix, as for next_target.py")
+    ap.add_argument("--all", action="store_true",
+                    help="sweep every ready target (next_target.py --all), not only the plan item")
+    ap.add_argument("--include-defined", action="store_true",
+                    help="with --unit, also sweep functions that already have a C definition")
+    ap.add_argument("--stack-structs", action="store_true",
+                    help="also score an m2c --stack-structs draft (kept 0/307 on 2026-11-30; off by default)")
     ap.add_argument("--max-size", default="0x100000", help="largest function to sweep")
     ap.add_argument("-j", type=int, default=shared_jobs.default_jobs(),
                     help="parallel jobs (default: LSW1_JOBS or cores / active worktrees)")
@@ -565,8 +638,9 @@ def main(argv=None) -> int:
                     help="resweep only the targets the last results.json gave VERDICT, or the named "
                          "target (repeatable, e.g. COMPILE-ERROR), and merge the new rows into it")
     args = ap.parse_args(argv)
-    global USE_CACHE
+    global USE_CACHE, STACK_STRUCTS
     USE_CACHE = not args.no_cache
+    STACK_STRUCTS = args.stack_structs
     if not (draft_fn.m2c_dir() / "m2c.py").is_file():
         print("error: m2c not fetched; run bash tools/fetch_m2c.sh", file=sys.stderr)
         return 2

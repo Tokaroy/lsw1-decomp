@@ -44,8 +44,8 @@ median of 48 distinct candidates per park.
 | 4 | [`tools/sweep.py` is one module that every sprint edits](#4-toolssweeppy-is-one-module-that-every-sprint-edits) | none (merge friction) | fixed, #109, #114 |
 | 5 | [The plan document carries results, and its next lead is not done](#5-the-plan-document-carries-results-and-its-next-lead-is-not-done) | start to first compiling score | fixed, #113, #116 |
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
-| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119 |
-| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | open |
+| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; `--stack-structs` draft measured 2026-11-30, kept 0/307 |
+| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
 | 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
@@ -208,12 +208,47 @@ Still open: the key covers the whole unit source, so applying one match rescores
 neighbours, and a cold run is now mostly ProDG compiles. A narrower key needs every
 declaration the body can see; measure a resweep after an applied match before changing it.
 
+**`--stack-structs` draft (2026-11-30).** One extra m2c draft per target, cached like
+the sized-deref draft and kept only when it scores strictly more exact instructions.
+An m2c error leaves the drafts already queued. Private `LSW1_SWEEP_CACHE`
+(`work/sweep-cache` in the worktree); results in that worktree's `work/sweep/results.json`.
+The shared 2026-11-10 results were not modified. Over 307 functions the alternative was
+kept **0** times. Where it compiled and lost, exact instructions were lower by 906
+across 76 drafts, unchanged on 137, and it did not score on 80. The kept draft's exact
+count and compile errors are the existing pipeline's. Full-sweep cold/warm times were
+not remeasured. Because it never won, the draft is opt-in
+(`sweep.py --stack-structs`) and a default sweep pays nothing for it.
+
 ## 8. Functions without a source unit are not swept
 
 The blocker report records 131 unswept functions (131,080 bytes) without C source.
 They need source-unit scaffolding and compiler wiring before the sweep can draft
 them. This is missing coverage, not a compile-error repair; prioritize units by
 expected matching yield and preserve the existing split boundaries.
+
+**Resweep (2026-11-30).** `auto/game/config` and `auto/game/force` have C and had no
+rows in the 2026-11-10 results. `--include-defined` sweeps a unit's existing
+definitions as well as its undefined functions. Same private cache and results path
+as the stack-struct measurement above.
+
+| Slice | Functions | Bytes | Exact instructions | Compile errors | Strict matches |
+|---|---:|---:|---|---|---|
+| config + force, before | 63 | 91,180 | 0 (no rows) | 0 recorded | 0 |
+| config + force, after | 20 + 43 | 58,204 + 32,976 | 2,267 + 3,579 = 5,846 | 6 + 3 = 9 (and 1 unhandled) | 6 functions, 788 B, already strict in source |
+| `draft:sp-local` still undefined, before | 244 | 325,328 | 35,197 | 0 | 0 |
+| `draft:sp-local` still undefined, after | 244 | 325,328 | 34,979 | 16 | 0 |
+
+The six strict matches were not applied: `verify_fn.py --build --strict-symbols` already
+passes on the current source for `fn_8010C920` (248 B), `LoadLevelConfigFile` (144 B),
+`LoadForceFile` (168 B), `fn_80126F7C` (96 B), `fn_80126E74` (84 B) and `fn_80126A54`
+(48 B). New strict matches: **0**.
+
+Of the 492 mismatch drafts in the 2026-11-10 `draft:sp-local` class, 246 now have C
+and 2 are no longer symbols, so the resweep is the 244 that are still undefined. On
+the 228 that compile both times, exact instructions rose by 2,210 (164 functions) and
+fell by 316 (20). The 16 new errors dropped 2,112 exact from the old rows; those
+drafts now fail against source that has changed since 2026-11-10. The stack-struct
+alternative was not the body that was kept. No new strict match came from the class.
 
 ## 9. Strict-only functions wait on `.rodata` layout
 
