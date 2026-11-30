@@ -3343,3 +3343,15 @@ reason = "best 532/765: typed stack buffers, four-argument nested loader and dis
 [[parked]]
 function = "AISysCharacterTestPathCnx"
 reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
+
+[[parked]]
+function = "fn_8007D550"
+reason = "best 707/709: the reference-list address and stack spill schedule before first-list iteration. An r11 pin in the scratch scalar-copy candidate isolated the remaining difference. Next: preserve the first list head result and schedule the reference-list spill after that call."
+
+[[parked]]
+function = "fn_8007AC80"
+reason = "best 204/273: text and glyph stack arrays now have the retail extents, but color setup and span loop scheduling still differ. Next: isolate the shared glyph conversion and reproduce the independent color and text span cursors."
+
+[[parked]]
+function = "fn_8007B298"
+reason = "best 246/631: Mac prototype order and GC buffer extents recover most of the frame, but glyph-loop and line-wrap control flow still diverge. Next: rebuild the repeated glyph conversion as a typed helper and verify the wrap loop against the GC branch targets."
