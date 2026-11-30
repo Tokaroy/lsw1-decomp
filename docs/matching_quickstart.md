@@ -42,6 +42,15 @@ prints are off-plan context; the [sprint reference](sprint_workflow.md#scope) de
 sweep and ownership. For SDK units, `python3 tools/sdk_probe.py --pending` ranks the queue and
 `python3 tools/sdk_import_unit.py UNIT --apply` imports and proves a unit.
 
+For a named retry with a saved candidate, run
+`python3 tools/kickoff.py --resume-target FN SOURCE`. If the candidate is only a
+function definition to splice into the unit, use the unit as `SOURCE` and pass
+`--body DRAFT.c`. The report scores the supplied seed against the current checkout
+and prints its first strict difference and any plan park history. The park's
+historical best may come from a different seed. This read-only report needs a
+bootstrapped build. It leaves sprint start and strict acceptance to their usual
+commands.
+
 ```sh
 python3 tools/kickoff.py                # state, the plan's next item, off-plan lanes
 python3 tools/kickoff.py --start --item ID
