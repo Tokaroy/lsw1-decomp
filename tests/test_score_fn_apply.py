@@ -19,19 +19,19 @@ class ApplyTests(unittest.TestCase):
         self.body = Path(tmp.name) / "body.c"
         self.body.write_text("void f(void) {\n    g();\n}\n")
 
-    def run_score(self, verdict, *extra, compile_error=None):
-        def verify(args):
-            if "--json" in args:
-                print(json.dumps({"verdict": verdict, "differences": [], "exact_insns": 3, "target_insns": 4,
-                                  "mine_insns": 4}))
-            return 0 if verdict == "MATCH" else 1
+    def run_score(self, verdict, *extra, compile_error=None, verifier_exit=1):
+        report = score_fn.vf.Report("f", verdict, 0 if verdict == "MATCH" else verifier_exit,
+                                    target_insns=4, mine_insns=4, exact_insns=3)
+        verified = report, None, None, None, None, None, None, False
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(score_fn, "missing_toolchain", return_value=[]), \
              mock.patch.object(score_fn, "compile_source", return_value=compile_error), \
-             mock.patch.object(score_fn.vf, "main", side_effect=verify), \
+             mock.patch.object(score_fn.vf, "verify", return_value=verified), \
+             mock.patch.object(score_fn.vf, "disassemble") as disassemble, \
              mock.patch.object(score_fn, "score", return_value=7), \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             score_fn.main(["f", str(self.source), "--body", str(self.body), "--apply", "--no-queue", *extra])
+        disassemble.assert_not_called()
         return out.getvalue() + err.getvalue()
 
     def test_mismatch_names_verdict_and_score(self):
@@ -43,6 +43,11 @@ class ApplyTests(unittest.TestCase):
         text = self.run_score("MATCH", compile_error="u.c:2: parse error")
         self.assertIn("not applied", text)
         self.assertIn("does not compile", text)
+        self.assertNotIn("g();", self.source.read_text())
+
+    def test_unverified_match_does_not_apply(self):
+        text = self.run_score("MATCH (unverified references)", verifier_exit=0)
+        self.assertIn("not applied", text)
         self.assertNotIn("g();", self.source.read_text())
 
     def test_match_applies_with_and_without_json(self):

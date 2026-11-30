@@ -863,6 +863,9 @@ why = "Game units under 40 KB left; most have JP PC pairs."
 id = "main"
 units = ["auto/game/main"]
 # at revision 1: 15 functions, 14,912 bytes left
+# fn_800A1EE8 uses an r0 pin and an empty tied operand to schedule the buffer
+# store before the memset argument move. To remove the pin, recover the
+# original buffer-reset inline. The natural C variants reached 26/27.
 
 [[stage.item]]
 id = "pickups-turret"
@@ -1711,9 +1714,6 @@ reason = "best 346/583: typed vertex and vector accesses recover the divide and 
 function = "fn_800645CC"
 reason = "best 40/41: aggregate assignment and transform resets match, final slot-base add has r9 and r10 reversed; next: test an inline that returns the second slot address from an unsigned byte offset without folding it into the first address."
 
-[[parked]]
-function = "fn_80064670"
-reason = "best 47/48: aggregate transform copy and position stores match, final slot-base add has r8 and r9 reversed; next: test a shared typed slot-table declaration and offset-first accessor for the reload."
 
 [[parked]]
 function = "fn_80062FF8"
@@ -2498,10 +2498,6 @@ reason = "best 170/176: 0 length diffs, only align/lbl_804083CC schedule at @40 
 [[parked]]
 function = "fn_8005BE2C"
 reason = "best 249/284 (284 vs 284 insns, permuter 1530): f28/f29 swap in quadratic roots + r6/r7 swap + unk18 max_t scheduling; next: inspect SolveQuadratic inline / focused permuter on quadratic+cmd block"
-
-[[parked]]
-function = "fn_800A1EE8"
-reason = "best 26/27: mr r3, r0 scheduled before stw r0, lbl_80408F7C before bl memset (permuter 1750 iters stuck); next: check memset declaration or heap-reset macro/inline"
 
 [[parked]]
 function = "fn_8009E8B4"
@@ -3343,3 +3339,15 @@ reason = "best 532/765: typed stack buffers, four-argument nested loader and dis
 [[parked]]
 function = "AISysCharacterTestPathCnx"
 reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
+
+[[parked]]
+function = "fn_8007D550"
+reason = "best 707/709: the reference-list address and stack spill schedule before first-list iteration. An r11 pin in the scratch scalar-copy candidate isolated the remaining difference. Next: preserve the first list head result and schedule the reference-list spill after that call."
+
+[[parked]]
+function = "fn_8007AC80"
+reason = "best 204/273: text and glyph stack arrays now have the retail extents, but color setup and span loop scheduling still differ. Next: isolate the shared glyph conversion and reproduce the independent color and text span cursors."
+
+[[parked]]
+function = "fn_8007B298"
+reason = "best 246/631: Mac prototype order and GC buffer extents recover most of the frame, but glyph-loop and line-wrap control flow still diverge. Next: rebuild the repeated glyph conversion as a typed helper and verify the wrap loop against the GC branch targets."

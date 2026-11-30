@@ -845,6 +845,32 @@ void fn_800644E4(s32 slot, s16 angleZ, s16 angleY)
     }
 }
 
+extern const f32 lbl_80195734[];
+
+static inline void DebCopyTransform80(s32 slot, const struct numtx_s *source)
+{
+    ((struct deb_transform_slot *)lbl_80408404)[slot].transform80 = *source;
+}
+
+void fn_80064670(s32 slot, struct numtx_s *source)
+{
+    if (slot != -1) {
+        struct deb_transform_slot *effect;
+        u32 offset;
+
+        DebCopyTransform80(slot, source);
+        offset = slot * sizeof(struct deb_transform_slot);
+        effect = (struct deb_transform_slot *)(offset + (u32)lbl_80408404);
+        effect->pos.x = source->_30;
+        effect->pos.y = source->_31;
+        effect->pos.z = source->_32;
+        effect->transform80._30 = lbl_80195734[0];
+        effect->transform80._31 = lbl_80195734[0];
+        effect->transform80._32 = lbl_80195734[0];
+        effect->unk280 = lbl_80195734[0];
+    }
+}
+
 void fn_8000E250(struct numtx_s *, s32);
 extern const f32 lbl_80195738[];
 

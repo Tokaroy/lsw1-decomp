@@ -1,0 +1,64 @@
+{
+  "left": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 60.0,
+        "instructions": [
+          {"instruction": {"address": "0", "formatted": "stwu r1, -0x10(r1)", "parts": [{"opcode": {"mnemonic": "stwu"}}]}},
+          {"instruction": {"address": "4", "formatted": "bl callee", "branch_dest": "100", "parts": [{"opcode": {"mnemonic": "bl"}}]}},
+          {"instruction": {"address": "8", "formatted": "b 0x14", "branch_dest": "20", "parts": [{"opcode": {"mnemonic": "b"}}]}},
+          {"instruction": {"address": "12", "formatted": "li r3, 0x1", "parts": [{"opcode": {"mnemonic": "li"}}, {"arg": {"opaque": "r3"}}, {"separator": true}, {"arg": {"signed": "1"}}]}},
+          {
+            "diff_kind": "DIFF_ARG_MISMATCH",
+            "arg_diff": [{}, {"diff_index": 0}],
+            "instruction": {
+              "address": "16",
+              "formatted": "addi r3, r3, 0x4",
+              "parts": [
+                {"opcode": {"mnemonic": "addi"}},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"signed": "4"}}
+              ]
+            }
+          },
+          {"instruction": {"address": "20", "formatted": "blr", "parts": [{"opcode": {"mnemonic": "blr"}}]}}
+        ]
+      }
+    ]
+  },
+  "right": {
+    "symbols": [
+      {
+        "name": "fn",
+        "match_percent": 60.0,
+        "instructions": [
+          {"instruction": {"address": "0", "formatted": "stwu r1, -0x10(r1)", "parts": [{"opcode": {"mnemonic": "stwu"}}]}},
+          {"instruction": {"address": "4", "formatted": "bl callee", "branch_dest": "100", "parts": [{"opcode": {"mnemonic": "bl"}}]}},
+          {"instruction": {"address": "8", "formatted": "b 0x14", "branch_dest": "20", "parts": [{"opcode": {"mnemonic": "b"}}]}},
+          {"instruction": {"address": "12", "formatted": "li r3, 0x1", "parts": [{"opcode": {"mnemonic": "li"}}, {"arg": {"opaque": "r3"}}, {"separator": true}, {"arg": {"signed": "1"}}]}},
+          {
+            "diff_kind": "DIFF_ARG_MISMATCH",
+            "arg_diff": [{}, {}, {"diff_index": 0}],
+            "instruction": {
+              "address": "16",
+              "formatted": "addi r3, r3, 0x8",
+              "parts": [
+                {"opcode": {"mnemonic": "addi"}},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"opaque": "r3"}},
+                {"separator": true},
+                {"arg": {"signed": "8"}}
+              ]
+            }
+          },
+          {"instruction": {"address": "20", "formatted": "blr", "parts": [{"opcode": {"mnemonic": "blr"}}]}}
+        ]
+      }
+    ]
+  }
+}

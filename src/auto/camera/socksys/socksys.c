@@ -1185,7 +1185,7 @@ void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_posit
 s32 fn_800055EC(s32);
 s32 fn_80038628(s32, s32 *, s32 *, s32);
 void Menu_InitDefinitions(void);
-void fn_8011A83C(s32 *, char ***);
+s32 fn_8011A83C(s32 *, char ***);
 s32 NuInitHardware();
 s32 NuCameraCreate(void);
 void fn_800D9784(void);

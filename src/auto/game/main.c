@@ -343,7 +343,7 @@ void fn_8002933C(void *);
 void fn_80043328();
 void fn_80043D8C();
 void fn_80067114(void *);
-void memset();
+void *memset();
 extern s8 lbl_802D9F18[];
 extern s8 *lbl_80408F94;
 extern s32 lbl_8040AF9C;
@@ -391,6 +391,34 @@ void fn_8009EB80(void) {
         fn_80043D8C(*(void **)((s8 *)lbl_80409410 + 0x1C0));
         fn_80043328(*(void **)((s8 *)lbl_80409410 + 0x1C0));
         fn_80067114(*(void **)((s8 *)lbl_80409410 + 0x1C0));
+    }
+}
+
+extern u8 *lbl_80408DF0;
+extern u32 lbl_80408E50;
+extern s32 lbl_80408F78;
+extern s32 lbl_80408F7C;
+extern s32 lbl_8040AF98;
+
+void fn_800A1EE8(s32 force)
+{
+    extern void *memset(void *, int, u32);
+
+    if (force != 0 || lbl_804093C8 == -1 || lbl_804093C8 != lbl_8040AF98) {
+        register s32 base asm("r0") = lbl_80408F78;
+        u8 *level;
+        s32 value;
+
+        lbl_80408F7C = base;
+        /* Keep the store before the move from r0 to the first argument. */
+        asm("" : "+r"(base));
+        memset((void *)base, 0, lbl_80408E50);
+
+        level = lbl_80408DF0;
+        value = *(s32 *)(level + 0x28);
+        *(s32 *)(level + 0x30) = value;
+        *(s32 *)(level + 0x10) = *(s32 *)(level + 0xC);
+        *(s32 *)(level + 0x2C) = value;
     }
 }
 

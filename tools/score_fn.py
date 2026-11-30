@@ -13,7 +13,13 @@ keeping and `verify_fn.py --build --strict-symbols` for acceptance.
 
 Output is one line: verdict, score (lower is better, same order as
 hillclimb.py), exact instructions and the first difference. `--diff` adds the
-side-by-side TARGET/MINE listing (mismatched rows marked `!!`). `--body FILE`
+side-by-side TARGET/MINE listing (mismatched rows marked `!!`). `--diff-json`
+prints that same first `!!` row, then a compact summary of
+`objdiff-cli diff --format json` (mismatch ranges, a kind for each difference,
+and the first differing block). If objdiff-cli is missing or fails,
+`--diff-json` prints that fact and the `--diff` listing. Neither flag is
+acceptance; `verify_fn.py --strict-symbols` is.
+`--body FILE`
 scores FILE in place of NAME's definition without editing SOURCE (`--apply`
 writes it back on a strict MATCH), so one unit source can host many trials.
 When SOURCE has no definition of NAME yet, the body is appended instead, so a
@@ -44,9 +50,7 @@ Compilers:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import hashlib
-import io
 import json
 import os
 import re
@@ -452,7 +456,31 @@ def splice_body(text: str, name: str, body: str) -> str:
     return text.rstrip("\n") + "\n\n" + body + "\n"
 
 
-def main(argv=None) -> int:
+def _verifier_listing(report, target, mine, target_path: Path, obj: Path) -> list[str]:
+    """Render the existing strict comparison, disassembling only for display."""
+    notes: list[str] = []
+    tdis = vf.disassemble(target_path, target, notes, "target")
+    mdis = vf.disassemble(obj, mine, notes, "mine")
+    return [row for row in vf.render(report, target, mine, tdis, mdis, full=False)
+            if row.startswith(("   ", "!!"))]
+
+
+def _compact_diff(name: str, compiled_symbol: str | None, target: Path,
+                  obj: Path) -> tuple[str | None, str | None]:
+    """Return the summary or the reason for falling back to the verifier listing."""
+    import importlib
+    compact = importlib.import_module("objdiff_compact")
+    payload, err = compact.load_diff(target, obj)
+    if err:
+        return None, err
+    try:
+        summary = compact.summarize(payload, name, mine_name=compiled_symbol or name)
+    except compact.CompactError as exc:
+        return None, str(exc)
+    return compact.format_summary(summary), None
+
+
+def main(argv=None, *, load_symbols=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", help="retail function name in symbols.txt")
@@ -481,6 +509,9 @@ def main(argv=None) -> int:
                     help="with --body: write the replacement into SOURCE when the result is a strict MATCH")
     ap.add_argument("--diff", action="store_true",
                     help="also print the verifier's side-by-side listing (mismatched rows plus context)")
+    ap.add_argument("--diff-json", action="store_true",
+                    help="print a compact objdiff JSON summary instead of the --diff listing; "
+                         "fall back to that listing if objdiff-cli is unavailable")
     ap.add_argument("--diagnostics-dir", type=Path, help="new directory for ProDG RTL dumps and logs")
     ap.add_argument("--cc1-native", type=Path,
                     help="evaluate a source-built cc1 (tools/sn-gcc/build.sh); with GDBG=1/LADBG=1 and "
@@ -534,27 +565,31 @@ def main(argv=None) -> int:
             return 0
         if not args.no_queue:
             codegen = codegen_hash(obj, args.compiled_symbol or args.name)
-        buf = io.StringIO()
-        vargs = [args.name, "--object", str(obj), "--strict-symbols", "--json"]
-        if args.compiled_symbol:
-            vargs += ["--compiled-symbol", args.compiled_symbol]
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = vf.main(vargs)
+        try:
+            verify_args = argparse.Namespace(
+                name=args.name, compiled_symbol=args.compiled_symbol, object=obj,
+                unit=None, target_object=None, no_dol=False, dol=None, quiet=True)
+            report, target, mine, _, _, target_path, _, _ = vf.verify(verify_args, load_symbols=load_symbols)
+        except vf.VERIFY_ERRORS as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            if args.apply:
+                print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
+            return vf.EXIT_ERROR
+        code = vf.verification_exit_code(report, strict_symbols=True)
+        rep = vf.report_data(report)
         listing = ""
-        if args.diff and not args.json:
-            lbuf = io.StringIO()
-            with contextlib.redirect_stdout(lbuf), contextlib.redirect_stderr(io.StringIO()):
-                vf.main([a for a in vargs if a != "--json"])
-            # Keep the TARGET/MINE rows; the summary line below replaces the hex tail.
-            lines = lbuf.getvalue().splitlines()
-            keep = [ln for ln in lines if ln.startswith(("   ", "!!"))]
-            listing = "\n".join(keep)
-    rep = json.loads(buf.getvalue())
-    if rep.get("verdict") == "ERROR":
-        print(f"error: {rep.get('error')}", file=sys.stderr)
-        if args.apply:
-            print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
-        return code
+        if not args.json and code != 0 and (args.diff or args.diff_json):
+            rows = _verifier_listing(report, target, mine, target_path, obj)
+            listing = "\n".join(rows)
+            if args.diff_json:
+                text, err = _compact_diff(args.name, args.compiled_symbol, target_path, obj)
+                if text:
+                    first = next((row for row in rows if row.startswith("!!")), None)
+                    strict = "first mismatch: " + first if first else "first mismatch: no strict instruction row"
+                    listing = strict + "\n" + text
+                else:
+                    listing = ("note: objdiff compact diff unavailable "
+                               f"({err}); showing score_fn.py --diff\n{listing}")
     rep["score"] = score(rep)
     if not args.no_queue:
         note_queue(args.name)

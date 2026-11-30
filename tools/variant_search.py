@@ -393,9 +393,9 @@ def main(argv=None) -> int:
     if args.compiled_symbol:
         extra += ["--compiled-symbol", args.compiled_symbol]
     extra += osr.compiler_args(args.compiler, args.source)
-    with tempfile.TemporaryDirectory(prefix="variant_search_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="variant_search_") as tmp, osr.search_workers(args.jobs) as workers:
         def scorer(variant, index):
-            return osr.score_source(args.name, variant, extra, Path(tmp), index, source="variant_search")
+            return osr.score_source(args.name, variant, extra, Path(tmp), index, source="variant_search", workers=workers)
         try:
             result = search(args.name, text, scorer, jobs=args.jobs, limit=args.limit,
                             max_changes=args.max_changes, log=print, max_error_run=args.max_error_run)

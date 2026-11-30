@@ -1,0 +1,56 @@
+{
+  "left": {
+    "symbols": [
+      {"name": "lbl_A"},
+      {
+        "name": "fn",
+        "match_percent": 80.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_ARG_MISMATCH",
+            "arg_diff": [{}, {"diff_index": 0}],
+            "instruction": {
+              "address": "0",
+              "formatted": "lis r9, lbl_A@ha",
+              "relocation": {"type": 6, "type_name": "R_PPC_ADDR16_HA", "target_symbol": 0},
+              "parts": [
+                {"opcode": {"mnemonic": "lis"}},
+                {"arg": {"opaque": "r9"}},
+                {"separator": true},
+                {"arg": {"reloc": true}},
+                {"basic": "@ha"}
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "right": {
+    "symbols": [
+      {"name": "lbl_B"},
+      {
+        "name": "fn",
+        "match_percent": 80.0,
+        "instructions": [
+          {
+            "diff_kind": "DIFF_ARG_MISMATCH",
+            "arg_diff": [{}, {"diff_index": 0}],
+            "instruction": {
+              "address": "0",
+              "formatted": "lis r9, lbl_B@ha",
+              "relocation": {"type": 6, "type_name": "R_PPC_ADDR16_HA", "target_symbol": 0},
+              "parts": [
+                {"opcode": {"mnemonic": "lis"}},
+                {"arg": {"opaque": "r9"}},
+                {"separator": true},
+                {"arg": {"reloc": true}},
+                {"basic": "@ha"}
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
