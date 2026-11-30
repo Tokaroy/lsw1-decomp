@@ -26,9 +26,11 @@ orchestration and continuation. [Strategy](strategy.md) describes current opport
   interactive scoring adds targets to an existing queue unless given that flag.
   m2c drafts and score verdicts are cached in `~/.cache/lsw1/sweep`, shared by every
   checkout, so a rerun after a tool fix rescores only the drafts that changed. A score is
-  keyed on the scoring tools (`SCORE_TOOLS`), the unit source, its preprocessed context, the
-  target's split object and assembly, and the body; set `LSW1_SWEEP_CACHE` to a private
-  directory to time a cold run. Without
+  keyed on the scoring tools (`SCORE_TOOLS`), the whole unit source, its preprocessed
+  context, the target's split object and assembly, and the body. `--narrow-cache` keys
+  the declarations and macros the body can see instead of the whole unit; a neighbour
+  that fails to compile changes every verdict, which that key misses, so it is opt-in.
+  Set `LSW1_SWEEP_CACHE` to a private directory to time a cold run. Without
   `--apply`, `sweep_permute.py` can run in the background while you draft;
   `--apply-saved` then writes its confirmed matches.
 - **Plan items are the scope.** `next_target.py`, `sweep_permute.py`, the near-miss lane

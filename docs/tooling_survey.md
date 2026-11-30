@@ -54,7 +54,7 @@ Of 990 PC pairs, 497 audit as `supported`. 292 of those are still at objdiff 0%
 | 3 | Finish `.rodata` literals the way `float_literals` finished floats | promoted bytes, gap 9 | Done as a repair, not a promotion. `float_literals` now rewrites strings and doubles that `carve` confirms. nustring's pool order is file-scope strings, then `fn_800077E8`, then stripped pools; the range starts 4 mod 8, so the double lands 4 bytes late and the trial was reverted. Promoted: 0 functions / 0 B. Fresh strict-only count: 432 functions / 214,732 B. The 99–100% band is 405 functions / 209,440 B | M | a mis-classified pool byte would move a literal; `rodata_layout.py` classifications are leads | no |
 | 4 | Score an m2c `--stack-structs` draft and keep it only when it scores higher | exact-instruction gain | Sweep uses `--valid-syntax` and `--context` only (`tools/sweep.py`, target `ppc-gcc-c`). The pinned m2c (`c632946`) already has the flag. Same keep-the-better pattern as sized derefs, which improved 186 drafts and worsened 49. Blocker class `draft:sp-local`: 478 functions / 467,688 B, of which 9,620 B are already ≥80% | S | a stack struct whose size misses the frame makes m2c error; the unsized draft remains | no |
 | 5 | On the farm, cut `perm_temp_for_expr` and focus the first differing block | matched bytes, unlogged | Done in `permute_setup.py`. GCC's default `perm_temp_for_expr` is 100 of 273; on the pinned permuter (`8556c81`) that pass was 0.49–0.55 of successful mutations on three farm bases (250 trials). The override is 5, which measured 0.05–0.08 on the same bases. Setup wraps the first block `score_fn.py --diff` disagrees on, or leaves the whole function when that block cannot be located. The 16 functions in the 105–200 band were re-measured with short bursts; see the note below | S | a real ProDG match may need a temporary, or a fix outside the focused block | no |
-| 6 | Narrow the sweep score key to declarations the body can see | sweep latency, gap 7 | Warm sweep is 238 s and cold is about 1,000 s, now mostly ProDG. The key still covers the whole unit, so one applied match rescores neighbours (gap 7) | M | a key that misses a visible declaration serves a stale score | no |
+| 6 | Narrow the sweep score key to declarations the body can see | sweep latency, gap 7 | Opt-in `--narrow-cache`. On five `levels` functions an unrelated body edit rescores 5/5 under the whole-unit key (6.25 s) and hits 5/5 under the narrow key (0.28 s), with the same verdicts as `--no-cache`. A neighbour that does not compile still changes every verdict, so the default key stays the whole unit (gap 7) | M | a key that misses a visible declaration, or a neighbour body the compiler still has to compile, serves a stale score | no |
 | 7 | Optional `objdiff-cli diff --format json` beside `score_fn.py --diff` | exact-instruction gain | Report generation already calls `objdiff-cli`. One-shot JSON diffs are a separate mode ([objdiff CLI](https://github.com/encounter/objdiff)). Children already diff by block with `--diff`. JSON is a parseable form of a diff they can already read | S | an objdiff percent can pass while the strict verifier fails, which is gap 9 | fewer, if the JSON replaces a long listing |
 
 ## Notes on each change
@@ -134,9 +134,14 @@ compound statement; `function` is the fallback.
 | `fn_800A1EE8` | block | 160 | 160 | 670 → 783 | 14.9 | 17.4 |
 | `Action_SnapToSockPosition` | block | 185 | 185 | 409 → 502 | 9.1 | 11.2 |
 
-**6. Cache key.** The implementation note is already in gap 7. Measure a resweep
-after one applied match before changing the key. This moves latency, which is
-ranked under bytes.
+**6. Cache key.** Implemented as `sweep.py --narrow-cache`, not the default.
+The whole-unit key still changes when any neighbour body changes, which is what
+a direct `score_fn.py` run does if that body fails to compile. The narrow key
+matches the direct score for a compiling edit, a visible declaration, an inline
+body, and neighbour rodata on the five-function check in
+[gap 7](workflow_gaps.md#7-sweep-runtime-and-cache-invalidation). It keeps a
+stale MISMATCH when the neighbour body does not compile. Latency only; ranked
+under bytes.
 
 **7. JSON diffs.** Worth a flag once rank 1–3 are measured. It does not replace
 `verify_fn.py --strict-symbols`. [decomp.me](https://decomp.me) scratches stay

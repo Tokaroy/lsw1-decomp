@@ -502,9 +502,11 @@ class SweepCacheTest(unittest.TestCase):
 
             with mock.patch.object(sweep, "ROOT", root), mock.patch.object(sweep, "OUT", root), \
                     mock.patch.object(sweep, "CACHE_ROOT", root / "cache"), \
-                    mock.patch.object(sweep, "unit_context", return_value=ctx), \
+                    mock.patch.object(sweep, "NARROW_CACHE", True), \
+                    mock.patch.object(sweep, "score_preprocessed", side_effect=lambda source: ctx.read_text()), \
                     mock.patch.object(sweep, "_score", side_effect=fake), \
-                    mock.patch.dict(sweep._SCORES, clear=True):
+                    mock.patch.dict(sweep._SCORES, clear=True), \
+                    mock.patch.dict(sweep._PREFIX_CACHE, clear=True):
                 first = sweep.score("f", "src/u.c", "body")
                 sweep._SCORES.clear()  # a later run, or another checkout
                 self.assertEqual(sweep.score("f", "src/u.c", "body"), first)
@@ -565,6 +567,200 @@ class SweepCacheTest(unittest.TestCase):
                 asm.write_text("nop\nblr\n")
                 sweep.m2c_output(cmd, asm, ctx)
                 self.assertEqual(run.call_count, 2)
+
+    def test_m2c_cache_ignores_function_bodies(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            asm = root / "a.s"
+            asm.write_text("blr\n")
+            same = root / "same.i"
+            other = root / "body.i"
+            decl = root / "decl.i"
+            same.write_text("typedef int s32;\nvoid other(void) { int a = 1; }\nvoid target(void) { a = 2; }\n")
+            other.write_text("typedef int s32;\nvoid other(void) { int a = 9; }\nvoid target(void) { a = 3; }\n")
+            decl.write_text("typedef long s32;\nvoid other(void) { int a = 1; }\nvoid target(void) { a = 2; }\n")
+            done = subprocess.CompletedProcess([], 0, "void f(void) {}\n", "")
+            with mock.patch.object(sweep, "CACHE_ROOT", root / "cache"), \
+                    mock.patch.object(sweep, "NARROW_CACHE", True), \
+                    mock.patch.object(sweep, "m2c_version", return_value="v1"), \
+                    mock.patch.object(sweep.subprocess, "run", return_value=done) as run:
+                cmd = ["py", "m2c.py", "-t", "ppc", "--context", str(same)]
+                sweep.m2c_output(cmd, asm, same)
+                sweep.m2c_output(cmd[:-1] + [str(other)], asm, other)
+                self.assertEqual(run.call_count, 1)
+                sweep.m2c_output(cmd[:-1] + [str(decl)], asm, decl)
+                self.assertEqual(run.call_count, 2)
+            # The default key still covers the function body: a neighbour that does not
+            # compile changes every score_fn verdict, and m2c may fail to parse it.
+            with mock.patch.object(sweep, "CACHE_ROOT", root / "wide"), \
+                    mock.patch.object(sweep, "NARROW_CACHE", False), \
+                    mock.patch.object(sweep, "m2c_version", return_value="v1"), \
+                    mock.patch.object(sweep.subprocess, "run", return_value=done) as run:
+                cmd = ["py", "m2c.py", "-t", "ppc", "--context", str(same)]
+                sweep.m2c_output(cmd, asm, same)
+                sweep.m2c_output(cmd[:-1] + [str(other)], asm, other)
+                self.assertEqual(run.call_count, 2)
+
+    def test_visible_context_changes_only_for_what_the_body_can_see(self):
+        unit = (
+            "#if 0\n"
+            "typedef int hidden_if;\n"
+            "#endif\n"
+            "#define FLAG 1\n"
+            "typedef int s32;\n"
+            "static inline int twice(int x) { return x + 1; }\n"
+            "void neighbour(void) {\n"
+            "    int a = 1;\n"
+            "#define INSIDE 3\n"
+            "}\n"
+            "void defined_later(int x);\n"
+            "void target(void) {\n"
+            "    int b = 1;\n"
+            "}\n"
+            "#define LATER 2\n"
+            "static int invisible = 4;\n"
+            "extern s32 referenced;\n"
+            "struct Later { int x; };\n"
+            "extern struct Later *later_ptr;\n"
+            "static inline int after(int x) { return x + 1; }\n"
+            "void defined_later(int x) { x = 1; }\n"
+        )
+        body = "s32 v = FLAG + INSIDE + referenced;\n"
+        first = sweep.visible_context(unit, "target", body)
+
+        def changed(text: str) -> str:
+            return sweep.visible_context(text, "target", body)
+
+        self.assertNotEqual(first, changed(unit.replace("typedef int s32;", "typedef long s32;")))
+        self.assertNotEqual(first, changed(unit.replace("#define FLAG 1", "#define FLAG 2")))
+        self.assertNotEqual(first, changed(unit.replace("#define INSIDE 3", "#define INSIDE 4")))
+        self.assertNotEqual(first, changed(unit.replace("return x + 1; }\nvoid neighbour",
+                                                        "return x + 9; }\nvoid neighbour")))
+        self.assertNotEqual(first, changed(unit.replace("extern s32 referenced;", "extern long referenced;")))
+        self.assertEqual(first, changed(unit.replace("typedef int hidden_if;", "typedef long hidden_if;")))
+        self.assertEqual(first, changed(unit.replace("#define LATER 2", "#define LATER 9")))
+        self.assertEqual(first, changed(unit.replace("static int invisible = 4;", "static int invisible = 5;")))
+        self.assertEqual(first, changed(unit.replace("int a = 1;", "int a = 9;")))
+        self.assertEqual(first, changed(unit.replace("int b = 1;", "int b = 9;")))
+        self.assertEqual(first, changed(unit.replace("struct Later { int x; };", "struct Later { int y; };")))
+        self.assertEqual(first, changed(unit.replace("return x + 1; }\nvoid defined_later",
+                                                     "return x + 9; }\nvoid defined_later")))
+        self.assertEqual(first, changed(unit.replace("x = 1;", "x = 9;")))
+        # The candidate names the later inline, so that body is visible.
+        calling = sweep.visible_context(unit, "target", body + "after(1);\n")
+        self.assertNotEqual(calling, sweep.visible_context(
+            unit.replace("static inline int after(int x) { return x + 1; }",
+                         "static inline int after(int x) { return x + 9; }"),
+            "target", body + "after(1);\n"))
+        # A callee already declared is represented by that declaration, not its later body.
+        self.assertIn("void defined_later(int x);", first)
+        self.assertNotIn("x = 1", first)
+        braced = 'void neighbour(void) { char *s = "brace } here"; int a = 1; }\nvoid target(void) { int b = 1; }\n'
+        seen = sweep.visible_context(braced, "target", "b = 2;")
+        self.assertNotIn("brace", seen)
+        self.assertIn("void neighbour(void) {", seen)
+
+    def test_score_key_tracks_the_candidate_body_not_a_neighbour(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        unit = "typedef int s32;\nvoid neighbour(void) { int a = 1; }\nvoid target(void) { int b = 1; }\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src").mkdir()
+            (root / "src" / "u.c").write_text(unit)
+            obj = root / "build/GL5E4F/obj/u.o"
+            obj.parent.mkdir(parents=True)
+            obj.write_bytes(b"elf")
+            (root / "target").mkdir()
+            (root / "target" / "asm.s").write_text("blr\n")
+            with mock.patch.object(sweep, "ROOT", root), mock.patch.object(sweep, "OUT", root), \
+                    mock.patch.object(sweep, "score_preprocessed", side_effect=lambda source: (root / source).read_text()), \
+                    mock.patch.dict(sweep._PREFIX_CACHE, clear=True):
+                with mock.patch.object(sweep, "NARROW_CACHE", True):
+                    first = sweep.score_key("target", "src/u.c", "body")
+                    (root / "src" / "u.c").write_text(unit.replace("int a = 1;", "int a = 2;"))
+                    sweep._PREFIX_CACHE.clear()
+                    self.assertEqual(sweep.score_key("target", "src/u.c", "body"), first)
+                    self.assertNotEqual(sweep.score_key("target", "src/u.c", "body + 1"), first)
+                with mock.patch.object(sweep, "NARROW_CACHE", False), \
+                        mock.patch.object(sweep, "unit_context", return_value=root / "src" / "u.c"):
+                    wide = sweep.score_key("target", "src/u.c", "body")
+                    (root / "src" / "u.c").write_text(unit)
+                    self.assertNotEqual(sweep.score_key("target", "src/u.c", "body"), wide)
+
+    def test_preprocessed_key_ignores_a_neighbour_and_sees_a_header(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "include").mkdir()
+            (root / "src").mkdir()
+            header = root / "include" / "vis.h"
+            src = root / "src" / "u.c"
+            header.write_text("#define FLAG 1\ntypedef int shown;\n")
+            unit = ('#include "vis.h"\n'
+                    "void neighbour(void) { int a = 1; }\n"
+                    "void target(void) { shown b = FLAG; }\n"
+                    "static int invisible = 4;\n")
+            src.write_text(unit)
+            obj = root / "build/GL5E4F/obj/u.o"
+            obj.parent.mkdir(parents=True)
+            obj.write_bytes(b"elf")
+            (root / "target").mkdir()
+            (root / "target" / "asm.s").write_text("blr\n")
+            body = "shown x = FLAG;\n"
+
+            def key(candidate=body):
+                sweep._PREPROCESSED.clear()
+                sweep._PREFIX_CACHE.clear()
+                return sweep.score_key("target", "src/u.c", candidate)
+
+            with mock.patch.object(sweep, "ROOT", root), mock.patch.object(sweep, "OUT", root), \
+                    mock.patch.object(sweep, "NARROW_CACHE", True):
+                first = key()
+                self.assertIsNotNone(first)
+                src.write_text(unit.replace("int a = 1;", "int a = 2;"))
+                self.assertEqual(key(), first)
+                src.write_text(unit.replace("void target(void) { shown b = FLAG; }",
+                                            "void target(void) { shown b = 0; }"))
+                self.assertEqual(key(), first)
+                src.write_text(unit.replace("static int invisible = 4;", "static int invisible = 5;"))
+                self.assertEqual(key(), first)
+                header.write_text("#define FLAG 2\ntypedef int shown;\n")
+                self.assertNotEqual(key(), first)
+                header.write_text("#define FLAG 1\ntypedef long shown;\n")
+                self.assertNotEqual(key(), first)
+                self.assertNotEqual(key("shown x = FLAG + 1;\n"), first)
+
+    def test_mwcc_key_keeps_the_whole_unit(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        unit = "void neighbour(void) { int a = 1; }\nvoid target(void) { int b = 1; }\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src").mkdir()
+            (root / "src" / "u.c").write_text(unit)
+            obj = root / "build/GL5E4F/obj/u.o"
+            obj.parent.mkdir(parents=True)
+            obj.write_bytes(b"elf")
+            (root / "target").mkdir()
+            (root / "target" / "asm.s").write_text("blr\n")
+            ctx = root / "u.i"
+            ctx.write_text(unit)
+            with mock.patch.object(sweep, "ROOT", root), mock.patch.object(sweep, "OUT", root), \
+                    mock.patch.object(sweep, "NARROW_CACHE", True), \
+                    mock.patch.object(sweep, "inlines_across_unit", return_value=True), \
+                    mock.patch.object(sweep, "unit_context", return_value=ctx):
+                first = sweep.score_key("target", "src/u.c", "body")
+                (root / "src" / "u.c").write_text(unit.replace("int a = 1;", "int a = 2;"))
+                self.assertNotEqual(sweep.score_key("target", "src/u.c", "body"), first)
 
 
 if __name__ == "__main__":
