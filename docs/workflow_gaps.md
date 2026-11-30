@@ -975,3 +975,107 @@ Before: 0 `suggest` lines in the shared farm `yield.log`. After: still 0 there.
 logged in, so no live round was run and park recovery is unchanged. The measurement
 is a later match of a function that has a `suggest` line, counted by the park
 recovery metric.
+
+### Whole-job trace and retry brief (2026-11-30)
+
+Baseline is `182fd5e` (#301 pooled scoring, #303 opt-in reduced screening,
+#304 opt-in declaration-scoped sweep cache). Timings below use the same archived
+seeds and default full-candidate searches as the pooled-scorer replay above.
+The change is off-plan tooling to make retries cheaper across units.
+
+| Archive event suffix and target | T3 request to run start | Launch to kickoff | Kickoff to first target score | Matching / finish | Target score events / codegen hashes / errors |
+|---|---:|---:|---:|---:|---:|
+| `a738c9e017a164c2`, `fn_8011A83C` | 2.1 s | 146.0 s | 11.9 s | 28.1 / 37.7 s | 3 / 2 / 0 |
+| `2e0edc7a2df8bb74`, `fn_8013C620` | 1.7 s | 90.1 s | 13.2 s | 299.6 / 40.6 s | 3 / 2 / 0 |
+| `d491e013964442ae`, `fn_800D963C` | 1.6 s | 80.9 s from T3 and bench timestamps | 703.8 s | 3627.6 / 22.1 s, entire unit | 2023 / 16 / 6 |
+
+The first two runs spent 2.2 and 1.8 s creating their worktrees. The remainder
+before kickoff includes agent setup and tool calls. The near-match checked
+kickoff twice and built twice after main advanced, then achieved its first
+strict match 21.3 s into the sprint (304 new bytes). The parked retry read the
+plan and kickoff repeatedly, consulted the existing park and target assembly,
+then spent most of matching time on the anonymous literal. The first two scores
+were 51/51 with unverified references, the last was 42/51, and it parked with
+zero new bytes. Its farm log separately records a 1,201 s stall. Ad hoc attempts
+that did not reach the bench log are outside the score-event totals.
+
+The levels run built once in 8.9 s and reran kickoff to resolve scope after
+finding an open PR on the recommended item. It delegated other unit functions.
+Its `fn_800D963C` scorer times sum to 1,559 s of work, which can overlap,
+across 2,000 variant and 23 manual score events. The function parked at 79/82.
+The unit logged 8,832 verified bytes; its new-verified attribution is unknown.
+The ledger's launch-to-finish usage snapshots moved by +5 and +11 percentage
+points across Codex accounts for near, +24 and +3 for plateau, and +44 for
+Claude on levels. These are shared-window observations, so per-thread model
+usage, turn counts and model/tool wall-time attribution are unknown. No manual
+steering appears in the sampled parent runs. Human intervention in child or
+out-of-band work is unknown.
+
+For a known seed, compare the manual evidence calls against the kickoff packet:
+
+```sh
+rg -A1 '^function = "FN"$' config/plan.toml
+python3 tools/score_fn.py FN work/replay/CASE.c --no-queue --diff-json
+python3 tools/kickoff.py --resume-target FN work/replay/CASE.c
+```
+
+Use the three searches and exact snapshot locations above. In the manual
+command substitute the literal target for FN. Local raw reports go under
+`work/replay/`. The complete seed SHA-256 values are:
+
+- near: `316e89cf41322592df177d4aa8470bfef85e9ea70dfb4695ac85e4942b10784a`
+- plateau: `03367dde010bfe1bc69249ad97e840307c82f7e301c078dfbee276766d36a114`
+- search: `cceb6f3b1b11544ba84763f7b3d5d48359cd7cbea31386cfd65404d5a6ef15a0`
+
+The packet is opt-in. It invokes the existing strict scorer once per request,
+without disassembly or queue writes, and reads the current park entry. The
+seed path and the exact score command remain explicit. Nothing is cached:
+the seed, symbols, splits and target object are read by the ordinary scorer
+for each call. Retain the standard build refresh when splits change. A packet
+is a point-in-time report. Acceptance still uses `verify_fn.py --strict-symbols`
+and promotion still follows the unit workflow.
+
+Nine alternating local preparations per target measured startup through the
+first usable report, including packet generation. The three fixed searches
+then ran once per path with a 35 s cap per search, two scorer workers, and
+zero model calls.
+
+| Case | Prep median/p95, manual → packet | Search wall, manual → packet | Attempts / hashes / errors (both) | Distinct scored hashes/min including prep, manual → packet | Best exact |
+|---|---:|---:|---:|---:|---:|
+| Near | 383/674 → 177/223 ms | 0.362 → 0.345 s | 7 / 4 / 3 | 322 → 460 | 75/76 |
+| Plateau | 281/376 → 255/279 ms | 0.600 → 0.570 s | 4 / 4 / 0 | 272 → 291 | 42/51 |
+| Broad | 2136/2351 → 796/898 ms | 12.387 → 11.750 s | 32 / 4 / 0 | 16.5 → 19.1 | 79/82 |
+
+Candidate scorer median/p95, from the bench timestamps rounded to centiseconds,
+was 20/70 → 20/50 ms for near, 110/140 → 115/130 ms for plateau, and
+710/770 → 660/720 ms for broad. Search code and inputs were identical, so these
+single-run differences measure timing noise rather than a scorer change.
+
+The minute rates use median prep plus the single search wall time. The
+manual path issues two evidence commands and the packet issues one. Bare
+`score_fn.py --no-queue --json` medians were 136, 190 and 743 ms. The packet
+adds the park and next action. It omits the compact objdiff listing, which
+remains available on demand. The first prototype retained this listing and
+regressed preparation on the near and parked seeds; the final packet reads
+the first difference from strict JSON in-process instead.
+
+All candidate event tuples (function codegen hash, verdict, exact and target
+counts) and saved winning sources agreed on paired replay. The codegen hash
+covers function bytes before relocations. It can undercount outputs that
+differ only in references and cannot stand in for a strict verdict.
+`score_fn.py FN work/replay/CASE-packet.c --compile-only -o work/replay/CASE.o`
+followed by
+`verify_fn.py FN --object work/replay/CASE.o --strict-symbols --json`
+confirmed a mismatch on every best candidate. Both paths verified zero new
+bytes. There is no measured change in live model turns or time to park.
+
+The preparation savings are small against the historical run times. To check
+the next bottleneck, replay the broad seed with `--limit 20 -j 2` and a 20 s
+cap on both paths. The experiment orders `variant_search.combos` by
+`(sum(choices), count_nonzero(choices))` before passing it to the same search.
+Default order scored four codegen hashes in 8.254 s (29/min), with zero compile
+errors. The experimental order scored seven in 8.618 s (49/min), with three
+errors. Candidate median/p95 was 730/801 ms versus 747/864 ms. Both returned
+79/82, zero verified bytes. The experiment changes which variants are tried,
+so it stays out of default scheduling. Keep the packet opt-in for named
+retries. These results do not establish a whole-job speedup.

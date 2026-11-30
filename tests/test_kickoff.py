@@ -29,6 +29,28 @@ ROWS = [row("a", "u1", 0x100, 95, 100), row("b", "u1", 0x80, 90, 100), row("c", 
         row("m", "u1", 0x30, 10, 10, verdict="MATCH", applied=True), row("x", "u3", 0x30, 0, 0, verdict="COMPILE-ERROR")]
 
 
+class ResumeTargetTests(unittest.TestCase):
+    def test_unverified_seed_keeps_park_history_and_scores_without_queue(self):
+        def score(args):
+            self.assertEqual(args, ["Fn", "src/unit.c", "--no-queue", "--json", "--body", "draft.c"])
+            print(json.dumps({
+                "verdict": "MATCH (unverified references)", "score": [1], "exact_insns": 2,
+                "target_insns": 2, "differences": [],
+                "references": [{"reference": "literal", "status": "unverified"}],
+            }))
+            return 3
+
+        plan_data = {"parked": [{"function": "Fn", "reason": "best 2/2; next: test literal layout"}]}
+        with mock.patch.object(ko.plan, "load_plan", return_value=plan_data), \
+                mock.patch("score_fn.main", side_effect=score), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(ko.main(["--resume-target", "Fn", "src/unit.c", "--body", "draft.c"]), 0)
+        report = out.getvalue()
+        self.assertIn("Reference: literal (unverified)", report)
+        self.assertIn("next: test literal layout", report)
+        self.assertIn("--body work/next-hypothesis.c", report)
+        self.assertNotIn("Next: use the project strict verification", report)
+
+
 class LaneTableTests(unittest.TestCase):
     def state(self, ready, owned=frozenset(), blockers=None, rows=ROWS):
         return {"rows": rows, "ready": ready, "owned": set(owned), "sweep_dir": Path("work/sweep"),

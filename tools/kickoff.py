@@ -2,6 +2,7 @@
 """Start here: checkout and sweep state, the plan's next item, and the command to begin.
 
     python3 tools/kickoff.py                      # read-only report, a few seconds
+    python3 tools/kickoff.py --resume-target FN SOURCE  # live retry brief for an existing seed
     python3 tools/kickoff.py --no-remote          # without the GitHub open-PR ownership query
     python3 tools/kickoff.py --start --item ID    # claim a plan item: audit, queue, baseline, bench
     python3 tools/kickoff.py --start UNIT [FN ...] --off-plan "REASON"           # off-plan unit sprint
@@ -32,6 +33,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -778,10 +780,70 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
     return 0
 
 
+def resume_target(name: str, source: str, body: str | None) -> int:
+    """Prepare a read-only retry brief from current strict evidence and the plan."""
+    from contextlib import redirect_stdout
+    from io import StringIO
+
+    import score_fn
+    from verify_fn import EXIT_ERROR, EXIT_MATCH, EXIT_MISMATCH, EXIT_UNVERIFIED
+
+    try:
+        park = plan.parked_names(plan.load_plan()).get(name)
+    except plan.PlanError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    score = [sys.executable, "tools/score_fn.py", name, source, "--no-queue", "--json"]
+    if body:
+        score += ["--body", body]
+    with redirect_stdout(StringIO()) as output:
+        status = score_fn.main(score[2:])
+    if status not in (EXIT_MATCH, EXIT_MISMATCH, EXIT_UNVERIFIED):
+        return EXIT_ERROR
+    print(f"Target: {name}")
+    print(f"Seed command: {shlex.join(score)}")
+    report = json.loads(output.getvalue())
+    print(f"{report['verdict']}  score={report['score']}  "
+          f"exact={report['exact_insns']}/{report['target_insns']}")
+    if report["differences"]:
+        first = report["differences"][0]
+        location = (f"target #{first['index_t']}" if first["index_t"] is not None
+                    else f"candidate #{first['index_m']}")
+        print(f"First difference: {first['kind']} at {location}: {first['detail']}")
+    if status == EXIT_UNVERIFIED:
+        for reference in report["references"]:
+            print(f"Reference: {reference['reference']} ({reference['status']})")
+    if park:
+        print(f"Park history (historical, may use a different seed): {park}")
+    if status == EXIT_MATCH:
+        print("Next: use the project strict verification and promotion workflow.")
+    elif park and "next:" in park.lower():
+        comparison = score.copy()
+        if body:
+            comparison[-1] = "work/next-hypothesis.c"
+        else:
+            comparison[3] = "work/next-hypothesis.c"
+        print("Next: make one candidate for the park's next hypothesis, then compare it:")
+        print(f"  {shlex.join(comparison)}")
+    elif status == EXIT_UNVERIFIED:
+        print("Next: investigate the unverified relocation or data references above.")
+    elif not park:
+        search = ["python3", "tools/variant_search.py", name, source, "--limit", "8"]
+        if body:
+            search += ["--body", body]
+        print(f"Next bounded search (if the first difference suggests a source rewrite): {shlex.join(search)}")
+    else:
+        print("Next: inspect the parked results and choose a different hypothesis.")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--start", nargs="*", metavar="UNIT [FN]",
                     help="start a plan item (with --item ID) or, off plan, a unit sprint")
+    ap.add_argument("--resume-target", nargs=2, metavar=("FN", "SOURCE"),
+                    help="print a live score, first difference and park handoff without claiming work")
+    ap.add_argument("--body", help="with --resume-target: candidate definition to splice into SOURCE")
     ap.add_argument("--item", help="the config/plan.toml item to start (with --start)")
     ap.add_argument("--start-lane", choices=["sweep", "near-misses"], help="start an automatic lane (off plan)")
     ap.add_argument("--off-plan", metavar="REASON",
@@ -799,6 +861,12 @@ def main(argv=None) -> int:
     ap.add_argument("--restart", action="store_true", help="replace an existing baseline and bench run")
     ap.add_argument("--force", action="store_true", help="start a unit or item another branch or checkout owns")
     args = ap.parse_args(argv)
+    if args.resume_target:
+        if args.start is not None or args.start_lane or args.item:
+            ap.error("--resume-target is a read-only report; run sprint start separately")
+        return resume_target(*args.resume_target, args.body)
+    if args.body:
+        ap.error("--body needs --resume-target")
     args.sweep_dir = args.sweep_dir or default_sweep_dir()
     if args.off_plan is not None and not args.off_plan.strip():
         ap.error("--off-plan needs a reason")
