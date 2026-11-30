@@ -3241,10 +3241,6 @@ function = "fn_801271A0"
 reason = "best 31/43: GCC reassociates the +0xA0/+0x18C00 chain (target keeps each step); next: find source shape that stops the const folding, permuter"
 
 [[parked]]
-function = "fn_80126B44"
-reason = "best 42/43: fsubs scheduled before clrlwi; next: permuter/statement order of timer vs count"
-
-[[parked]]
 function = "fn_80126584"
 reason = "best 114/122: only reg numbers differ (farg0 gets f25, limits f26-f28; target farg0 f28, limits f25-f27); ~16 candidates; next: permuter burst"
 

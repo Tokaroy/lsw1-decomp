@@ -592,8 +592,7 @@ extern f32 lbl_801ACD8C[];
 void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
     f32 step = lbl_801ACD8C[0];
     NUFORCESLOT *slot;
-    u8 count;
-    s32 v;
+    s32 remaining;
 
     if (slots[index].count != 0) {
         switch (mode) {
@@ -612,11 +611,10 @@ void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode)
         }
         slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
         slot->flag = 0;
-        v = (u8)(slot->count - 1);
+        remaining = slot->count - 1;
         slot->timer -= step;
-        slot->count = slot->count - 1;
-        if (v != 0) v = (s32)slot->src->next;
-        slot->src = (NUFORCEOBJECT *)v;
+        slot->count = remaining;
+        slot->src = (u8)remaining ? slot->src->next : 0;
         slots->state = 2;
     }
 }
