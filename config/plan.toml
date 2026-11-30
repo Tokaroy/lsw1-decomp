@@ -3336,3 +3336,7 @@ reason = "best 268/510: corrected player pointer stride and word-sized part look
 [[parked]]
 function = "fn_8011FB44"
 reason = "Best 93/98 from a typed C draft and reset-store ordering search. Scratch candidate pins the initial group to r11 and the single-object params pointer to r9. The loop clears +0xB0 before the params loads finish, and the single-object path clears +0xB0/+0xBC early. Next: test a shared typed reset helper that keeps the params loads and zero stores in retail order, then retry without the pins."
+
+[[parked]]
+function = "fn_8008911C"
+reason = "best 84/201 exact (211 emitted, two compiled candidates): reused the current NuVec declarations to reproduce the sweep. Correcting pointer-list strides gives 81/201 (209 emitted); both use a 0x60 frame instead of 0x68 and bdnz instead of the retail GPR countdown in the first loop. Next: recover the address-taken vector stack slots and the first loop counter lifetime from GC assembly."
