@@ -1591,6 +1591,8 @@ note = "No source file yet: the first slice scaffolds src/auto/game/force.c."
 
 [[stage.item]]
 id = "config-1"
+# fn_8010CCA0: two empty asm barriers keep the initial indexed load and buffer setup in order.
+# Next: try a separate first-character block without the barriers.
 functions = [
   "fn_8010C570",
   "fn_8010C8C8",
@@ -3262,9 +3264,6 @@ reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0
 function = "SmashForce"
 reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs target r26-r31 (target arg0=r30 hit=r29 src=r28; mine arg0=r29 hit=r28 src=r30), entry-find loop rotation differs (target keeps ok in r8/cr7 across loop); next: permuter run on SmashForce seed, try goto-style loop and reordering hit/ok decls"
 
-[[parked]]
-function = "fn_8010CCA0"
-reason = "best 55/57 (96.5%), strict score [1, 2, 0, -55, 0]: ProDG emits cmpwi 126/bgt for the 127-byte scan cap and retail uses cmpwi 127/bge; next: test a pre-increment loop latch with a distinct limit-exit block to keep the signed compare against 127."
 
 [[parked]]
 function = "fn_8010286C"
