@@ -238,3 +238,34 @@ void LoadLevelConfigFile(struct lbl_80409410_s *level)
         lbl_803ED4E0[size] = '\0';
     }
 }
+
+extern s32 NuAToI(char *);
+extern s32 lbl_8040B258;
+extern char lbl_801DC9F4[];
+extern char str_GameVar_COINTOTAL[], str_GameVar_LEVEL[], str_GameVar_NOSOUND[];
+
+s32 fn_8011A83C(s32 *argc, char ***argv)
+{
+    lbl_8040B258 = 0;
+    if (NuStrICmp(**argv, str_GameVar_COINTOTAL) == 0) {
+        ++*argv;
+        if (--*argc != 0) {
+            s32 total = lbl_8040B258 = NuAToI(**argv);
+
+            if (total < 0)
+                total = 0;
+            if (total > 1000000000)
+                total = 1000000000;
+            lbl_8040B258 = total;
+        }
+    } else if (NuStrICmp(**argv, str_GameVar_LEVEL) == 0) {
+        ++*argv;
+        if (--*argc != 0)
+            NuStrCpy(lbl_801DC9F4, **argv);
+    } else if (NuStrICmp(**argv, str_GameVar_NOSOUND) == 0) {
+        lbl_804086E8 = 1;
+    } else {
+        return 0;
+    }
+    return 1;
+}
