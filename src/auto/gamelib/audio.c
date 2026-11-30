@@ -1633,3 +1633,33 @@ void fn_8006D69C(f32 dt)
         }
     }
 }
+
+void fn_8006DA58(s32 id)
+{
+    s32 bank;
+    s32 bankBit;
+    s32 bit;
+    s32 index;
+    u16 *table;
+    u16 *entry;
+    u16 value;
+
+    if (id < 0)
+        return;
+    bank = lbl_803B6E04[id].bankBit;
+    bankBit = bank;
+    if ((u32)bank > 799)
+        return;
+    index = bank / 16;
+    if (index > 49)
+        return;
+    bit = bankBit & 15;
+    table = (u16 *)lbl_803D45B8;
+    /* Keep the table base first in the indexed halfword accesses. */
+    asm("" : "+r"(table));
+    entry = &table[index];
+    value = *entry;
+    /* Schedule the halfword load before materializing the bit mask. */
+    asm volatile("" : "+r"(value));
+    *entry = value | (1u << bit);
+}
