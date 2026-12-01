@@ -11720,3 +11720,85 @@ void NuHazeInit(void)
         }
     }
 }
+
+extern char lbl_801A2480[];
+extern char lbl_801A248C[];
+extern char lbl_801A2494[];
+extern char lbl_801A24A0[];
+extern char lbl_801A24D8[];
+extern char lbl_801A2508[];
+extern char lbl_801A2514[];
+extern char lbl_801A2524[];
+extern char lbl_801A2534[];
+extern char str_KaminoEReset_CannotFindTurret[];
+extern char str_KaminoEReset_CannotFindDoor[];
+extern s32 FindTurret(void *, char *);
+extern void (*fn_80009948(char *, s32))(char *, ...);
+
+struct kaminoe_ent_s {
+    s32 a, b, c, d;
+    u8 pad10;
+    u8 type;
+    u16 pad12;
+    s32 e;
+};
+
+struct kaminoe_lvl_s {
+    u8 pad0[0x64C];
+    struct kaminoe_ent_s ents[8];
+    s32 ent_count;
+};
+
+struct kaminoe_state_s {
+    s32 msg[3];
+    s32 chk[2];
+    struct kaminoe_ent_s *ent;
+    void *area;
+    u8 spec[0xC];
+    s32 turrets[5];
+    s32 doors[5];
+    u8 pad50[0x26];
+    s16 s76;
+};
+
+#define KAM ((struct kaminoe_state_s *)lbl_802DA6D8)
+#define KAMLVL ((struct kaminoe_lvl_s *)lbl_80409410)
+
+void KaminoEReset(void)
+{
+    char buf[0x10];
+    s32 i;
+
+    {
+        struct kaminoe_state_s *p = KAM;
+        memset(p, 0, sizeof(*p));
+    }
+    KAM->area = AISysFindArea((void *)lbl_80409410->unk2E8, lbl_801A2480);
+    if (NuSpecialFind(lbl_80409410->unk1C0, KAM->spec, lbl_801A248C, 1) != 0) {
+        fn_800135B0(KAM->spec);
+        KAM->s76 = fn_8005A5F8();
+    }
+    for (i = 0; i < 4; i++) {
+        sprintf(buf, lbl_801A2494, i + 1);
+        KAM->turrets[i] = FindTurret(lbl_80409410->turrets, buf);
+        if (KAM->turrets[i] == 0) {
+            fn_80009948(lbl_801A24A0, 0x1C2B)(str_KaminoEReset_CannotFindTurret, buf);
+        }
+        sprintf(buf, lbl_801A24D8, i);
+        KAM->doors[i] = FindObstacle((s32)lbl_80409410, buf);
+        if (KAM->doors[i] == 0) {
+            fn_80009948(lbl_801A24A0, 0x1C2E)(str_KaminoEReset_CannotFindDoor, buf);
+        }
+    }
+    KAM->msg[0] = SetAIMessage(lbl_80408F58, lbl_801A2508, 0, 0.0f);
+    KAM->msg[1] = SetAIMessage(lbl_80408F58, lbl_801A2514, 0, 0.0f);
+    KAM->msg[2] = SetAIMessage(lbl_80408F58, lbl_801A2524, 0, 0.0f);
+    KAM->chk[0] = CheckAIMessage(lbl_80408F58, lbl_801A20B4, 0);
+    KAM->chk[1] = CheckAIMessage(lbl_80408F58, lbl_801A2534, 0);
+    for (i = 0; i < KAMLVL->ent_count; i++) {
+        if (KAMLVL->ents[i].type == 0x2D) {
+            KAM->ent = &KAMLVL->ents[i];
+            break;
+        }
+    }
+}
