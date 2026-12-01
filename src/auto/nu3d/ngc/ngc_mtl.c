@@ -658,3 +658,38 @@ void fn_80032958(void *arg0) {
         fn_800316D4(lbl_8040ADB0);
     }
 }
+
+extern void fn_8003083C(s32, f32, f32);
+extern void DCFlushRange(void *, u32);
+extern struct nuvec_s lbl_8021FA2C[];
+
+struct ngc_30a98_s {
+    u8 pad0[8];
+    u16 count;
+    u8 padA[6];
+    struct nuvec_s **vtx;
+    u8 pad14[0x28];
+    u8 *idx;
+};
+
+void fn_80030A98(u32 *buf, struct ngc_30a98_s *arg1, s32 arg2, struct ngc_30a98_s *arg3)
+{
+    struct nuvec_s *src;
+    struct nuvec_s *out;
+    u8 *idx;
+    s32 i;
+
+    fn_8003083C(arg2, 0.1f, lbl_80407EF0);
+    src = *arg1->vtx;
+    *buf = (*buf + 0x1F) & ~0x1F;
+    out = (struct nuvec_s *)*buf;
+    *buf += arg1->count * sizeof(struct nuvec_s);
+    idx = arg1->idx;
+    for (i = 0; i < arg1->count; i++) {
+        out[i].x = src[i].x;
+        out[i].y = src[i].y + lbl_8021FA2C[idx[i]].x;
+        out[i].z = src[i].z;
+    }
+    DCFlushRange(out, arg1->count * sizeof(struct nuvec_s));
+    *arg3->vtx = out;
+}
