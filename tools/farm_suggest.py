@@ -8,13 +8,19 @@ or LSW1_FARM_SUGGEST_CMD is set. The command reads the prompt on stdin and write
 candidates on stdout in this form, with no other text:
 
     ===CANDIDATE 1===
-    <the whole C file>
+    <the target function's definition>
     ===CANDIDATE 2===
-    <the whole C file>
+    <the target function's definition>
     ===END===
 
+The prompt carries only the target function and the file-scope declarations it uses
+(types, externs, prototypes, tables); each candidate is spliced back into the full base.c
+with score_fn.splice_body before it is compiled. `--whole-file` restores the old exchange:
+the whole base.c in the prompt and whole files back.
+
 Each candidate is compiled with the target's compile.sh and scored with the permuter's
-scorer (the integer in output-N directories). The assembly listing in the prompt is
+scorer, run with the permuter's own command-line defaults (the integer in output-N
+directories). The assembly listing in the prompt is
 verify_fn.render, the same TARGET/MINE rows score_fn.py --diff prints. A candidate that
 compiles and scores at least as well as the seed (lower is better) is saved under
 NAME/suggest/bases/ and as output-SCORE-N. The best of those replaces base.c, unless a
@@ -28,6 +34,8 @@ Rounds, candidates, prompt bytes and the model-command timeout are bounded.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -45,6 +53,8 @@ import farm_yield  # noqa: E402
 import permute_objdump  # noqa: E402
 import permute_review  # noqa: E402
 import permute_setup as ps  # noqa: E402
+import score_fn  # noqa: E402
+import variant_search  # noqa: E402
 import verify_fn as vf  # noqa: E402
 
 ENV = "LSW1_FARM_SUGGEST_CMD"
@@ -151,6 +161,130 @@ def prompt_for(source: str, scored: Scored, candidates: int, limit: int) -> str:
     tail = "\nCurrent source:\n\n" + source
     if not source.endswith("\n"):
         tail += "\n"
+    return fit_prompt(header, diff, tail, limit)
+
+
+def declared_names(item: permute_review.Item) -> set[str]:
+    """Names a top-level item introduces: its own, struct/enum tags and enum constants."""
+    names = {item.name.split()[-1]} if item.kind != "other" else set()
+    toks = item.toks
+    # Only a type item defines a tag; `struct T *` in a prototype's parameters only uses it.
+    for i, tok in enumerate(toks[:-1] if item.kind in ("struct", "union", "enum", "typedef") else []):
+        if tok in ("struct", "union", "enum") and permute_review.is_ident(toks[i + 1]):
+            names.add(toks[i + 1])
+    if item.kind == "enum" or (item.kind == "typedef" and "enum" in toks):
+        names |= {t for t in toks if permute_review.is_ident(t)}
+    return names
+
+
+def used_names(toks: list[str]) -> set[str]:
+    """Identifiers a token run refers to. Member names after `.`/`->` and the declarators
+    inside a struct body (an identifier followed by `;`, `[`, `:` or `,`) are not uses."""
+    names: set[str] = set()
+    depth = 0
+    for i, tok in enumerate(toks):
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth = max(0, depth - 1)
+        if not permute_review.is_ident(tok):
+            continue
+        if i and toks[i - 1] in (".", "->"):
+            continue
+        nxt = toks[i + 1] if i + 1 < len(toks) else ""
+        if depth and nxt in (";", "[", ":", ",") and toks[i - 1] not in ("struct", "union", "enum"):
+            continue
+        names.add(tok)
+    return names
+
+
+def scoped_parts(source: str, name: str) -> tuple[str, str]:
+    """(declarations the function uses, the function definition), both from SOURCE.
+
+    The definition is SOURCE's own text. The declarations come from the same token parse
+    permute_review uses, normalised: types, externs, prototypes, tables and the helpers the
+    function reaches directly or through other declarations, in file order. Another function's
+    definition is kept in full only when it is static or inline (the compiler may inline it);
+    otherwise its prototype stands in."""
+    try:
+        fn = variant_search.find_function(source, name)
+    except variant_search.VariantError as exc:
+        raise ValueError(str(exc)) from exc
+    definition = source[len(fn.before):len(source) - len(fn.tail) + 1]
+    toks = permute_review.tokenize(definition)
+    brace = toks.index("{") if "{" in toks else len(toks)
+    # The definition's own name is not a use (dispatch tables list every function), unless the body recurses.
+    needed = (used_names(toks[:brace]) - {name}) | used_names(toks[brace:])
+    items = [it for it in permute_review.parse(source) if not (it.kind == "def" and it.name == name)]
+    chosen: set[int] = set()
+    changed = True
+    while changed:
+        changed = False
+        for index, item in enumerate(items):
+            if index in chosen or item.kind == "other" or not (declared_names(item) & needed):
+                continue
+            chosen.add(index)
+            needed |= used_names(item.toks)
+            changed = True
+    lines = []
+    for index in sorted(chosen):
+        item = items[index]
+        toks = item.toks
+        if item.kind == "def" and not ({"static", "inline", "__inline", "__inline__"} & set(permute_review.header(toks))):
+            toks = permute_review.header(toks) + [";"]
+        text = permute_review.format_text(permute_review.sort_leading_qualifiers(permute_review.normalize(toks)))
+        if text not in lines:  # the permuter's base repeats an extern once per use
+            lines.append(text)
+    return "\n".join(lines), definition
+
+
+def splice_candidate(source: str, name: str, body: str) -> str:
+    """SOURCE with its definition of NAME replaced by BODY (score_fn.splice_body)."""
+    try:
+        variant_search.find_function(body, name)
+    except variant_search.VariantError as exc:
+        raise ValueError(f"candidate does not define {name}") from exc
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            return score_fn.splice_body(source, name, body)
+    except variant_search.VariantError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def scoped_prompt_for(name: str, source: str, scored: Scored, candidates: int, limit: int) -> str:
+    """The function-scoped prompt: the definition and the declarations it uses, not the file."""
+    decls, definition = scoped_parts(source, name)
+    header = (
+        f"Improve the C function `{name}` so the ProDG GCC build matches the GameCube target.\n"
+        f"The permuter score is an integer; lower is better. The current score is {scored.score}.\n"
+        f"Exact instructions: {scored.exact}/{scored.target}. Verdict: {scored.verdict}.\n"
+        "\n"
+        f"Return exactly {candidates} replacement definitions of `{name}`. Each one is the complete\n"
+        "function (signature and body) after one specific edit: types, signedness, declaration\n"
+        "order, temporaries, volatile, loop shape, or an inline helper. The candidates must differ\n"
+        "from each other and from the current function. Each is spliced into the file in place of\n"
+        f"the current `{name}`; the declarations below stay as they are, so only add a file-scope\n"
+        "declaration or static helper before the function if the edit needs a new one. Do not\n"
+        "include commentary, markdown fences or tool calls.\n"
+        "\n"
+        "The only bytes on stdout are:\n"
+        "\n"
+        "===CANDIDATE 1===\n"
+        "<function definition>\n"
+        "===CANDIDATE 2===\n"
+        "<function definition>\n"
+        "...\n"
+        "===END===\n"
+        "\n"
+        "Assembly diff from score_fn.py --diff. Each row is TARGET then MINE. `!!` is a mismatch.\n"
+        "\n"
+    )
+    tail = f"\nDeclarations the function uses (unchanged):\n\n{decls}\n\nCurrent function:\n\n{definition}\n"
+    return fit_prompt(header, scored.diff.strip(), tail, limit)
+
+
+def fit_prompt(header: str, diff: str, tail: str, limit: int) -> str:
+    """HEADER + DIFF + TAIL within LIMIT bytes: the diff is what gives way, never the source."""
     room = limit - len(header.encode()) - len(tail.encode())
     if room < 0:
         raise ValueError(f"source does not fit in the {limit}-byte prompt bound")
@@ -178,6 +312,13 @@ def objdump_command(directory: Path) -> str:
     return command
 
 
+# The scorer settings of `permuter.py DIR` with no scoring flags. They are not the
+# `Scorer`/`Options` constructor defaults: `--no-ignore-branch-targets` is a store_false flag,
+# so the command line scores with ign_branch_targets=True while `Options` says False. Passing
+# the constructor default rescored Action_EngageOpponent's output-630 at 639 (2026-12-01).
+PERMUTER_SCORER = dict(stack_differences=False, algorithm="difflib", debug_mode=False, ign_branch_targets=True)
+
+
 def permuter_score(directory: Path, obj: Path) -> int:
     """The integer decomp-permuter writes into output-N, via its own scorer."""
     checkout = ps.permuter_checkout()
@@ -186,8 +327,7 @@ def permuter_score(directory: Path, obj: Path) -> int:
     if str(checkout) not in sys.path:
         sys.path.insert(0, str(checkout))
     from src.scorer import Scorer
-    scorer = Scorer(str(directory / "target.o"), stack_differences=False, algorithm="difflib",
-                    debug_mode=False, ign_branch_targets=False, objdump_command=objdump_command(directory))
+    scorer = Scorer(str(directory / "target.o"), objdump_command=objdump_command(directory), **PERMUTER_SCORER)
     score, _digest = scorer.score(str(obj))
     return int(score)
 
@@ -357,8 +497,15 @@ def change_summary(name: str, before: str, after: str) -> list[str]:
     return lines
 
 
+def build_prompt(name: str, source: str, seed: Scored, candidates: int, prompt_bytes: int,
+                 whole_file: bool) -> str:
+    if whole_file:
+        return prompt_for(source, seed, candidates, prompt_bytes)
+    return scoped_prompt_for(name, source, seed, candidates, prompt_bytes)
+
+
 def run_round(name: str, farm: Path, command: str, candidates: int, prompt_bytes: int,
-              candidate_bytes: int, timeout: float, now: float) -> int:
+              candidate_bytes: int, timeout: float, now: float, whole_file: bool = False) -> int:
     directory = farm / name
     missing = [part for part in NEEDED if not (directory / part).is_file()]
     if missing:
@@ -372,10 +519,12 @@ def run_round(name: str, farm: Path, command: str, candidates: int, prompt_bytes
         print(f"farm_suggest: {name}: seed does not score: {public_error(seed.error or '')}", file=sys.stderr)
         return 1
     try:
-        prompt = prompt_for(source, seed, candidates, prompt_bytes)
+        prompt = build_prompt(name, source, seed, candidates, prompt_bytes, whole_file)
     except ValueError as exc:
         print(f"farm_suggest: {name}: {exc}", file=sys.stderr)
         return 2
+    print(f"{name}: seed score {seed.score}; prompt {len(prompt.encode())} bytes "
+          f"({'whole file' if whole_file else 'function scoped'}, source {len(source.encode())} bytes)")
     suggest = directory / "suggest"
     suggest.mkdir(exist_ok=True)
     (suggest / f"round-{round_no:03d}-prompt.txt").write_text(prompt)
@@ -397,6 +546,10 @@ def run_round(name: str, farm: Path, command: str, candidates: int, prompt_bytes
         return 1
     try:
         texts = parse_candidates(raw, candidates, candidate_bytes)
+        if not whole_file:
+            texts = [splice_candidate(source, name, text) for text in texts]
+            if len(set(texts)) != len(texts):
+                raise ValueError("two candidates splice to the same file")
         if any(text == source for text in texts):
             raise ValueError("a candidate is identical to the seed")
     except ValueError as exc:
@@ -475,6 +628,9 @@ def main(argv=None) -> int:
     parser.add_argument("--candidate-bytes", type=int, default=DEFAULT_CANDIDATE_BYTES,
                         help=f"per-candidate size bound (default {DEFAULT_CANDIDATE_BYTES})")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help=f"model command timeout in seconds (default {DEFAULT_TIMEOUT})")
+    parser.add_argument("--whole-file", action="store_true",
+                        help="send the whole base.c and take whole files back (default: the target function and "
+                             "the declarations it uses, spliced back into base.c)")
     parser.add_argument("--show-prompt", action="store_true", help="print the prompt and exit; do not run a model")
     args = parser.parse_args(argv)
     if not NAME.fullmatch(args.name):
@@ -497,7 +653,8 @@ def main(argv=None) -> int:
             print(f"farm_suggest: {args.name}: seed does not score: {public_error(seed.error or '')}", file=sys.stderr)
             return 1
         try:
-            sys.stdout.write(prompt_for(source, seed, args.candidates, args.prompt_bytes))
+            sys.stdout.write(build_prompt(args.name, source, seed, args.candidates, args.prompt_bytes,
+                                          args.whole_file))
         except ValueError as exc:
             print(f"farm_suggest: {exc}", file=sys.stderr)
             return 2
@@ -514,7 +671,7 @@ def main(argv=None) -> int:
                   f"(--max-rounds {args.max_rounds})", file=sys.stderr)
             return 1
         code = run_round(args.name, farm, command, args.candidates, args.prompt_bytes,
-                         args.candidate_bytes, args.timeout, time.time())
+                         args.candidate_bytes, args.timeout, time.time(), args.whole_file)
         if code != 0:
             return code
     return code

@@ -545,7 +545,8 @@ prototype with an identical body is a real result: the `fn_800FC5C0` match came 
 
 **Model suggestions are opt-in.** The farm's random search spends no tokens.
 `tools/farm_suggest.py` is a separate command for a target whose best score has
-plateaued. It sends the current best source and the `score_fn.py --diff` listing to
+plateaued. It sends the target function, the declarations it uses and the
+`score_fn.py --diff` listing (`--whole-file`: the whole current best source) to
 a model command (`--model-cmd` or `LSW1_FARM_SUGGEST_CMD`) and scores the candidates
 the command prints. Nothing is invoked unless that command is set, and
 `permute_farm.sh` does not set it.
@@ -557,8 +558,9 @@ export LSW1_FARM_SUGGEST_CMD='claude -p --bare --model haiku --tools ""'
 python3 tools/farm_suggest.py NuPPLoadBuffer --farm "$(python3 tools/shared_work.py)/permute-farm"
 ```
 
-The command must print exactly `--candidates` whole files (default 8, at most 10)
-between `===CANDIDATE n===` lines and a final `===END===`, with no other text. A
+The command must print exactly `--candidates` replacement definitions of the target
+function (default 8, at most 10; whole files with `--whole-file`), each spliced back
+into the full `base.c` before it is scored, between `===CANDIDATE n===` lines and a final `===END===`, with no other text. A
 candidate that compiles and scores at least as well as the seed (permuter score,
 lower better) is saved under `NAME/suggest/bases/` and as `output-SCORE-N`. The best
 of those replaces `base.c`, so the next random run starts from it. A score of 0 is

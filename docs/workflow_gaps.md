@@ -68,7 +68,7 @@ median of 48 distinct candidates per park.
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
 | 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
-| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0 |
+| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0; function-scoped prompts 2026-12-01: 56 KB sources now fit the default bound, `suggest` lines 3 → 6, score gains 0 |
 | 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; `frame_gap_buffer` repair +8 drafts, 0 matches; type synthesis not built |
 
 ## 1. Stale task packs change scores
@@ -1018,8 +1018,45 @@ Two limits showed up. The AI script targets' farm sources are 56–58 KB, so the
 --candidates 1 --timeout 900`, because every candidate is a whole file. And the
 suggestion scorer rescored `Action_EngageOpponent`'s best output at 639, not the
 permuter's 630, so "at least as good as the seed" compared against a different number.
-Next step: send only the target function and the declarations it uses, and return
-function bodies instead of whole files.
+
+**Function-scoped prompts and the rescore fix (2026-12-01).** Both limits are fixed
+in `tools/farm_suggest.py`.
+
+- *Rescore mismatch.* Not the base, the object or the farm tools: `permuter_score`
+  built `Scorer(ign_branch_targets=False)`, the constructor default, while
+  `permuter.py DIR` sets `ign_branch_targets=True` (its `--no-ignore-branch-targets`
+  is a `store_false` flag, so the dataclass default and the command-line default
+  disagree). Scoring the permuter's own `debug_compiled_object.o` gave 639 and 630
+  with the flag off and on. After the fix `Action_EngageOpponent`'s `output-630-1`,
+  `base.c` and the 9.5 KB seed from round 1 all rescore at 630, and
+  `Action_SnapToSockPosition` (185) and `NuPPLoadBuffer` (145) equal the farm bests.
+  Round 1's "639" candidate was therefore a 630, equal to the seed, not worse.
+  The scorer settings are one constant (`PERMUTER_SCORER`) with a test that pins them and
+  one that checks them against a local permuter checkout. One residual difference: the
+  permuter compiles its own pretty-printed regeneration of `base.c`, `farm_suggest` the
+  text as written, under a different temporary file name (cc1 records it, so the
+  objects differ byte-wise). The permuter's own object, the regeneration and the raw
+  text all scored 630 here.
+- *Prompt size.* The prompt is the target function's own text, the declarations it
+  uses (types, structs, externs, prototypes, tables, found by a token closure over
+  `permute_review.parse`; the target's own name in a dispatch table is not a use, and
+  another function appears as its prototype unless it is `static` or `inline`) and the
+  diff. The model returns replacement definitions, which `score_fn.splice_body`
+  puts into the full `base.c` (new externs are kept, redeclared ones dropped). A
+  reply with no definition of the target is a recorded `parse` error. `--whole-file`
+  keeps the old exchange.
+
+| Target | Source | Prompt before | Prompt after | Round (4 candidates, Sonnet) |
+|---|---:|---:|---:|---|
+| `Action_EngageOpponent` | 58,063 B (round 1), 9,511 B now | 71,208 B, refused at the default 48,000 B | 22,670 B | scores 1080, 840, 640, 880 against seed 630; nothing kept |
+| `Action_SnapToSockPosition` | 55,944 B | 64,133 B, refused at 48,000 B | 17,148 B | 185, 385, 390, 2435 against seed 185; one equal candidate installed |
+| `NuPPLoadBuffer` | 3,315 B | 9,054 B | 6,136 B | 175, 145, 910, 145 against seed 145; two equal candidates held (permuter running) |
+
+`suggest` lines in the shared `yield.log`: 3 → 6. Score gains 0, `permuter-wins`
+items 0, no target reached 0. For Action_EngageOpponent the model gets most of its
+prompt from the 11 KB diff, so the next lever there is a shorter diff, not fewer
+declarations. The structural suggestions still produce equal scores at best; the
+farm still needs a better hypothesis class, not a bigger prompt bound.
 
 ### Whole-job trace and retry brief (2026-11-30)
 
