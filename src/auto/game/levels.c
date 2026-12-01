@@ -8019,6 +8019,55 @@ void BoltHitPlat(u8 *bolt) {
     }
 }
 
+void fn_80074880(void *, s32);
+extern s32 lbl_801A17AC[];
+void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuvec_s *direction);
+s32 fn_800CFEE8(f32 *a, f32 *b, f32 f1, f32 f2, f32 f3, f32 f4);
+void fn_800C582C(void *arg0);
+extern f32 lbl_801A1818[];
+
+s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg0) {
+    s8 *o;
+    s32 i;
+    s32 k;
+    f32 *q;
+    f32 r;
+    u8 *owner;
+
+    o = lbl_8040AEFC;
+    for (i = 0; i < lbl_80408888; i++, o += 0x1F4) {
+        if (*(s32 *)(o + 0x128) < 0 && (*(s32 *)(o + 0x198) == (s32)fn_800C5640 || *(s32 *)(o + 0x1A8) == (s32)PartKill_ForceThrow)
+            && !(*(f32 *)(o + 0x98) < *(f32 *)((s8 *)arg2 + 0))
+            && !(*(f32 *)(o + 0x8C) > *(f32 *)((s8 *)arg3 + 0))
+            && !(*(f32 *)(o + 0xA0) < *(f32 *)((s8 *)arg2 + 8))
+            && !(*(f32 *)(o + 0x94) > *(f32 *)((s8 *)arg3 + 8))
+            && !(*(f32 *)(o + 0x9C) < *(f32 *)((s8 *)arg2 + 4))
+            && !(*(f32 *)(o + 0x90) > *(f32 *)((s8 *)arg3 + 4))) {
+            for (k = 2; k >= 0; k--) {
+                if (arg0[0xE5] == 0 || k == 1) {
+                    r = *(f32 *)(o + 0xE4);
+                    if (fn_800CFEE8((f32 *)(o + 0x30), (f32 *)&arg1[k], r, r, farg0, farg0) != 0) {
+                        BoltDebris(arg0, arg1, k, (struct nuvec_s *)(o + 0x80));
+                        fn_8006DCD4(lbl_801A17AC, (s32)(arg0 + 0x84));
+                        owner = *(u8 **)arg0;
+                        if (owner != NULL && *(s32 *)(owner + 0x20C) < 0) {
+                            NewRumble(**(s32 **)(*(u8 **)(owner + 0xEEC) + 0x61C), lbl_801A1818[0]);
+                        }
+                        arg0[0xE3] = 0;
+                        if (*(s32 *)(o + 0x198) == (s32)fn_800C5640) {
+                            ((void (*)(void *, s32))fn_800C582C)(o, 0);
+                        } else {
+                            fn_80074880(o, 0);
+                        }
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 extern u8 lbl_803E029F[];
 extern f32 lbl_80408284;
 extern f32 lbl_80408288;

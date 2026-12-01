@@ -2994,10 +2994,6 @@ function = "GunganAInit"
 reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); taking base once/memset(base)/p-first/cast/comma forms (10 variants) all compile to the same 84; target keeps r9 live with an extra mr; next: permuter burst, make base a struct-typed global"
 
 [[parked]]
-function = "fn_800B6BBC"
-reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants plus 180 s focused permuter burst (6k iterations, best 160) and pt as nuvec_s*/for-init/arg1+6 forms no help; next: change declaration order of pt/p/r or loop-hoist via a struct of arg1"
-
-[[parked]]
 function = "fn_800B8BD4"
 reason = "best 53/127 (work/fn_800B8BD4/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
 
