@@ -6469,6 +6469,33 @@ void fn_800AC7AC(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) 
     }
 }
 
+extern char lbl_8019FD44[];
+
+void LoadCharacterScene(s32 *cursor, s32 *limit, struct nuhspecial_s *handle, char *name, s32 enabled)
+{
+    char path[0x80];
+    struct nuhspecial_s special;
+    s32 limit_copy;
+    register s32 original_limit asm("r28") = *limit;
+    struct nugscn_s *scene;
+
+    /* Schedule the limit load before the saved handle pointer move. */
+    asm("" : "+r"(original_limit));
+    handle->scene = NULL;
+    handle->special = NULL;
+    handle->display = NULL;
+
+    if (enabled) {
+        sprintf(path, lbl_8019FD44, name, name);
+        limit_copy = original_limit;
+        scene = (struct nugscn_s *)fn_8002A4B0(cursor, &limit_copy, (s32 *)path);
+        handle->scene = scene;
+        special = *handle;
+        handle->display = NuSpecialFind((s32)scene, (s32 *)&special, (s32 *)name, 1)
+                              ? special.display : NULL;
+    }
+}
+
 s32 fn_800AAE44(s32);
 extern s32 lbl_803E0470[];
 extern s32 lbl_8040B044;

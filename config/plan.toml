@@ -1014,7 +1014,7 @@ functions = [
   "NewRumble",
   "fn_800AC058",
   "NewRumbleAllPlayers",
-  "LoadCharacterScene",
+  "LoadCharacterScene", # Replace the r28 pin and empty barrier with natural limit-load scheduling.
   "fn_800AC384",
   "PauseMenu_HandleEntry2",
   "fn_800AC534",
@@ -3080,10 +3080,6 @@ reason = "best 136/140: matches the signed RNG conversion and the remainder afte
 [[parked]]
 function = "Menu_Unknown5_BuildOptions"
 reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
-
-[[parked]]
-function = "LoadCharacterScene"
-reason = "best 46/47: supplying both name arguments from the retail path format and copying the 12-byte special handle leaves only the incoming limit load and ref pointer move in reverse order; next: inspect the first-block ProDG scheduling dependencies with the existing nuhspecial_s type"
 
 [[parked]]
 function = "NewRumbleAllPlayers"
