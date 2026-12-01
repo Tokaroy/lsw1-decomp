@@ -18,6 +18,36 @@ class SprintFinishTests(unittest.TestCase):
         self.assertIsNone(sprint_finish.new_verified_names({}, {"existing": True}))
         self.assertIsNone(sprint_finish.new_verified_names(baseline, {"later_added": True}))
 
+    def test_later_queue_additions_use_the_kickoff_report_snapshot(self):
+        baseline = {"strict_baseline": {"queued": False},
+                    "matched_names": ["already_matched", "strict_only"]}
+        results = {"queued": True, "later_new": True, "already_matched": True,
+                   "strict_only": True, "later_failed": False}
+        self.assertEqual(sprint_finish.new_verified_names(baseline, results), ["queued", "later_new"])
+        # The kickoff queue check wins over the snapshot for a queued name.
+        self.assertEqual(sprint_finish.new_verified_names(
+            {"strict_baseline": {"x": True}, "matched_names": []}, {"x": True}), [])
+
+    def test_snapshot_records_matched_and_strict_only_names(self):
+        report = {"measures": {"matched_functions": 1, "matched_code": 8, "matched_code_percent": 1.0},
+                  "units": [{"name": "u", "functions": [
+                      {"name": "done", "fuzzy_match_percent": 100, "size": 4},
+                      {"name": "strict", "fuzzy_match_percent": 99.5, "size": 4},
+                      {"name": "near", "fuzzy_match_percent": 95, "size": 4},
+                      {"name": "far", "fuzzy_match_percent": 10, "size": 4}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "build" / "GL5E4F" / "report.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(report))
+            with unittest.mock.patch.object(sprint_finish, "ROOT", Path(tmp)), \
+                    unittest.mock.patch.object(sprint_finish.strict_gap, "verified",
+                                               return_value={"strict"}), \
+                    unittest.mock.patch.object(sprint_finish, "run") as run:
+                run.return_value = subprocess.CompletedProcess([], 0, "abc\n", "")
+                snap = sprint_finish.snapshot()
+        self.assertEqual(snap["matched_names"], ["done", "strict"])
+        self.assertEqual(snap["strict_only_functions"], 1)
+
     def test_parks_need_25_distinct_compiled_candidates(self):
         def scores(name, hashes):
             return [{"kind": "score", "t": i, "name": name, "verdict": "MISMATCH", "exact": 1, "target": 9,

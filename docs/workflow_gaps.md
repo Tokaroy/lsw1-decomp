@@ -47,7 +47,7 @@ median of 48 distinct candidates per park.
 | 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
 | 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
 | 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
-| 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
+| 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; late queue additions counted from the kickoff snapshot (2026-12-01); the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
 | 12 | [Functions are parked before 25 distinct hypotheses](#12-functions-are-parked-before-25-distinct-hypotheses) | distinct candidates; park recovery | fixed: `sprint_finish.py` refuses parks under 25; measured median 48, 3 of 3 parks at the floor |
 | 13 | [Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | baseline 0.13 s median score, 0.9 s finish build |
@@ -329,6 +329,16 @@ matches. Yield and plan warnings use the latter. Old baselines and newly added
 queue entries without a baseline result remain unknown; report byte deltas
 cannot replace the strict baseline because constant-pool differences and main
 changes affect them. Historical logs are preserved, not retroactively guessed.
+
+**Later queue additions (2026-12-01).** 33 of 161 finished bench runs still read
+"new matches unknown", nearly all because a verified name joined the queue after
+kickoff (the 2026-11-30 and 2026-12-01 `data` runs, `levels-8`, `debris-1`,
+`pickups-turret`). The kickoff snapshot now also records `matched_names`: every
+function at 100% in objdiff plus the strict-only set. A later queue addition is new
+when it is in neither. Only a legacy baseline without that snapshot stays unknown.
+Before: a run with any late addition records unknown. After: it records a count
+(`tests/test_sprint_finish.py`). Older records are not backfilled; their baselines
+were deleted with their worktrees.
 
 The benchmark logs also locate the effort problem: the second nuhgobj pass made
 only 2–4 scoring calls per unfinished function, while the nuportal pass spent

@@ -79,9 +79,14 @@ def snapshot() -> dict:
     ok = strict_gap.verified(path, report)
     gap = [r for r in strict_gap.candidates(report, 90.0) if r["name"] in ok]
     pct = m.get("matched_code_percent")
+    # Every function already matched (100% in objdiff) or strict-only at this snapshot: a
+    # later strict verification of a name outside this set is new work (new_verified_names).
+    done = sorted({fn["name"] for unit in report.get("units", []) for fn in unit.get("functions", [])
+                   if fn.get("fuzzy_match_percent") == 100} | {r["name"] for r in gap})
     return {"functions": int(m["matched_functions"]), "code": int(float(m["matched_code"])),
             "code_percent": None if pct is None else float(pct),
             "strict_only_functions": len(gap), "strict_only_bytes": sum(r["size"] for r in gap),
+            "matched_names": done,
             "dol_sha1": hashlib.sha1(DOL.read_bytes()).hexdigest() if DOL.is_file() else None,
             "head": run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()}
 
@@ -325,16 +330,25 @@ def hillclimb_record(base: dict | None, snap: dict) -> str:
 
 
 def new_verified_names(base: dict | None, results: dict[str, bool]) -> list[str] | None:
-    """New strict matches only when every successful result was checked at kickoff.
+    """New strict matches: verified now and not verified at kickoff.
 
-    Legacy baselines and later queue additions cannot prove novelty. Do not infer
-    it from the report delta: strict-only matches and main drift make that unsafe.
+    A name in the kickoff queue uses its strict check at kickoff (`strict_baseline`). A name
+    added to the queue later uses the kickoff report snapshot (`matched_names`: 100% in
+    objdiff, or strict-only at 90% or better). Only a legacy baseline without that snapshot
+    leaves novelty unknown. Never infer it from the report delta: strict-only matches and
+    main drift make that unsafe.
     """
-    before = (base or {}).get("strict_baseline")
+    base = base or {}
+    before = base.get("strict_baseline")
+    done = base.get("matched_names")
     names = [name for name, ok in results.items() if ok]
-    if before is None or any(name not in before for name in names):
+    if before is None:
         return None
-    return [name for name in names if not before[name]]
+    if done is None and any(name not in before for name in names):
+        return None
+    done = set(done or ())
+    return [name for name in names
+            if (not before[name] if name in before else name not in done)]
 
 
 def symbol_sizes(names) -> dict[str, int]:
