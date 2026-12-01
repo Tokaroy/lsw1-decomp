@@ -784,25 +784,6 @@ typedef struct {
 } NuPortalRoomSet;
 extern char lbl_80190A08[];
 
-static inline s32 portal_room_contains(NuPortalRoom* room, NuPortalVec3* position)
-{
-    f32 distance = 0.0f;
-    s16 j;
-    for (j = 0; j < room->plane_count; j++) {
-        NuPortalPlane* plane = &room->planes[j];
-        distance = position->x * plane->x + position->y * plane->y + position->z * plane->z + plane->d;
-        if (distance > 0.0f)
-            goto done;
-    }
-done:
-    {
-        s32 r = 0;
-        if (distance <= 0.0f)
-            r = 1;
-        return r;
-    }
-}
-
 s32 NuPortalWhichRoom(u8* scene, NuPortalVec3* position)
 {
     NuPortalRoomSet* set = (NuPortalRoomSet*)(scene + 0x88);
@@ -810,15 +791,32 @@ s32 NuPortalWhichRoom(u8* scene, NuPortalVec3* position)
     s16 count = 0;
     s16 i;
     s16 j;
-    f32 distance;
+    f32 distance = 0.0f;
     NuPortalRoom* room;
-    NuPortalPlane* plane;
     NuPortalRoom* first;
     NuPortalRoom* second;
     NuPortalPortal* portal;
     s16 index;
     for (i = 0; i < set->num_rooms; i++) {
-        if (portal_room_contains(&set->rooms[i], position)) {
+        s32 inside;
+        room = &set->rooms[i];
+        distance = 0.0f;
+        {
+            s16 k;
+            for (k = 0; k < room->plane_count; k++) {
+                distance = position->x * room->planes[k].x + position->y * room->planes[k].y
+                    + position->z * room->planes[k].z + room->planes[k].d;
+                if (distance > 0.0f)
+                    break;
+            }
+        }
+        if (distance <= 0.0f) {
+            inside = 1;
+            distance = 0.0f;
+        } else {
+            inside = 0;
+        }
+        if (inside) {
             first = &set->rooms[candidates[0]];
             second = &set->rooms[candidates[1]];
             if (count == 2) {

@@ -2352,10 +2352,6 @@ function = "drawClippedPortal"
 reason = "Best 132/137 (nuportal pass 2, 185 distinct compiled candidates). First debug-edge loop swaps address registers and loads float arguments in a different order; next: recover the array-element pointer or debug-line inline boundary."
 
 [[parked]]
-function = "NuPortalWhichRoom"
-reason = "Best 204/207 (nuportal pass 2, 62 distinct compiled candidates). Zero-constant address and final boolean initialization are scheduled differently; next: split containment return from the caller to recover constant lifetimes."
-
-[[parked]]
 function = "fn_80074A1C"
 reason = "best 52/89 (apimenu): target keeps points in r23 and copies to r29 in the loop; mine uses another register, or hoists the copy when a base local is added. Next: copy points to a local inside the outer loop body; try a for loop over the point index"
 
