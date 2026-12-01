@@ -3375,5 +3375,25 @@ function = "fn_800ED648"
 reason = "best compile-error sweep: m2c draft does not compile; next: fix the type errors on the large body and rescore"
 
 [[parked]]
+function = "fn_800E8910"
+reason = "best 72/131: f31 reg reuse solved via double-read of c+0x28; remaining prologue sched/CSE of 80408E9C loads; next: permuter burst, ordering of top loads (work/hc/fn_800E8910_best.c)"
+
+[[parked]]
+function = "NuHGobjEvalAnimBlend"
+reason = "best 59/161: struct copy of sp8 OK; extra saved reg (lis r26 hoists lbl_801A8E74 hi); next: cut hoisted symbol uses, pointer-alias layout (work/hc/NuHGobjEvalAnimBlend_best.c)"
+
+[[parked]]
+function = "fn_800EB3B8"
+reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f11/f1/f12 float reg assignment (target keeps var_f11 separate via fmr), case3 zero hoist, tail fn_8000ABDC fsubs operand order; next: permuter run, try separate float var for f8005A470 result"
+
+[[parked]]
+function = "MovePlayer_CIRCLE"
+reason = "best 147/231 (objdiff ~80%): compiles, 230 vs 231 insns; diffs: float reg numbering (kk f13 vs f12), CSE of one/zero consts, sth scheduling after SeekRot; donor opensaga move.cpp name-lead read (structure only, GC SeekRot args via f31=lbl_801A8FA4); next: permuter run, try k[] as address-taken local"
+
+[[parked]]
+function = "fn_800E83E4"
+reason = "best 230/331: mode u8 raw load differs (mr r11,r0/extsb order), frame 0x68 vs 0x70, f0 vs f13 temps in lbl_80409760 seek; next: permuter on seek block, split k[]/v[] locals"
+
+[[parked]]
 function = "fn_8009C2A4"
 reason = "354/516 exact (513 vs 516 insns, -0x260 exact frame): second half (seg%step, flags64&0x800 with 1.0f, if/else-if mode 1-5, *out_mtx=mtx[1]) matches structurally; only diff is loop 2 &idx[i] GIV (r19) vs lwzx without spilling position (r4) during spl04..spl10 setup; next: keep spl10->pts in caller-saved r10/r12 or permute loop 2"

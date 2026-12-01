@@ -8987,3 +8987,67 @@ void fn_800F0504(u8 *arg0, s32 arg1) {
     *(u16 *)(p + 0x1068) = *(u16 *)(p + 0x27E);
     *(u16 *)(p + 0x1066) = *(u16 *)(p + 0x27E);
 }
+
+extern f32 lbl_801A8E7C[];
+extern f32 lbl_801A8E80[];
+extern f32 lbl_801A8E84[];
+extern u8 lbl_803E8310[];
+extern u8 lbl_803E8328[];
+extern u8 lbl_803E8340[];
+extern u8 lbl_803E8358[];
+extern s32 fn_800D01C4(u8 *, u8 *, u8 *, s32, f32 *, f32);
+
+void fn_800E7684(u8 *p)
+{
+    f32 dist;
+    f32 limit;
+    f32 k;
+    f32 s;
+    f32 old;
+    s32 a;
+
+    if (lbl_803E8420[0] < lbl_801A8E7C[0]) {
+        return;
+    }
+    a = *(s32 *)(lbl_80409410 + 0x19C);
+    if (a != 3 && *(s32 *)(lbl_80409410 + 0x198) != 0x4D && a != 0xD) {
+        return;
+    }
+    if (*(s32 *)(lbl_80409410 + 0x19C) == 0xD) {
+        limit = lbl_801A8E80[0];
+    } else {
+        limit = lbl_801A8E7C[0];
+    }
+    fn_800D01C4(p + 0x90, lbl_803E8310, lbl_803E8310 + 0xC, 0, &dist, lbl_801A8E84[0]);
+    if (dist < limit) {
+        k = -((dist - limit) / limit);
+        old = *(f32 *)(p + 0xF3C);
+        s = *(f32 *)(*(u8 **)(*(u8 **)(p + 0x64) + 0x20) + 0x18);
+        goto apply1;
+    }
+    fn_800D01C4(p + 0x90, lbl_803E8328, lbl_803E8328 + 0xC, 0, &dist, lbl_801A8E84[0]);
+    if (dist < limit) {
+        k = -((dist - limit) / limit);
+        old = *(f32 *)(p + 0xF3C);
+        s = -*(f32 *)(*(u8 **)(*(u8 **)(p + 0x64) + 0x20) + 0x18);
+    apply1:
+        s = s * (k + k) + old;
+        *(f32 *)(p + 0xF3C) = s;
+    }
+    fn_800D01C4(p + 0x90, lbl_803E8340, lbl_803E8340 + 0xC, 0, &dist, lbl_801A8E84[0]);
+    if (dist < limit) {
+        k = -((dist - limit) / limit);
+        old = *(f32 *)(p + 0xF40);
+        s = -*(f32 *)(*(u8 **)(*(u8 **)(p + 0x64) + 0x20) + 0x18);
+        goto apply2;
+    }
+    fn_800D01C4(p + 0x90, lbl_803E8358, lbl_803E8358 + 0xC, 0, &dist, lbl_801A8E84[0]);
+    if (dist < limit) {
+        k = -((dist - limit) / limit);
+        old = *(f32 *)(p + 0xF40);
+        s = *(f32 *)(*(u8 **)(*(u8 **)(p + 0x64) + 0x20) + 0x18);
+    apply2:
+        s = s * (k + k) + old;
+        *(f32 *)(p + 0xF40) = s;
+    }
+}
