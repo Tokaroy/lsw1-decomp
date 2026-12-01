@@ -32,11 +32,11 @@ code compiled with ProDG GCC 2.95, plus HVQM4, the debugger driver and libsn.
 - **Mechanical repairs have stopped converting.** #117 improved 130 drafts by 5,018
   exact instructions and matched nothing. The two largest blocker classes are source
   shape, which no regex repair can recover:
-  `reloc:symbol+offset` (185 functions, 147 KB) is an untyped global table (in
-  `fn_80075C78`, retail indexes 32 entries of 0x6C bytes at `lbl_803D8280`; the draft
-  folds `+0x40` into the symbol), and `frame:smaller-same-gprs` (210 functions, 231 KB)
-  is a missing local or inlined helper (in `fn_80066498`, retail's frame is 16 bytes
-  bigger with nothing stored there). A type or helper written once fixes every user.
+  `reloc:symbol+offset` and `frame:smaller-same-gprs`. On the 2026-12-01 sweep they
+  hold 78 and 117 unmatched functions, nearly all below 80% exact. The table class
+  spreads over about 60 base symbols, with at most 9 users each, so a type written once
+  fixes one or two instructions in a few functions, not a match
+  ([gap 33](workflow_gaps.md#33-table-and-frame-sweep-classes-are-tags-not-causes)).
 - **Callee prototypes block callers.** Recorded plateaus wait on callee signatures
   (`fn_8014BEB0`, `fn_8009EC80`), and the sweep's prototype repairs work only when a
   prototype exists. 33 unmatched functions have ten or more unmatched callers each
