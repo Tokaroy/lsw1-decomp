@@ -1641,7 +1641,7 @@ void fn_8014EBBC(void) {
 }
 
 s32 NuVecAdd(f32 *, f32 *, void *);
-s32 NuVecRotateY(f32 *, f32 *, u16);
+void NuVecRotateY(void *, void *, s32);
 extern f32 fn_8000C038(void);
 s32 fn_8014D5A0(f32 *);
 extern char MenuHeader[];
@@ -1974,4 +1974,80 @@ void fn_8014D7C8(void)
             }
         }
     }
+}
+
+extern void NuVecInvMtxRotate(void *, void *, void *);
+extern void NuVecRotateZ(void *, void *, s32);
+extern void NuVecRotateX(void *, void *, s32);
+extern s32 fn_8000ABDC(f32, f32);
+extern void fn_8000E608(void *, s32);
+
+struct pod_vec4_s {
+    struct pod_vec_s xyz;
+    f32 w;
+};
+
+struct pod_bank_s {
+    u8 transform[0x5C];
+    f32 field5C;
+    u8 pad60[0x10];
+    s32 pitch;
+    s32 yaw;
+};
+
+void fn_8014DB7C(struct pod_bank_s *fighter, struct pod_vec_s *direction, s32 fixedBank, f32 weight)
+{
+    struct pod_vec4_s localDirection, axis;
+    struct pod_vec_s *local = &localDirection.xyz;
+    struct pod_vec_s *rotation;
+    struct pod_vec4_s *axisPtr;
+    s32 yaw, pitch;
+    s16 turn;
+    f32 zero, one, bank;
+
+    NuVecInvMtxRotate(local, direction, &fighter->transform);
+    yaw = (s16)fn_8000ABDC(localDirection.xyz.x, localDirection.xyz.z);
+    fighter->yaw = yaw;
+    NuVecRotateY(local, local, -yaw);
+    pitch = (s16)fn_8000ABDC(localDirection.xyz.y, localDirection.xyz.z);
+    fighter->pitch = pitch;
+    fn_8000E498(&fighter->transform, yaw);
+    fn_8000E318(&fighter->transform, -pitch);
+
+    if (fixedBank) {
+        fn_8000E608(&fighter->transform, 0x200);
+        return;
+    }
+
+    axisPtr = &axis;
+    rotation = &axisPtr->xyz;
+    yaw = (s16)fn_8000ABDC(direction->x, direction->z);
+    NuVecRotateY(rotation, direction, -yaw);
+    pitch = (s16)fn_8000ABDC(axis.xyz.y, axis.xyz.z);
+
+    one = 1.0f;
+    zero = 0.0f;
+    axis.xyz.x = one;
+    axisPtr->xyz.y = zero;
+    axisPtr->xyz.z = zero;
+    axisPtr->w = zero;
+    NuVecRotateZ(rotation, rotation, (s16)fighter->field5C + 0x4000);
+    NuVecRotateX(rotation, rotation, -pitch);
+    NuVecRotateY(rotation, rotation, yaw);
+    NuVecInvMtxRotate(rotation, rotation, &fighter->transform);
+
+    turn = (s16)fn_8000ABDC(axis.xyz.x, axis.xyz.y);
+    if ((f32)turn > lbl_80408E9C * 24000.0f) {
+        turn = (s16)(lbl_80408E9C * 24000.0f);
+    }
+    if ((f32)turn < lbl_80408E9C * -24000.0f) {
+        turn = (s16)(lbl_80408E9C * -24000.0f);
+    }
+    bank = turn;
+    if (weight > 2.0f) {
+        bank = zero;
+    } else if (weight > one) {
+        bank *= 2.0f - weight;
+    }
+    fn_8000E608(&fighter->transform, -(s16)bank);
 }
