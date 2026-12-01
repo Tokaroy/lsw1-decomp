@@ -114,26 +114,28 @@ moving a boundary, and keep the DOL matching. Three leads fall inside the DP's
 | `game/levels` | `0x800AB85C` | `0x800AB85C..0x800C0164` | 42 pairs through `fn_800AC728` lie in x86 `creature.c`, 89 from `0x800C0164` in `levels.c`. Start is after `0x800AC7AC`. |
 | `ai/aisys/aisys` | `0x80085A50` | `0x8007E3CC..0x80085A50` before correction | The audit supports `fn_8008386C` at x86 `0x004E0D00` and gives a partial match for `fn_800838EC` at `0x004E1DA0`. The GC pools settle the boundary below. |
 
-Checked against GC code (not applied: either move turns part of an auto unit into
-another TU, so it needs the `.sdata`/`.bss` boundaries reviewed and a relinked DOL):
+Checked against GC code:
 
-- `camera/socksys`: **confirmed `0x80095BA0`.** `fn_80095B58` and `fn_80095B7C`
+- `camera/socksys`: **confirmed `0x80095BA0`.** Applying it still needs a review
+  of writable data boundaries and a relinked DOL. `fn_80095B58` and `fn_80095B7C`
   are `0x24` wrappers whose only references are pointers stored by `0x80094C88`
   inside the apiobject run. The apiobject `.rodata` ends before the `VuMath.h`
   copy at `0x8019DFD8`, which starts socksys `.rodata` (a copy opens each
   including TU; see [stripped constant pools](#stripped-constant-pools-and-tu-starts)).
   The `sock_*` strings follow at `0x8019E024`, and `fn_80095BA0` is the first
   user of the `socksys.c` path at `0x8019E0A0`.
-- `game/levels`: **confirmed that creature.c runs to `0x800AC8C8`.** The
+- `game/levels`: **creature.c runs to `0x800AC8C8`.** The
   creature.c `.rodata` (path at `0x8019FA38`) ends before the `VuMath.h` copy at
   `0x8019FF20`, which opens the next TU. `fn_800AC7AC` is creature.c's last user,
   and `fn_800AC85C`, which has no literals, is referenced only as a pointer from
   creature code (`0x800AB774`). `fn_800AC8C8` starts the next literal block, which
-  runs to the `VuMath.h` copy at `0x801A0070` that opens the TU after it. The 0x800AB85C..0x800AC8C8 functions in
-  `src/auto/game/levels.c` (33, 17 of them at 100%) would have to move with the boundary.
-  The TU from `0x800AC8C8` has no path string, so it is an anonymous TU
-  absorbed into `game/levels`, not necessarily `levels.c`, whose x86 pairs
-  start at `0x800C0164`.
+  runs to the `VuMath.h` copy at `0x801A0070` that opens the TU after it.
+  The split names that intervening TU `gamecamera.c` based on Mac camera
+  pairs including `UpdateGameCameraShake` and `JudderGameCamera`.
+  The bundled `game/levels` comparison unit now starts at `0x800B02F0`,
+  the proposed `menu/MenuSystem.c` boundary. The first `levels.c` x86 pairs
+  start at `0x800C0164`. Cross-unit references to writable data use the
+  existing fallback splits. The relinked DOL is byte-identical.
 
 Single-pair leads inside `nuportal_gen`, `nucamera` and `nusound` are PC
 platform files or inlining, not GC boundaries. `game/levels` also maps to more

@@ -272,10 +272,16 @@ auto/game/main.c:
 	.rodata     start:0x8019E608 end:0x8019EBE4
 
 auto/game/creature.c:
-	.text       start:0x800A20AC end:0x800AB85C
+	.text       start:0x800A20AC end:0x800AC8C8
+	.rodata     start:0x8019FA30 end:0x8019FF20
+
+auto/game/gamecamera.c:
+	.text       start:0x800AC8C8 end:0x800B02F0
+	.rodata     start:0x8019FF20 end:0x801A0070
 
 auto/game/levels.c:
-	.text       start:0x800AB85C end:0x800DBDE0
+	.text       start:0x800B02F0 end:0x800DBDE0
+	.rodata     start:0x801A0070 end:0x801A56C8
 
 auto/game/obstacle.c:
 	.text       start:0x800DBDE0 end:0x80108CCC

@@ -1,4 +1,13 @@
 #include "game/levels.h"
+#include "numath/VuMath.h"
+
+void DebugMenu_ToggleOption1(s32, s32);
+s32 DebugMenu_ToggleOption2(void);
+void fn_800AB98C(void *);
+void fn_800ABF7C(void *);
+s32 fn_800AC304(s32);
+struct levels_ac698_s;
+void fn_800AC698(struct levels_ac698_s *);
 
 extern f32 lbl_8019FEDC[];
 extern f32 lbl_801A4EC0[];
@@ -34,21 +43,6 @@ extern s32 lbl_804093D8;
 extern s32 lbl_804093DC;
 extern f32 lbl_8040B0C8;
 extern s32 lbl_8040B164;
-
-s32 DebugMenu_ToggleOption2(void)
-{
-    return lbl_801D5744[0];
-}
-
-s32 fn_800AFF48(void)
-{
-    return lbl_801D5768[0];
-}
-
-void fn_800AFF54(void)
-{
-
-}
 
 void Menu_Unknown15_Enter(void)
 {
@@ -86,21 +80,6 @@ void fn_800CF02C(void)
 void fn_800CF0B4(void)
 {
     lbl_804093B8 = 115;
-}
-
-void fn_800ABF60(u8* a)
-{
-    f32 t0 = lbl_8019FEDC[0];
-    *(u8*)(a + 16) = 0;
-    *(f32*)(a + 12) = t0;
-    *(f32*)(a + 4) = t0;
-}
-
-void fn_800B02E0(f32 x, f32 y, f32 z, u8* a)
-{
-    *(f32*)(a + 328) = x;
-    *(f32*)(a + 332) = y;
-    *(f32*)(a + 336) = z;
 }
 
 void fn_800CC6C4(void)
@@ -221,34 +200,7 @@ extern void *gPlayerPointers[];
 extern void *lbl_80409004;
 extern void *lbl_80409008;
 
-void fn_800ABCC8(void) {
-    if (((void *) (*(void **)((s8 *)(gPlayer1Pointer) + (0))) != NULL) && ((*(s32 *)((s8 *)((*(void **)((s8 *)(gPlayer1Pointer) + (0)))) + (0x20C))) & 0x01000000)) {
-        lbl_80409004 = (*(void **)((s8 *)(gPlayer1Pointer) + (0)));
-        if (((void *) (*(void **)((s8 *)(gPlayer1Pointer) + (4))) != NULL) && ((*(s32 *)((s8 *)((*(void **)((s8 *)(gPlayer1Pointer) + (4)))) + (0x20C))) & 0x01000000)) {
-            lbl_80409008 = (*(void **)((s8 *)(gPlayer1Pointer) + (4)));
-            return;
-        }
-        lbl_80409008 = NULL;
-        return;
-    }
-    if (((void *) gPlayerPointers[0] != NULL) && ((*(s32 *)((s8 *)(gPlayerPointers[0]) + (0x20C))) & 0x01000000)) {
-        lbl_80409004 = gPlayerPointers[0];
-        lbl_80409008 = NULL;
-        return;
-    }
-    lbl_80409004 = NULL;
-}
-
 extern s32 lbl_804091F8;
-
-s32 fn_800AC658(void *arg0) {
-    s32 temp_r0;
-
-    if (((s32) lbl_804091F8 == 0) && ((s16) (*(s16 *)((s8 *)(arg0) + (0x1074))) == 0xD) && ((temp_r0 = (*(s32 *)((s8 *)(lbl_80409410) + (0x19C))), ((temp_r0 == 9) != 0)) || (temp_r0 == 0xB))) {
-        return 1;
-    }
-    return 0;
-}
 
 s32 fn_80028238(s32);
 
@@ -587,7 +539,7 @@ void fn_800CF214(void) {
 }
 
 s32 ResetPlayerContexts(void *);
-s32 fn_800ABA78();
+s32 fn_800ABA78(void *);
 s32 fn_800AC020(s32, f32);
 s32 fn_801044F0(void *);
 extern f32 lbl_801A5258[];
@@ -599,7 +551,7 @@ void DeactivatePlayer(void *arg0, f32 farg0) {
     temp_r9 = (*(void **)((s8 *)(arg0) + (0xEEC)));
     if ((s32) (*(u8 *)((s8 *)(temp_r9) + (0x7DF))) != 0x1B) {
         temp_f31 = (*(f32 *)((s8 *)(temp_r9) + (0x6AC)));
-        fn_800ABA78();
+        fn_800ABA78(arg0);
         ResetPlayerContexts((*(void **)((s8 *)(arg0) + (0xEEC))));
         (*(f32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x6AC))) = temp_f31;
         (*(u8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7DF))) = 0x1BU;
@@ -2220,25 +2172,6 @@ void InitDoors(void) {
 extern const f32 lbl_8019FEE0[];
 extern f32 lbl_80408E9C;
 
-void fn_800ABF7C(void *arg0) {
-    f32 temp_f13;
-    f32 temp_f13_2;
-    u8 temp_r9;
-
-    temp_f13 = (*(f32 *)((s8 *)(arg0) + (0xC)));
-    if (temp_f13 > lbl_8019FEE0[0]) {
-        (*(f32 *)((s8 *)(arg0) + (0xC))) = (f32) (temp_f13 - lbl_80408E9C);
-    }
-    temp_f13_2 = (*(f32 *)((s8 *)(arg0) + (4)));
-    if (temp_f13_2 > lbl_8019FEE0[0]) {
-        (*(f32 *)((s8 *)(arg0) + (4))) = (f32) (temp_f13_2 - lbl_80408E9C);
-    }
-    temp_r9 = (*(u8 *)((s8 *)(arg0) + (0x10)));
-    if ((s32) temp_r9 != 0) {
-        (*(u8 *)((s8 *)(arg0) + (0x10))) = (u8) (temp_r9 - 1);
-    }
-}
-
 extern f32 lbl_801A1A08[];
 
 s32 fn_800BA244(s32 *arg0)
@@ -2287,9 +2220,12 @@ extern s32 lbl_8040AF94;
 extern u8 lbl_8040B060[];
 extern s32 lbl_8040B154;
 
-#define MAULF_FORCE(i, bit) \
-    if (lbl_803EAEC4[i] != 0) { \
-        ia = NuSpecialGetInstAnim((struct nuhspecial_s *)(lbl_803EAEC4[i] + 4)); \
+extern s32 lbl_803EAEC8[];
+extern s32 lbl_803EAECC[];
+
+#define MAULF_FORCE(force, bit) \
+    if ((force) != 0) { \
+        ia = NuSpecialGetInstAnim((struct nuhspecial_s *)((force) + 4)); \
         if (ia != NULL) { \
             if (ia->flags < 0) { \
                 if (!(lbl_8040B154 & bit)) { \
@@ -2363,9 +2299,9 @@ void MaulFUpdate(void) {
             }
         }
     }
-    MAULF_FORCE(0, 1)
-    MAULF_FORCE(1, 2)
-    MAULF_FORCE(2, 4)
+    MAULF_FORCE(lbl_803EAEC4[0], 1)
+    MAULF_FORCE(lbl_803EAEC8[0], 2)
+    MAULF_FORCE(lbl_803EAECC[0], 4)
     MAULF_SPECIAL(lbl_803EAD48, 8)
     MAULF_SPECIAL(lbl_803EAD54, 0x10)
     MAULF_SPECIAL(lbl_803EAD60, 0x20)
@@ -2643,39 +2579,7 @@ void fn_800CCAFC(s32 arg0) {
 
 extern s32 lbl_803E8284[];
 
-s32 fn_800ABA50(void *arg0) {
-    s32 temp_r3;
-
-    temp_r3 = lbl_803E8284[(*(u8 *)((s8 *)(*(void **)((s8 *)arg0 + 0xEEC)) + 0x7B1)) & 7];
-    if (temp_r3 == 0) {
-        return lbl_803E8284[0];
-    }
-    return temp_r3;
-}
-
 extern u8 NuTimeBar_DefaultColours[];
-
-s32 fn_800AC304(s32 arg0) {
-    u8 *var_r9;
-    u8 temp_r0;
-
-    var_r9 = NuTimeBar_DefaultColours;
-    if ((s32) NuTimeBar_DefaultColours[0] != 0xFF) {
-loop_1:
-        if ((s32) (*(u8 *)((s8 *)(var_r9) + (0))) == arg0) {
-            return 1;
-        }
-        temp_r0 = (*(u8 *)((s8 *)(var_r9) + (1)));
-        var_r9 += 1;
-        if ((s32) temp_r0 == 0xFF) {
-            /* Duplicate return node #4. Try simplifying control flow for better match */
-            goto done;
-        }
-        goto loop_1;
-    }
-done:
-    return 0;
-}
 
 s32 fn_8002B3A0(s32);
 extern void *lbl_80408DF0;
@@ -2707,27 +2611,6 @@ void fn_800D4C00(s32 arg0) {
 extern f32 lbl_8019FF08[];
 extern f32 lbl_8019FF0C[];
 extern s32 lbl_8040AF5C;
-
-f32 fn_800AC178(struct nuvec_s *arg0, f32 farg0, f32 farg1, f32 farg2) {
-    struct nuvec_s sp8;
-    f32 temp_f0;
-    f32 temp_f1;
-    f32 temp_f28;
-
-    temp_f28 = lbl_8019FF08[0];
-    if (!(farg2 <= temp_f28)) {
-        NuVecSub(&sp8, arg0, lbl_8040AF5C + 0x30);
-        temp_f0 = (*(f32 *)&(sp8));
-        temp_f1 = (sp8.z * sp8.z) + ((temp_f0 * temp_f0) + (sp8.y * sp8.y));
-        if (temp_f1 < (farg1 * farg1)) {
-            if (temp_f1 > (farg0 * farg0)) {
-                return farg2 * (lbl_8019FF0C[0] - ((NuFsqrt(temp_f1) - farg0) / (farg1 - farg0)));
-            }
-            return farg2;
-        }
-    }
-    return temp_f28;
-}
 
 s32 Menu_CloseCurrent();
 s32 fn_800C9648(s32, s32);
@@ -2771,19 +2654,6 @@ void SceneSelect_HandleSelection(void *arg0) {
 s32 fn_800D05E0(void *);
 extern void *lbl_80409430;
 extern s32 lbl_8040B058;
-
-void fn_800AB85C(void) {
-    s32 var_r30;
-    void *var_r31;
-
-    var_r30 = 0;
-    var_r31 = lbl_80409430;
-    for (; var_r30 < (s32)lbl_8040B058; var_r30 += 1, var_r31 += 0x1098) {
-            if (((s32) (*(s32 *)((s8 *)(var_r31) + (0x20C))) < 0) && ((*(s32 *)((s8 *)(var_r31) + (0x208))) & 0x400)) {
-                fn_800D05E0(var_r31);
-            }
-    }
-}
 
 s32 fn_800131B8(s32 *);
 void fn_8006DE5C(s32, s32);
@@ -2868,47 +2738,6 @@ block_16:
 extern f32 lbl_8019FE90[];
 extern f32 lbl_8019FE94[];
 extern f32 lbl_8019FE98[];
-s32 SetPlayerOnSurface(void *arg0, s32 arg1)
-{
-  f32 temp_f0;
-  f32 temp_f0_2;
-  f32 temp_f0_3;
-  f32 temp_f10;
-  f32 temp_f11;
-  f32 temp_f12;
-  s32 var_r10;
-  var_r10 = 0;
-  if ((!((*((s32 *) (((s8 *) (*((void **) (((s8 *) lbl_80409410) + 0x1A8)))) + 4))) & 0x20)) && ((*((f32 *) (((s8 *) arg0) + 0x220))) != lbl_8019FE90[0]))
-  {
-    if (((s16) (*((s16 *) (((s8 *) arg0) + 0x1074)))) == 0xF)
-    {
-      temp_f0 = (*((f32 *) (((s8 *) arg0) + 0x101C))) * (*((f32 *) (((s8 *) arg0) + 0xB8)));
-      *((f32 *) (((s8 *) arg0) + 0x70)) = (f32) ((*((f32 *) (((s8 *) arg0) + 0x70))) - temp_f0);
-      *((f32 *) (((s8 *) arg0) + 0x94)) = (f32) ((*((f32 *) (((s8 *) arg0) + 0x94))) - temp_f0);
-    }
-    if (arg1 == 2)
-    {
-      temp_f0_2 = ((*((f32 *) (((s8 *) arg0) + 0x18C))) - ((*((f32 *) (((s8 *) arg0) + 0x101C))) * (*((f32 *) (((s8 *) arg0) + 0xB8))))) + lbl_8019FE94[0];
- do { *((f32 *) (((s8 *) arg0) + 0x94)) = temp_f0_2; } while (0);
-      *((f32 *) (((s8 *) arg0) + 0x70)) = temp_f0_2;
-      *((f32 *) (((s8 *) arg0) + 0xAC)) = temp_f0_2;
-    }
-    temp_f10 = *((f32 *) (((s8 *) arg0) + 0x220));
-    temp_f11 = *((f32 *) (((s8 *) arg0) + 0x101C));
-    temp_f12 = *((f32 *) (((s8 *) arg0) + 0xB8));
-    if ((arg1 == 0) || (!(((temp_f11 * temp_f12) + (*((f32 *) (((s8 *) arg0) + 0x70)))) > (temp_f10 + lbl_8019FE94[0]))))
-    {
-      var_r10 = 1;
-      temp_f0_3 = (temp_f10 - (temp_f11 * temp_f12)) + lbl_8019FE94[0];
-      *((f32 *) (((s8 *) arg0) + 0x94)) = temp_f0_3;
-      *((f32 *) (((s8 *) arg0) + 0x70)) = temp_f0_3;
-      do { *((f32 *) (((s8 *) arg0) + 0xAC)) = temp_f0_3; } while (0);
-    }
-    *((f32 *) (((s8 *) arg0) + 0x7C)) = (f32) lbl_8019FE98[0];
-  }
-  return var_r10;
-}
-
 extern const f32 lbl_801A5268[];
 extern const f32 lbl_801A526C[];
 extern const f32 lbl_801A5270[];
@@ -2974,15 +2803,13 @@ void GunganBReset(void) {
 
 s32 fn_801261FC(void *, s32);
 
-s32 fn_800ABA78(void *arg0) {
-    return fn_801261FC(arg0, 0);
-}
-
 f32 NuFsqrt(f32);
 s16 fn_8000ABDC(f32, f32);
 extern u16 lbl_8040B05C;
 extern s16 lbl_8040B120;
-extern s32 lbl_8040B124;
+/* These retail symbols overlap. The halfword read follows the word store. */
+extern volatile s32 lbl_8040B124;
+extern volatile u16 lbl_8040B126;
 
 
 void fn_800CFE08(void *arg0, u16 *arg1, s16 *arg2) {
@@ -2990,6 +2817,7 @@ void fn_800CFE08(void *arg0, u16 *arg1, s16 *arg2) {
     f32 temp_f1;
     f32 temp_f31;
     s16 temp_r3;
+    u16 angle;
 
     temp_r3 = fn_8000ABDC((*(f32 *)((s8 *)(arg0) + (0))), (*(f32 *)((s8 *)(arg0) + (8))));
     lbl_8040B120 = temp_r3;
@@ -3000,47 +2828,17 @@ void fn_800CFE08(void *arg0, u16 *arg1, s16 *arg2) {
     temp_f0 = (*(f32 *)((s8 *)(arg0) + (0)));
     temp_f31 = (*(f32 *)((s8 *)(arg0) + (4)));
     lbl_8040B124 = -fn_8000ABDC(temp_f31, NuFsqrt((temp_f0 * temp_f0) + (temp_f1 * temp_f1)));
-    lbl_8040B05C = ((u16 *)&lbl_8040B124)[1];
+    angle = lbl_8040B126;
+    lbl_8040B05C = angle;
     if (arg1 != NULL) {
-        *arg1 = ((u16 *)&lbl_8040B124)[1];
+        *arg1 = angle;
     }
 }
 
 f32 fn_8000ED40(f32);
-extern const f32 lbl_801A0054[];
-extern const f32 lbl_801A0058[];
 
 typedef struct { char pad[0x130]; f32 f130; f32 f134; char pad2[0x176-0x138]; s8 b176; s8 b177; } AFFD8Obj;
-void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
-    f32 temp_f1;
-    f32 d;
-    f32 v;
-
-    temp_f1 = fn_8000ED40(farg0);
-    if (temp_f1 > o->f130) {
-        if (arg2 != 0) {
-            d = NuVecDist((s8 *)o + 0xDC, (void *)arg2, 0);
-            if (d < lbl_801A0054[0]) {
-                v = temp_f1 * ((lbl_801A0054[0] - d) / lbl_801A0054[0]);
-                o->f130 = o->f134 = v;
-                if (farg0 < lbl_801A0058[0]) {
-                    o->b176 = 1;
-                } else {
-                    o->b176 = 0;
-                }
-            }
-        } else {
-            o->f130 = o->f134 = temp_f1;
-            if (farg0 < lbl_801A0058[0]) {
-                o->b176 = 1;
-            } else {
-                o->b176 = arg2;
-            }
-        }
-        o->b177 = arg1;
-    }
-}
-
+void JudderGameCamera(AFFD8Obj *, s8, s8, f32);
 s32 fn_800130F4(s32 *);
 s32 fn_800B2ED4();
 extern f32 lbl_801A1AD4[];
@@ -4568,21 +4366,6 @@ void fn_800CD1F0(void) {
 }
 
 extern u8 lbl_801D53C8[];
-s32 fn_800AC340(s32 arg0) {
-    s32 i;
-    u8 *p;
-    i = 0;
-    p = lbl_801D53C8;
-    while (*p != 0xFF) {
-        if (*p == arg0) {
-            return i;
-        }
-        p += 0xC;
-        i++;
-    }
-    return -1;
-}
-
 s32 fn_8011FB44(void *);
 void fn_800CEE00(void) {
     void *p = (void *)lbl_803EAEC4[0];
@@ -4642,13 +4425,6 @@ void fn_800D532C(void *arg0, s32 arg1) {
 
 s32 fn_80044F28(s32, s32, f32, f32, f32);
 extern f32 lbl_8019FEEC[];
-s32 fn_800AC020(s32 arg0, f32 farg0) {
-    if (arg0 != 0) {
-        arg0 = fn_80044F28(arg0, 0, farg0, lbl_8019FEEC[0], lbl_8019FEEC[0]);
-    }
-    return arg0;
-}
-
 s32 fn_800E1F88();
 extern s32 lbl_803E0298[];
 extern s32 lbl_804093E0;
@@ -4695,27 +4471,6 @@ void fn_800D4CD0(void *arg0) {
 
 s16 NuPortalWhichRoom(void *, void *);
 typedef struct AC728Flags { u32 pad : 25; u32 b40 : 1; u32 b20 : 1; u32 lo : 5; } AC728Flags;
-void fn_800AC728(void *arg0, s32 arg1, s32 arg2, s16 arg3) {
-    s16 r;
-    AC728Flags *fl = (AC728Flags *)((s8 *)arg0 + 0xF24);
-    if (arg1 != 0) {
-        fl->b40 = 1;
-        fl->b20 = arg2;
-        if (arg3 != -1) {
-            *(s16 *)((s8 *)arg0 + 0x1078) = arg3;
-            return;
-        }
-        if (*(void **)((s8 *)lbl_80409410 + 0x1C0) != NULL) {
-            r = NuPortalWhichRoom(*(void **)((s8 *)lbl_80409410 + 0x1C0), (s8 *)arg0 + 0x90);
-        } else {
-            r = -1;
-        }
-        *(s16 *)((s8 *)arg0 + 0x1078) = r;
-        return;
-    }
-    fl->b40 = 0;
-}
-
 s32 fn_800130F4(s32 *);
 extern s32 lbl_802DA1F8[];
 void fn_800CC500(void) {
@@ -4920,12 +4675,6 @@ void fn_800D3ACC(void *arg0) {
 extern f32 lbl_8019FEF8[];
 extern f32 lbl_8019FEFC[];
 
-void fn_800AC058(s32 arg0, s32 arg1) {
-    if (arg0 != 0) {
-        fn_80044F28(arg0, 0, (f32) (f64) arg1 / lbl_8019FEF8[0], lbl_8019FEFC[0], lbl_8019FEFC[0]);
-    }
-}
-
 extern s32 lbl_8040913C;
 extern s32 lbl_804093C0;
 
@@ -5012,41 +4761,9 @@ extern const f32 lbl_8019FED0[];
 extern const f32 lbl_8019FED4[];
 extern const f32 lbl_8019FED8[];
 
-void fn_800ABEB0(void *arg0, s32 arg1) {
-    f32 temp_f31;
-
-    temp_f31 = lbl_8019FEC0[0];
-    (*(s16 *)((s8 *)(arg0) + (0x50))) = 1;
-    (*(f32 *)((s8 *)(arg0) + (0x24))) = temp_f31;
-    (*(f32 *)((s8 *)(arg0) + (0x28))) = (f32) (((f32) (f64) fn_800B9ED4() * lbl_8019FED0[0] * lbl_8019FED4[0]) + lbl_8019FED8[0]);
-    if (arg1 > 0) {
-        (*(f32 *)((s8 *)(arg0) + (0x20))) = temp_f31;
-        if (arg1 > 1) {
-            (*(s16 *)((s8 *)(arg0) + (0x52))) = -1;
-        }
-    }
-}
 #undef fn_800B9ED4
 
 void fn_800D4D64(void *);
-
-void fn_800ABC50(void *arg0) {
-    f32 temp_f0;
-    f32 temp_f13;
-    void *temp_r10;
-
-    temp_r10 = (*(void **)((s8 *)(arg0) + (0x64)));
-    (*(u8 *)((s8 *)(arg0) + (0x1087))) = (u8) (*(u8 *)((s8 *)((*(void **)((s8 *)(temp_r10) + (0x20)))) + (0xE0)));
-    (*(f32 *)((s8 *)(arg0) + (0xB8))) = (f32) (*(f32 *)((s8 *)(temp_r10) + (0x38)));
-    (*(f32 *)((s8 *)(arg0) + (0x1028))) = (f32) (*(f32 *)((s8 *)(temp_r10) + (0x2C)));
-    temp_f0 = (*(f32 *)((s8 *)(temp_r10) + (0x30)));
-    (*(f32 *)((s8 *)(arg0) + (0x1014))) = temp_f0;
-    temp_f13 = (*(f32 *)((s8 *)(temp_r10) + (0x34)));
-    (*(f32 *)((s8 *)(arg0) + (0x101C))) = temp_f0;
-    (*(f32 *)((s8 *)(arg0) + (0x1018))) = temp_f13;
-    (*(f32 *)((s8 *)(arg0) + (0x1020))) = temp_f13;
-    fn_800D4D64(arg0);
-}
 
 s32 fn_800D9824(s32 arg0, s32 arg1) {
     u8 *var_r9;
@@ -5070,8 +4787,6 @@ s32 fn_800D9824(s32 arg0, s32 arg1) {
 }
 
 extern s32 MenuHeader[];
-extern f32 lbl_801A0060[];
-extern f32 lbl_801A0064[];
 extern s32 lbl_80409088;
 extern f32 lbl_8040993C;
 extern s32 lbl_8040B06C;
@@ -5081,27 +4796,6 @@ extern f32 lbl_8040B078;
 extern f32 lbl_8040B07C;
 extern f32 lbl_8040B088;
 extern s32 lbl_8040B08C;
-
-void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
-    if (arg0 != 0) {
-        lbl_8040B06C = arg0;
-        lbl_8040B074 = farg1;
-        lbl_8040B078 = farg3;
-        lbl_80409088 = 0;
-        lbl_8040B07C = farg0;
-        lbl_8040B070 = lbl_801A0060[0];
-        lbl_8040B088 = farg2;
-        lbl_8040B08C = arg1;
-        if ((arg1 != 0) && (farg0 == lbl_801A0060[0]) && ((farg2 <= lbl_801A0060[0]))) {
-            lbl_8040993C = lbl_801A0064[0];
-        }
-        if (((lbl_8040B07C <= lbl_801A0060[0])) && ((lbl_8040B088 <= lbl_801A0060[0]))) {
-            s8 *p = (s8 *)MenuHeader;
-            *(s8 *)(p + 0x174) = -1;
-            *(f32 *)(p + 0x138) = *(f32 *)(p + 0x13C);
-        }
-    }
-}
 
 extern s32 lbl_801A1D14[];
 extern s32 lbl_801A1D28[];
@@ -5213,14 +4907,6 @@ void RescueCAlwaysUpdate(void)
 }
 
 void fn_800BA740(void) { volatile s32 pad[3]; }
-
-void fn_800ABCAC(void *arg0, s32 arg1) {
-    u8 max = *(u8 *)((s8 *)arg0 + 0x1084);
-    *(s8 *)((s8 *)arg0 + 0x1085) = arg1;
-    if ((s8)arg1 > max) {
-        *(s8 *)((s8 *)arg0 + 0x1085) = max;
-    }
-}
 
 extern f32 lbl_801A5274[];
 void fn_800D5530(void *arg0, f32 farg0) {
@@ -5831,18 +5517,6 @@ s32 fn_800CC5D8(void) {
 
 typedef struct { s32 v[3]; } DbgVec;
 extern void *lbl_80409004;
-void DebugMenu_ToggleOption1(s32 arg0, s32 arg1) {
-    if (lbl_80409004 != NULL) {
-        lbl_801D5744[0] = arg0;
-        if (arg0 != 0) {
-            lbl_801D5744[9] = arg1;
-            *(DbgVec *)&lbl_801D5744[1] = *(DbgVec *)((s8 *)lbl_80409004 + 0x90);
-            return;
-        }
-        lbl_801D5744[9] = arg0;
-    }
-}
-
 s32 fn_800CFE9C(void *arg0, void *arg1, f32 farg0, f32 farg1) {
     f32 temp_f0;
     f32 temp_f0_2;
@@ -5887,20 +5561,6 @@ s32 fn_800B2ED4(void) {
 
 extern f32 lbl_8019FEA8[];
 extern f32 lbl_80408E9C;
-void fn_800ABD50(void *arg0) {
-    f32 zero = lbl_8019FEA8[0];
-    s8 *p = (s8 *)*(s32 *)((s8 *)*(void **)((s8 *)arg0 + 0xEEC) + 0x61C) + 0x40;
-    if (*(f32 *)(p + 0xC) > zero) {
-        *(f32 *)(p + 0xC) -= lbl_80408E9C;
-    }
-    if (*(f32 *)(p + 4) > zero) {
-        *(f32 *)(p + 4) -= lbl_80408E9C;
-    }
-    if (*(u8 *)(p + 0x10) != 0) {
-        *(u8 *)(p + 0x10) -= 1;
-    }
-}
-
 extern f32 lbl_801A50F0[];
 extern f32 lbl_801A50F4[];
 extern f32 lbl_801A50F8[];
@@ -6213,17 +5873,6 @@ block_17:
 void AIScriptProcessorInit(void *, void *, void *, s32, s32, s32, s32, void *, void *);
 #define lbl_80409410 (*(void *(*))&lbl_80409410)
 
-void fn_800AB98C(void *arg0)
-{
-    void *script;
-
-    script = *(void **)((s8 *)arg0 + 0x2A0);
-    if (script != NULL) {
-        AIScriptProcessorInit(*(void **)((s8 *)lbl_80409410 + 0x2E8), (s8 *)arg0 + 0x2A0, (s8 *)arg0 + 0x2A0, 0, 0, 0, 0, script,
-                              *(void **)((s8 *)script + 0x38));
-        *(s32 *)((s8 *)arg0 + 0x2D8) = 0;
-    }
-}
 #undef lbl_80409410
 
 #define Menu_CloseCurrent ((void (*)(void))Menu_CloseCurrent)
@@ -6392,22 +6041,7 @@ struct levels_fade_s {
     u8 pad176[2];
     u8 b178;
 };
-extern f32 lbl_801A005C[];
-
-void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b) {
-    f32 zero = lbl_801A005C[0];
-    if (a > zero) {
-        s8 *p = (s8 *)MenuHeader;
-        o->vE8 = *(struct nuvec_s *)(p + 0xF4);
-        o->f140 = b;
-        o->h168 = o->h16A;
-        o->h16C = o->h16E;
-        o->h170 = o->h172;
-        o->f138 = zero;
-        o->f13C = a;
-        o->b178 = o->b175;
-    }
-}
+void fn_800B00B8(struct levels_fade_s *, f32, f32);
 
 void fn_8002A3A8(void *);
 
@@ -6424,29 +6058,6 @@ struct levels_ac698_s {
     void *p1FC;
 };
 
-void fn_800AC698(struct levels_ac698_s *arg0) {
-    if (arg0->p1FC != NULL) {
-        fn_8002A3A8(arg0->p1FC);
-    }
-    arg0->p1FC = NULL;
-    if (arg0->p1F0 != NULL) {
-        fn_8002A3A8(arg0->p1F0);
-    }
-    arg0->p1F0 = NULL;
-    if (arg0->p1E4 != NULL) {
-        fn_8002A3A8(arg0->p1E4);
-    }
-    arg0->p1E4 = NULL;
-    if (arg0->p1D8 != NULL) {
-        fn_8002A3A8(arg0->p1D8);
-    }
-    arg0->p1D8 = NULL;
-    if (arg0->p1CC != NULL) {
-        fn_8002A3A8(arg0->p1CC);
-    }
-    arg0->p1CC = NULL;
-}
-
 extern f32 lbl_8019FF18[];
 extern s32 lbl_80409000;
 
@@ -6457,62 +6068,11 @@ struct levels_ac7ac_s {
     f32 z;
 };
 
-void fn_800AC7AC(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) {
-    arg1->x = arg2->x;
-    arg1->y = 0.0f;
-    arg1->z = arg2->z;
-    if ((fn_8000ED40(arg2->x) > 0.1f) || (fn_8000ED40(arg2->z) > 0.1f)) {
-        lbl_80409000 += 1;
-    }
-    if ((arg1->x == 0.0f) && (arg1->z == 0.0f)) {
-        arg1->x = lbl_8019FF18[0];
-    }
-}
-
 extern char lbl_8019FD44[];
-
-void LoadCharacterScene(s32 *cursor, s32 *limit, struct nuhspecial_s *handle, char *name, s32 enabled)
-{
-    char path[0x80];
-    struct nuhspecial_s special;
-    s32 limit_copy;
-    register s32 original_limit asm("r28") = *limit;
-    struct nugscn_s *scene;
-
-    /* Schedule the limit load before the saved handle pointer move. */
-    asm("" : "+r"(original_limit));
-    handle->scene = NULL;
-    handle->special = NULL;
-    handle->display = NULL;
-
-    if (enabled) {
-        sprintf(path, lbl_8019FD44, name, name);
-        limit_copy = original_limit;
-        scene = (struct nugscn_s *)fn_8002A4B0(cursor, &limit_copy, (s32 *)path);
-        handle->scene = scene;
-        special = *handle;
-        handle->display = NuSpecialFind((s32)scene, (s32 *)&special, (s32 *)name, 1)
-                              ? special.display : NULL;
-    }
-}
 
 s32 fn_800AAE44(s32);
 extern s32 lbl_803E0470[];
 extern s32 lbl_8040B044;
-
-void fn_800AC384(void) {
-    s32 i;
-
-    lbl_8040B044 = 0;
-    NuTimeBar_DefaultColours[lbl_8040B044] = 0xFF;
-    for (i = 0; i <= 0x84; i++) {
-        if (((u32)lbl_803E0470[i / 32] >> (i & 0x1F)) & 1) {
-            fn_800AAE44(i);
-        }
-    }
-    for (lbl_8040B044 = 0; lbl_8040B044 < 0x3F && NuTimeBar_DefaultColours[lbl_8040B044] != 0xFF; lbl_8040B044++) {
-    }
-}
 
 s32 APILoadCharacterModels(void *, s32, void *, void *, s32);
 extern s32 lbl_80408DF4;
@@ -6525,23 +6085,6 @@ struct levels_ac85c_s {
     u8 b1;
     s16 h2;
 };
-
-void fn_800AC85C(void) {
-    s32 sp8;
-    s32 *p = &sp8;
-    struct levels_ac85c_s spC;
-    s32 tmp;
-
-    spC.b0 = lbl_8040907F;
-    spC.h2 = -0x100;
-    spC.b1 = 1;
-    lbl_80408DF4 = 1;
-    *p = lbl_80408F80;
-    APILoadCharacterModels(&spC, 0, &lbl_80408F7C, p, 1);
-    tmp = lbl_8040907C;
-    lbl_8040907C = -1;
-    lbl_80409080 = tmp;
-}
 
 void AISysGetCharacterPathPos(void *, void *, void *, s32, s32);
 extern const f32 lbl_8019FE9C[];
@@ -6577,106 +6120,13 @@ struct levels_abb94_s {
     f32 f108C;
 };
 
-void fn_800ABB94(struct levels_abb94_s *arg0) {
-    arg0->f3E4 = 0;
-    arg0->f3E8 = 0;
-    arg0->h342 = -1;
-    arg0->h344 = -1;
-    arg0->f3D8 = 0;
-    arg0->b108A = 0;
-    arg0->b108B = 0;
-    arg0->f450 = 0;
-    arg0->fF2C = 0;
-    arg0->f440 &= ~0x06000000;
-    arg0->f108C = lbl_8019FE9C[0];
-    arg0->f440 &= ~0x00400000;
-    arg0->bfF28_26 = 0;
-    memset(arg0->arr3AC, 0, 0x18);
-    arg0->b40B = 0;
-    arg0->b40A = 0xFF;
-    arg0->h340 = -1;
-    AISysGetCharacterPathPos(*(void **)((s8 *)lbl_80409410 + 0x2E8), arg0, arg0->path2A0, 0xFF, 1);
-}
-
 struct levels_turretmask_s {
     u8 pad0[8];
     u64 mask;
 };
 
-void fn_800AB8C8(void) {
-    struct levels_turretmask_s *m = *(struct levels_turretmask_s **)((s8 *)lbl_80409410 + 0x1B4);
-    if (m != NULL) {
-        s8 *p = (s8 *)lbl_80409430;
-        s32 i;
-        m->mask = 0;
-        for (i = 0; i < lbl_8040B058; i++, p += 0x1098) {
-            if (*(s32 *)(p + 0x20C) < 0 && (*(s32 *)(p + 0x208) & 0x400) && *(u8 *)(p + 0x40C) == 3) {
-                (*(struct levels_turretmask_s **)((s8 *)lbl_80409410 + 0x1B4))->mask |= (1ULL << i);
-            }
-        }
-    }
-}
-
 extern const f32 lbl_8019FF84[];
 extern void *lbl_804093A8;
-
-void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
-    f32 dist[2];
-    f32 h;
-    f32 t;
-    struct nuvec_s *target;
-    void *sub;
-
-    h = (*(f32 *)((s8 *)arg0 + 0x1014) + *(f32 *)((s8 *)arg0 + 0x1018))
-        * *(f32 *)(*(s8 **)((s8 *)arg0 + 0x64) + 0x38)
-        * lbl_8019FF84[0];
-    sub = *(void **)((s8 *)arg0 + 0xEEC);
-    if (sub != NULL
-        && (*(s8 *)((s8 *)arg0 + 0x28F) != 0 || *(u8 *)((s8 *)sub + 0x7D5) != 0)
-        && !(*(s32 *)((s8 *)lbl_804093A8 + 4) & 0x20)) {
-        if (*(s8 *)((s8 *)arg0 + 0x28F) != 0) {
-            *arg1 = *(struct nuvec_s *)((s8 *)arg0 + 0x6C);
-        } else {
-            *arg1 = *(struct nuvec_s *)((s8 *)arg0 + 0x1D0);
-        }
-        arg1->y += h;
-        return;
-    }
-    target = NULL;
-    arg1->x = *(f32 *)((s8 *)arg0 + 0x6C);
-    arg1->y = *(f32 *)((s8 *)arg0 + 0x70) + h;
-    arg1->z = *(f32 *)((s8 *)arg0 + 0x74);
-    {
-        s8 *sub2 = *(s8 **)((s8 *)arg0 + 0xEEC);
-        switch (*(s8 *)(sub2 + 0x7DF)) {
-        case 9:
-            target = (struct nuvec_s *)(*(s8 **)(sub2 + 0x620) + 0x78);
-            break;
-        case 31: {
-            s8 *p = *(s8 **)(sub2 + 0x678);
-            if (p != NULL) {
-                target = (struct nuvec_s *)(p + 0x90);
-            }
-            break;
-        }
-        case 33: {
-            s8 *p = *(s8 **)(sub2 + 0x64C);
-            if (p != NULL && *(s32 *)(p + 0x128) < 0) {
-                target = (struct nuvec_s *)(p + 0x30);
-            }
-            break;
-        }
-        }
-    }
-    if (target != NULL) {
-        dist[0] = NuVecDist(arg2, arg1, NULL);
-        dist[1] = NuVecDist(arg2, target, NULL);
-        t = dist[0] / (dist[0] + dist[1]);
-        arg1->x += (target->x - arg1->x) * t;
-        arg1->y += (target->y - arg1->y) * t;
-        arg1->z += (target->z - arg1->z) * t;
-    }
-}
 
 s32 NuCameraCalcFrustrumPlanes(void *);
 s32 fn_800AA92C(void);
@@ -6684,19 +6134,6 @@ extern f32 lbl_80313268[];
 extern f32 lbl_80408FF8;
 extern f32 lbl_80408FFC;
 extern s32 lbl_8040AFB8;
-
-void fn_800ABDAC(void) {
-    f32 old = lbl_80313268[0x54 / 4];
-
-    lbl_80313268[0x54 / 4] = (lbl_8040AFB8 != 0) ? lbl_80408FFC : lbl_80408FF8;
-    if (lbl_80313268[0x54 / 4] > old) {
-        lbl_80313268[0x54 / 4] = old;
-    }
-    NuCameraCalcFrustrumPlanes(lbl_80313268);
-    fn_800AA92C();
-    lbl_80313268[0x54 / 4] = old;
-    NuCameraCalcFrustrumPlanes(lbl_80313268);
-}
 
 extern const f32 lbl_801A0120[];
 extern const f32 lbl_801A0124[];
@@ -6802,103 +6239,6 @@ struct levels_water_s {
     s32 f8;
     s32 fC;
 };
-
-void NuPs2CreateSkinNorm(void) {
-    struct nuvec_s sp8;
-    struct nuvec_s sp18;
-    s32 i;
-
-    if (lbl_8040AFB8 == 0 && *(s32 *)((s8 *)lbl_80409410 + 0x198) != 0x31) {
-        for (i = 0; i < 2; i++) {
-            struct levels_skin_p_s *p = (struct levels_skin_p_s *)gPlayer1Pointer[i];
-            if (p != NULL && (p->f20C & 0x01000000)) {
-                if (lbl_80408F00 != -0.1f
-                    || p->b28F != 0
-                    || *(u8 *)((s8 *)p->pEEC + 0x7D5) != 0
-                    || *(f32 *)((s8 *)p->pEEC + 0x6F8) > 0.0f
-                    || fn_800B2ED4() != -1
-                    || *(u8 *)((s8 *)p->pEEC + 0x7DF) == 0x12) {
-                    *(u32 *)((s8 *)p + 0xF28) &= ~0xC0;
-                    *(f32 *)((s8 *)p + 0xF20) = 0.0f;
-                } else {
-                    s32 prev = p->bf_bit7;
-                    if ((((struct levels_water_s *)NuRndrHackWaterLevel)->fC & 1) == i) {
-                        sp8.y = 0.0f;
-                        sp8.x = 0.0f;
-                        sp8.z = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * p->f1EC;
-                        NuVecRotateX(&sp8, &sp8, (s32)((f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * -16384.0f));
-                        sp8.y *= p->f1F0 / p->f1EC;
-                        NuVecRotateY(&sp8, &sp8, fn_800B9ED4());
-                        NuVecAdd(&sp8, &sp8, &p->pos90);
-                        NuVecSub(&sp18, &sp8, gCameraState);
-                        p->bf_bit7 = fn_80059C44(gCameraState, &sp18, 0.0f, NULL);
-                    }
-                    if ((s32)p->bf_bit7 == prev) {
-                        if (p->fF20 < lbl_804090D4) {
-                            p->fF20 += lbl_80408E9C;
-                            if (p->fF20 >= lbl_804090D4) {
-                                p->fF20 = lbl_804090D4;
-                                p->bf_bit6 = p->bf_bit7;
-                            }
-                        }
-                    } else {
-                        p->fF20 = 0.0f;
-                    }
-                }
-            }
-        }
-    }
-}
-
-void fn_800AC534(s32 arg0, s32 *arg1, s32 *arg2, s32 arg3) {
-    switch (arg0) {
-    case 3:
-    case 0xF:
-    case 0x6D:
-    case 0x70:
-        *arg1 = 1;
-        *arg2 = 0xEC;
-        break;
-    case 4:
-    case 5:
-    case 0xD:
-    case 0x5B:
-    case 0x5C:
-    case 0x61:
-    case 0x6E:
-    case 0x6F:
-        *arg1 = 2;
-        *arg2 = 0xF0;
-        break;
-    case 0x75:
-        if (arg3 != 0) {
-            *arg1 = 1;
-            *arg2 = 0xEC;
-        } else {
-            *arg1 = 2;
-            *arg2 = 0xF0;
-        }
-        break;
-    case 6:
-    case 8:
-    case 0xE:
-    case 0x4A:
-    case 0x4E:
-        *arg1 = 0;
-        *arg2 = 0xEE;
-        break;
-    case 0x23:
-    case 0x53:
-    case 0x71:
-        *arg1 = 3;
-        *arg2 = 0xF2;
-        break;
-    default:
-        *arg1 = -1;
-        *arg2 = -1;
-        break;
-    }
-}
 
 void fn_8014BD40(void);
 extern f32 lbl_801A044C[];
@@ -11645,8 +10985,6 @@ s32 fn_800BB20C(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
     }
 }
 
-extern f32 lbl_801A0068[];
-extern f32 lbl_801A006C[];
 extern struct nuvec_s lbl_803E83E4[2];
 
 struct levels_vector_pair {
@@ -11657,46 +10995,6 @@ struct levels_vector_pair {
 };
 
 extern struct levels_vector_pair lbl_803E8414;
-
-void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
-                 s32 use_end, s32 mode)
-{
-    struct levels_vector_pair *pair = &lbl_803E8414;
-    struct nuvec_s *vectors = lbl_803E83E4;
-
-    pair->count = 2;
-    pair->stride = sizeof(*vectors);
-    pair->vectors = vectors;
-
-    if (start != NULL) {
-        vectors[0] = *(struct nuvec_s *)start;
-    }
-    if (end != NULL) {
-        vectors[1] = *(struct nuvec_s *)end;
-    }
-
-    if ((s32)pair != 0) {
-        lbl_8040B06C = (s32)pair;
-        lbl_8040B074 = b;
-        lbl_8040B078 = d;
-        lbl_80409088 = 0;
-        lbl_8040B07C = a;
-        lbl_8040B070 = lbl_801A0068[0];
-        lbl_8040B088 = c;
-        lbl_8040B08C = mode;
-        if (mode != 0 && a == lbl_801A0068[0] && c <= lbl_801A0068[0]) {
-            lbl_8040993C = lbl_801A006C[0];
-        }
-        if (lbl_8040B07C <= lbl_801A0068[0] && lbl_8040B088 <= lbl_801A0068[0]) {
-            s8 *header = (s8 *)MenuHeader;
-            *(s8 *)(header + 0x174) = -1;
-            *(f32 *)(header + 0x138) = *(f32 *)(header + 0x13C);
-        }
-    }
-    if (end != NULL && use_end != 0) {
-        lbl_80409088 = (s32)end;
-    }
-}
 
 void fn_80044D20(void);
 void fn_800CC8BC(void);
@@ -11889,23 +11187,6 @@ struct levels_state_short {
 
 extern struct levels_state_preset lbl_8040B048[];
 extern struct levels_state_short lbl_8040B024[];
-
-void fn_800AB9F4(void)
-{
-    u8 first = (u8)lbl_80409074[0];
-    u8 second = (u8)lbl_80409074[1];
-
-    lbl_8040B048->byte0 = first;
-    lbl_8040B048->byte1 = 1;
-    lbl_8040B048->byte2 = second;
-    lbl_8040B048->byte3 = 1;
-    lbl_8040B048->byte4 = 0x49;
-    lbl_8040B048->byte5 = 1;
-    lbl_8040B024->byte1 = second;
-    lbl_8040B048->byte6 = 0xFF;
-    lbl_8040B024->byte0 = first;
-    lbl_8040B024->byte2 = -1;
-}
 
 char *NuStrIStr(char *, char *);
 s32 NuAToI(char *);
@@ -12310,33 +11591,6 @@ void fn_800BEC64(void)
                 r = fn_8013EDCC();
                 fn_8013CBAC(lbl_801D648C[i].id, r, &sp8, &sp18, -1, lbl_801A2264[0], 1.0f, 0, 1, lbl_801A2268[0]);
             }
-        }
-    }
-}
-
-static inline s32 pause_has_id(s32 id)
-{
-    u8 *p = NuTimeBar_DefaultColours;
-
-    while (*p != 0xFF) {
-        if (*p == id) {
-            return 1;
-        }
-        p++;
-    }
-    return 0;
-}
-
-void PauseMenu_HandleEntry2(s32 arg0, s32 arg1)
-{
-    s32 i;
-    u8 *p = (u8 *)lbl_801D53C8 + arg0 * 0xC;
-
-    for (i = 0; i < arg1 && *p != 0xFF; i++, p += 0xC) {
-        if (!pause_has_id(*p)) {
-            NuTimeBar_DefaultColours[lbl_8040B044++] = *p;
-            NuTimeBar_DefaultColours[lbl_8040B044] = 0xFF;
-            lbl_803E0470[*p >> 5] |= 1 << (*p & 0x1F);
         }
     }
 }

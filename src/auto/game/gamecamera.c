@@ -1,0 +1,342 @@
+#include "game/levels.h"
+#include "numath/VuMath.h"
+
+extern s32 lbl_801D5744[];
+extern s32 lbl_801D5768[];
+extern s32 gPlayer1Pointer[];
+extern void *lbl_80409004;
+extern f32 lbl_80408E9C;
+f32 fn_8000ED40(f32);
+extern const f32 lbl_801A0054[];
+extern const f32 lbl_801A0058[];
+
+typedef struct { char pad[0x130]; f32 f130; f32 f134; char pad2[0x176-0x138]; s8 b176; s8 b177; } AFFD8Obj;
+s32 fn_800B2ED4();
+u16 fn_800B9ED4(void);
+extern f32 NuRndrHackWaterLevel[];
+extern f32 lbl_80408F00;
+extern void *lbl_804093A8;
+extern s32 MenuHeader[];
+extern f32 lbl_801A0060[];
+extern f32 lbl_801A0064[];
+extern s32 lbl_80409088;
+extern f32 lbl_8040993C;
+extern s32 lbl_8040B06C;
+extern f32 lbl_8040B070;
+extern f32 lbl_8040B074;
+extern f32 lbl_8040B078;
+extern f32 lbl_8040B07C;
+extern f32 lbl_8040B088;
+extern s32 lbl_8040B08C;
+
+typedef struct { s32 v[3]; } DbgVec;
+
+struct levels_fade_s {
+    u8 pad0[0xE8];
+    struct nuvec_s vE8;
+    u8 padF4[0x138 - 0xF4];
+    f32 f138;
+    f32 f13C;
+    f32 f140;
+    u8 pad144[0x168 - 0x144];
+    u16 h168;
+    u16 h16A;
+    u16 h16C;
+    u16 h16E;
+    u16 h170;
+    u16 h172;
+    u8 pad174;
+    u8 b175;
+    u8 pad176[2];
+    u8 b178;
+};
+extern f32 lbl_801A005C[];
+extern const f32 lbl_8019FF84[];
+extern s32 lbl_8040AFB8;
+s32 fn_80059C44(struct nuvec_s *, struct nuvec_s *, f32, void *);
+extern struct nuvec_s gCameraState[];
+extern f32 lbl_804090D4;
+
+struct levels_skin_p_s {
+    u8 pad0[0x90];
+    struct nuvec_s pos90;
+    u8 pad9C[0x150];
+    f32 f1EC;
+    f32 f1F0;
+    u8 pad1F4[0x18];
+    s32 f20C;
+    u8 pad210[0x7F];
+    u8 b28F;
+    u8 pad290[0xC5C];
+    void *pEEC;
+    u8 padEF0[0x30];
+    f32 fF20;
+    u8 padF24[4];
+    u32 bf_top : 24;
+    u32 bf_bit7 : 1;
+    u32 bf_bit6 : 1;
+    u32 bf_low : 6;
+};
+
+struct levels_water_s {
+    f32 f0;
+    s32 f4;
+    s32 f8;
+    s32 fC;
+};
+extern f32 lbl_801A0068[];
+extern f32 lbl_801A006C[];
+extern struct nuvec_s lbl_803E83E4[2];
+
+struct levels_vector_pair {
+    s16 count;
+    s16 stride;
+    u8 pad4[4];
+    struct nuvec_s *vectors;
+};
+extern struct levels_vector_pair lbl_803E8414;
+
+void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
+    f32 dist[2];
+    f32 h;
+    f32 t;
+    struct nuvec_s *target;
+    void *sub;
+
+    h = (*(f32 *)((s8 *)arg0 + 0x1014) + *(f32 *)((s8 *)arg0 + 0x1018))
+        * *(f32 *)(*(s8 **)((s8 *)arg0 + 0x64) + 0x38)
+        * lbl_8019FF84[0];
+    sub = *(void **)((s8 *)arg0 + 0xEEC);
+    if (sub != NULL
+        && (*(s8 *)((s8 *)arg0 + 0x28F) != 0 || *(u8 *)((s8 *)sub + 0x7D5) != 0)
+        && !(*(s32 *)((s8 *)lbl_804093A8 + 4) & 0x20)) {
+        if (*(s8 *)((s8 *)arg0 + 0x28F) != 0) {
+            *arg1 = *(struct nuvec_s *)((s8 *)arg0 + 0x6C);
+        } else {
+            *arg1 = *(struct nuvec_s *)((s8 *)arg0 + 0x1D0);
+        }
+        arg1->y += h;
+        return;
+    }
+    target = NULL;
+    arg1->x = *(f32 *)((s8 *)arg0 + 0x6C);
+    arg1->y = *(f32 *)((s8 *)arg0 + 0x70) + h;
+    arg1->z = *(f32 *)((s8 *)arg0 + 0x74);
+    {
+        s8 *sub2 = *(s8 **)((s8 *)arg0 + 0xEEC);
+        switch (*(s8 *)(sub2 + 0x7DF)) {
+        case 9:
+            target = (struct nuvec_s *)(*(s8 **)(sub2 + 0x620) + 0x78);
+            break;
+        case 31: {
+            s8 *p = *(s8 **)(sub2 + 0x678);
+            if (p != NULL) {
+                target = (struct nuvec_s *)(p + 0x90);
+            }
+            break;
+        }
+        case 33: {
+            s8 *p = *(s8 **)(sub2 + 0x64C);
+            if (p != NULL && *(s32 *)(p + 0x128) < 0) {
+                target = (struct nuvec_s *)(p + 0x30);
+            }
+            break;
+        }
+        }
+    }
+    if (target != NULL) {
+        dist[0] = NuVecDist(arg2, arg1, NULL);
+        dist[1] = NuVecDist(arg2, target, NULL);
+        t = dist[0] / (dist[0] + dist[1]);
+        arg1->x += (target->x - arg1->x) * t;
+        arg1->y += (target->y - arg1->y) * t;
+        arg1->z += (target->z - arg1->z) * t;
+    }
+}
+
+void NuPs2CreateSkinNorm(void) {
+    struct nuvec_s sp8;
+    struct nuvec_s sp18;
+    s32 i;
+
+    if (lbl_8040AFB8 == 0 && *(s32 *)((s8 *)lbl_80409410 + 0x198) != 0x31) {
+        for (i = 0; i < 2; i++) {
+            struct levels_skin_p_s *p = (struct levels_skin_p_s *)gPlayer1Pointer[i];
+            if (p != NULL && (p->f20C & 0x01000000)) {
+                if (lbl_80408F00 != -0.1f
+                    || p->b28F != 0
+                    || *(u8 *)((s8 *)p->pEEC + 0x7D5) != 0
+                    || *(f32 *)((s8 *)p->pEEC + 0x6F8) > 0.0f
+                    || fn_800B2ED4() != -1
+                    || *(u8 *)((s8 *)p->pEEC + 0x7DF) == 0x12) {
+                    *(u32 *)((s8 *)p + 0xF28) &= ~0xC0;
+                    *(f32 *)((s8 *)p + 0xF20) = 0.0f;
+                } else {
+                    s32 prev = p->bf_bit7;
+                    if ((((struct levels_water_s *)NuRndrHackWaterLevel)->fC & 1) == i) {
+                        sp8.y = 0.0f;
+                        sp8.x = 0.0f;
+                        sp8.z = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * p->f1EC;
+                        NuVecRotateX(&sp8, &sp8, (s32)((f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * -16384.0f));
+                        sp8.y *= p->f1F0 / p->f1EC;
+                        NuVecRotateY(&sp8, &sp8, fn_800B9ED4());
+                        NuVecAdd(&sp8, &sp8, &p->pos90);
+                        NuVecSub(&sp18, &sp8, gCameraState);
+                        p->bf_bit7 = fn_80059C44(gCameraState, &sp18, 0.0f, NULL);
+                    }
+                    if ((s32)p->bf_bit7 == prev) {
+                        if (p->fF20 < lbl_804090D4) {
+                            p->fF20 += lbl_80408E9C;
+                            if (p->fF20 >= lbl_804090D4) {
+                                p->fF20 = lbl_804090D4;
+                                p->bf_bit6 = p->bf_bit7;
+                            }
+                        }
+                    } else {
+                        p->fF20 = 0.0f;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void DebugMenu_ToggleOption1(s32 arg0, s32 arg1) {
+    if (lbl_80409004 != NULL) {
+        lbl_801D5744[0] = arg0;
+        if (arg0 != 0) {
+            lbl_801D5744[9] = arg1;
+            *(DbgVec *)&lbl_801D5744[1] = *(DbgVec *)((s8 *)lbl_80409004 + 0x90);
+            return;
+        }
+        lbl_801D5744[9] = arg0;
+    }
+}
+
+s32 DebugMenu_ToggleOption2(void)
+{
+    return lbl_801D5744[0];
+}
+
+s32 fn_800AFF48(void)
+{
+    return lbl_801D5768[0];
+}
+
+void fn_800AFF54(void)
+{
+
+}
+
+void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
+    f32 temp_f1;
+    f32 d;
+    f32 v;
+
+    temp_f1 = fn_8000ED40(farg0);
+    if (temp_f1 > o->f130) {
+        if (arg2 != 0) {
+            d = NuVecDist((s8 *)o + 0xDC, (void *)arg2, 0);
+            if (d < lbl_801A0054[0]) {
+                v = temp_f1 * ((lbl_801A0054[0] - d) / lbl_801A0054[0]);
+                o->f130 = o->f134 = v;
+                if (farg0 < lbl_801A0058[0]) {
+                    o->b176 = 1;
+                } else {
+                    o->b176 = 0;
+                }
+            }
+        } else {
+            o->f130 = o->f134 = temp_f1;
+            if (farg0 < lbl_801A0058[0]) {
+                o->b176 = 1;
+            } else {
+                o->b176 = arg2;
+            }
+        }
+        o->b177 = arg1;
+    }
+}
+
+void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b) {
+    f32 zero = lbl_801A005C[0];
+    if (a > zero) {
+        s8 *p = (s8 *)MenuHeader;
+        o->vE8 = *(struct nuvec_s *)(p + 0xF4);
+        o->f140 = b;
+        o->h168 = o->h16A;
+        o->h16C = o->h16E;
+        o->h170 = o->h172;
+        o->f138 = zero;
+        o->f13C = a;
+        o->b178 = o->b175;
+    }
+}
+
+void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
+    if (arg0 != 0) {
+        lbl_8040B06C = arg0;
+        lbl_8040B074 = farg1;
+        lbl_8040B078 = farg3;
+        lbl_80409088 = 0;
+        lbl_8040B07C = farg0;
+        lbl_8040B070 = lbl_801A0060[0];
+        lbl_8040B088 = farg2;
+        lbl_8040B08C = arg1;
+        if ((arg1 != 0) && (farg0 == lbl_801A0060[0]) && ((farg2 <= lbl_801A0060[0]))) {
+            lbl_8040993C = lbl_801A0064[0];
+        }
+        if (((lbl_8040B07C <= lbl_801A0060[0])) && ((lbl_8040B088 <= lbl_801A0060[0]))) {
+            s8 *p = (s8 *)MenuHeader;
+            *(s8 *)(p + 0x174) = -1;
+            *(f32 *)(p + 0x138) = *(f32 *)(p + 0x13C);
+        }
+    }
+}
+
+void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
+                 s32 use_end, s32 mode)
+{
+    struct levels_vector_pair *pair = &lbl_803E8414;
+    struct nuvec_s *vectors = lbl_803E83E4;
+
+    pair->count = 2;
+    pair->stride = sizeof(*vectors);
+    pair->vectors = vectors;
+
+    if (start != NULL) {
+        vectors[0] = *(struct nuvec_s *)start;
+    }
+    if (end != NULL) {
+        vectors[1] = *(struct nuvec_s *)end;
+    }
+
+    if ((s32)pair != 0) {
+        lbl_8040B06C = (s32)pair;
+        lbl_8040B074 = b;
+        lbl_8040B078 = d;
+        lbl_80409088 = 0;
+        lbl_8040B07C = a;
+        lbl_8040B070 = lbl_801A0068[0];
+        lbl_8040B088 = c;
+        lbl_8040B08C = mode;
+        if (mode != 0 && a == lbl_801A0068[0] && c <= lbl_801A0068[0]) {
+            lbl_8040993C = lbl_801A006C[0];
+        }
+        if (lbl_8040B07C <= lbl_801A0068[0] && lbl_8040B088 <= lbl_801A0068[0]) {
+            s8 *header = (s8 *)MenuHeader;
+            *(s8 *)(header + 0x174) = -1;
+            *(f32 *)(header + 0x138) = *(f32 *)(header + 0x13C);
+        }
+    }
+    if (end != NULL && use_end != 0) {
+        lbl_80409088 = (s32)end;
+    }
+}
+
+void fn_800B02E0(f32 x, f32 y, f32 z, u8* a)
+{
+    *(f32*)(a + 328) = x;
+    *(f32*)(a + 332) = y;
+    *(f32*)(a + 336) = z;
+}
