@@ -177,7 +177,8 @@ as `nu3dx/nuanim.c`, covering their unchanged outer `.text` envelope
   used by the middle/final pieces. Its reference envelope is
   `0x8018FFD0..0x801901F8`, not a preceding independent block.
 - Removing the cuts lets `rodata_splits.py --write` assign the union
-  `0x8018FFD0..0x80190374` (0x3A4 bytes). Source bodies are preserved;
+  `0x8018FFD0..0x80190374` (0x3A4 bytes; the 2026-12-01 boundary fix below moved its end
+to `0x80190328`). Source bodies are preserved;
   all 22 previously strict matches remain strict. This consolidates comparison
   ownership, not a promotion or proof of the unresolved timebar-prefix boundary.
 
@@ -199,11 +200,14 @@ range is a single original literal, or identify original input sections.
 
 dtk warns that 34 provisional spans begin at a 4-aligned address but contain an
 8-aligned double. A **reference span is not proof of one original input section**.
-For example, `nustring` begins at `0x8018D88C`, immediately after the
-`VuMath.h` copy at `0x8018D840` that opens nustring.c's own `.rodata` (the copy
-sits in `numem`'s span); its double at `0x8018D8F0` is absolutely 8-aligned but
-is at span offset `0x64`, and at offset `0xB0` from that copy. Rounding the span start or reducing symbol alignment would
-change the evidence rather than explain it. Keep these spans provisional.
+For example, `nustring` was provisional at `0x8018D88C`, 4 mod 8, with its double at
+`0x8018D8F0`: the span began one `VuMath.h` copy (`0x4C` bytes) after the copy at
+`0x8018D840` that opens nustring.c's own `.rodata`. That was a wrong TU boundary, not an
+alignment quirk, and moving the start to `0x8018D840` fixed it (see
+[stripped constant pools](#stripped-constant-pools-and-tu-starts)). Test a 4-mod-8 span
+start against a header copy `0x4C` bytes before it before reading it as an alignment
+limit. Rounding a span start or reducing symbol alignment would
+change the evidence rather than explain it. Keep the remaining spans provisional.
 
 Pinned ProDG 3.9.3 (`cc1` SN BUILD v1.76), with the wrapper's `-O2`, gives these
 results for `use("a string", 123.456)`:
@@ -322,14 +326,29 @@ placeholders. Strings referenced through `extern lbl_` names (as in `numem` and
 `float_literals` does that for a draft when `carve` confirms the object
 ([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)).
 
-`nustring`'s order is confirmed. `__FILE__` and the `NuHexStringToI` message are
-file-scope (0x54 bytes) and come before `fn_800077E8`'s pool; stripped
-`NuStringTable*` pools sit between that pool and `NuStrCatW`. The
-`numem`/`nustring` boundary is still one `VuMath.h` copy (`0x4C`) late: the copy
-at `0x8018D840` opens nustring.c, and `0x8018D88C` is 4 mod 8. ProDG then aligns
-`fn_800077E8`'s double 4 bytes after its retail offset. Placing the strings
-without moving the range made that worse (literal alignment 3/4 → 1/4) and was
-not kept. The range correction is still open; this pass does not change it.
+`nustring`'s order is confirmed, and its TU boundary is fixed (2026-12-01). The
+`VuMath.h` copy at `0x8018D840` opens nustring.c's `.rodata` but sat in `numem`'s range,
+which left `nustring` starting at `0x8018D88C` (4 mod 8) and 4 bytes off its double.
+`numem` now ends and `nustring` starts at `0x8018D840`; nothing else moved, and the
+linked image still has 0 differing bytes. `NuHGobjEval` had the same fault: the copy at
+`0x80190328` sat at the end of `nuanim`'s range, so `nuanim` now ends and `NuHGobjEval`
+starts at `0x80190328`. Both fixes add retail-evidenced symbol cuts in `symbols.txt`
+(the copy's two strings, and `lbl_8018D658`/`lbl_80190318` shortened to end at the copy).
+The check: `rodata_layout.py diff` on the preceding unit ends in a `header copy`, and
+on the unit itself the first item is not one.
+
+nustring.c then needs the pieces in this order: `#include "numath/VuMath.h"` first
+(emits the copy), `__FILE__` and the `NuHexStringToI` message as file-scope statics, the
+functions in retail `.text` order, then placeholders for the stripped
+`NuStringTable*` pool and the `nuqt`/`nurdpf`/`nurdpi` tail. The strings are statics, not
+inline literals, because the retail pool order (`__FILE__`, message, `fn_800077E8`'s
+floats, `fn_800081CC`'s message, stripped strings, `NuStrCatW`'s strings) differs from
+`.text` order (`fn_800077E8`, `NuStrCatW`, `NuHexStringToI`, `fn_800081CC`). Name each
+static for its retail `lbl_` symbol and shorten the `symbols.txt` entry to the
+string's own size: objdiff compares the target symbol's bytes, so a `lbl_8018D910` that
+spans the whole stripped run scores `fn_800081CC` at 99.8%. A one-byte `"."` must be a
+`u32 __attribute__((section(".rodata")))` (`0x2E000000`); as a `char` array the compiler
+folds it away.
 
 ### Podrace investigation (Phase 3)
 

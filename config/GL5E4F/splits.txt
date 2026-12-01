@@ -31,11 +31,11 @@ nucore/nufpar.c:
 
 auto/nucore/numem.c:
 	.text       start:0x80006F44 end:0x80007594
-	.rodata     start:0x8018D3E8 end:0x8018D88C
+	.rodata     start:0x8018D3E8 end:0x8018D840
 
 auto/nucore/nustring.c:
 	.text       start:0x80007594 end:0x800082A4
-	.rodata     start:0x8018D88C end:0x8018DD64
+	.rodata     start:0x8018D840 end:0x8018DD64
 
 auto/nucore/rnc.c:
 	.text       start:0x800082A4 end:0x80008A60
@@ -119,11 +119,11 @@ auto/nu3d/nutimebar.c:
 
 nu3dx/nuanim.c:
 	.text       start:0x80016558 end:0x80018F78
-	.rodata     start:0x8018FFD0 end:0x80190374
+	.rodata     start:0x8018FFD0 end:0x80190328
 
 auto/nu3d/NuHGobjEval.c:
 	.text       start:0x80018F78 end:0x8001B22C
-	.rodata     start:0x80190374 end:0x801905AC
+	.rodata     start:0x80190328 end:0x801905AC
 
 auto/nu3d/nuportal_gen.c:
 	.text       start:0x8001B22C end:0x8001EE20

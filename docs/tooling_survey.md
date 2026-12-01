@@ -83,7 +83,7 @@ thousands of tokens ([Ghidra and REA](research.md#ghidra-and-rea)).
 **3. Literals.** Extended `float_literals` to strings and doubles that
 `rodata_layout.carve` classifies with no relocation hint, and confirmed
 `nustring` before widening. The placeholder step was not widened: the confirmed
-order still needs the `0x8018D840` range start, and the other surveyed units are
+order needed the `0x8018D840` range start (applied 2026-12-01), and the other surveyed units are
 not code-complete or disagree with retail `.text` order. `dtk dol diff` is
 already the linked-ELF check in the ninja rule (`tools/project.py`); it does not
 order a TU's pool. Result: [gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).

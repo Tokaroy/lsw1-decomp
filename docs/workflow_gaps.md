@@ -303,20 +303,16 @@ order of the later functions. `__FILE__` and `NuHexStringToI: Invalid character`
 follow as stripped TUs, each opened by a `VuMath.h` copy. That is the ProDG order
 once dead-stripped functions sit between survivors.
 
-The range still starts at `0x8018D88C`, one `VuMath.h` copy (0x4C) after the copy at
-`0x8018D840` that opens the TU. `0x8018D88C` is 4 mod 8, so the `lfd` constant, which
-is absolutely 8-aligned, sits at section offset `0x64`. ProDG aligns a double to the
-section, so placing the leading strings puts that double 4 bytes later. The trial
-dropped literal alignment from 3/4 functions to 1/4 and was not kept. No split change.
-
-The same 4-mod-8 double blocks `NuHGobjEval` (`fn_8001AF8C`, section `0x80190374`).
-The fresh survey's other strict-only units still have text order different from
-retail, or they are not code-complete. `nucamera`'s `.rodata` already matches
-(14/14 literals aligned); its strict-only function is not this gap.
-
-Before → after, `matching_progress.py --strict-gap` on this build: 432 functions /
-214,732 bytes → the same. Promoted by this pass: 0 functions, 0 bytes. The report's
-99–100% band is 405 functions / 209,440 bytes.
+**TU boundary fix (2026-12-01).** The 4-mod-8 double was a wrong boundary. The range
+started at `0x8018D88C`, one `VuMath.h` copy (0x4C) after the copy at `0x8018D840` that
+opens the TU, and `numem` owned the copy. Moving the `numem`/`nustring` boundary to
+`0x8018D840` and the `nuanim`/`NuHGobjEval` boundary to `0x80190328` (the same copy,
+at the tail of `nuanim`) made both `.rodata` ranges 8-aligned and byte-identical to retail with
+`#include "numath/VuMath.h"` at the top of each source. The linked image is unchanged.
+`nustring` and `NuHGobjEval` are now objdiff 100% in every function, 27/27 and 14/14.
+`--strict-gap` before → after: 450 functions / 230,032 bytes → 448 / 229,080; matched
+code 637,336 → 638,288 bytes (`fn_800077E8` +280, `fn_8001AF8C` +672), matched data
+144,490 → 146,450. Details: [stripped constant pools](build_config.md#stripped-constant-pools-and-tu-starts).
 
 **Survey by unit (2026-12-01).** On the build of `27fc379`, `--strict-gap` lists 450
 functions / 230,032 bytes. The largest strict-only units have no `.rodata` range in
@@ -325,8 +321,7 @@ functions / 230,032 bytes. The largest strict-only units have no `.rodata` range
 promote them until those ranges exist, and adding a range is a split change, which
 needs Ellie's decision. Of the code-complete units that do have a range, `apisave`
 (14 functions, 2,504 B) reached a byte-identical 660-byte `.rodata` in #333, and #329
-carries the same unit plus the `Matching` flag. `NuHGobjEval` and `nustring` stay on the
-4-mod-8 double above. The rest are not code-complete (`obstacle` 79 functions left,
+carries the same unit plus the `Matching` flag. Their TU boundaries are fixed above. The rest are not code-complete (`obstacle` 79 functions left,
 `debris` 16, `gameaiscript` 7, `gcutscn` 3), so their promotion follows plan items.
 
 ## 10. Verification counts were mistaken for new progress

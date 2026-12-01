@@ -1,4 +1,5 @@
 #include "types.h"
+#include "numath/VuMath.h"
 #include "nu3dx/nuanim.h"
 #include "numath/numath.h"
 
@@ -462,8 +463,11 @@ void NuHGobjEvalAnimBlend2Root(struct nuhgobj_s *hgobj, struct nuanimdata2_s *an
 
 static const u32 unk_8019040C[6] = { 0, 0x3F800000, 0, 0, 0, 0 };
 
-/* NuHGobjEval.c ends here; 0x80190424 opens the next source file with its VuMath.h strings. */
-#include "numath/VuMath.h"
+/* NuHGobjEval.c ends here; 0x80190424 opens the next source file with its VuMath.h strings.
+ * The stub is defined once, at the top of this file where retail's first copy sits
+ * (0x80190328), so this second copy is carried verbatim. */
+static const char unk_80190424[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8019044C[] = "VuMtxInitRot NOT fully implemented!";
 
 void NuHGobjEvalAnim2(struct nuhgobj_s *hgobj, struct nuanimdata2_s *anim, f32 time, s32 njanims,
                       struct NUJOINTANIM_s *janim, struct numtx_s *mtx_array)
