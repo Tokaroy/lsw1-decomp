@@ -8124,3 +8124,803 @@ void UpdateDoorObstacleAllPlayers(u8 *door)
         CloseDoorObstacle(NULL, door);
     }
 }
+
+extern f32 lbl_80409864;
+extern f32 lbl_80409868;
+extern f32 lbl_8040986C;
+extern f32 lbl_80409870;
+
+typedef struct {
+    f32 angle;
+    u8 pad04[0x1C];
+    s16 maxAngle;
+    u8 pad22[0x4];
+    s16 minAngle;
+    u8 bone;
+    u8 flags;
+    u8 pad2A[0xA];
+} RotEntry_FC1BC;
+
+typedef struct {
+    u8 pad00[0x45];
+    u8 unk45;
+    u8 pad46[0x2];
+    s16 unk48;
+    s16 unk4A;
+    u8 pad4C[0x18];
+    u8 *unk64;
+    u8 pad68[0xF00];
+    RotEntry_FC1BC rot[3];
+    u8 pad1004[0x7F];
+    u8 rotCount;
+} Actor_FC1BC;
+
+void fn_800FC1BC(u8 *arg0) {
+    Actor_FC1BC *actor = (Actor_FC1BC *)arg0;
+    f32 t;
+
+    if (actor->rotCount <= 2U) {
+        if (*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCB) != -1) {
+            t = NuFsqrt((actor->rot[actor->rotCount].angle - lbl_80409864) / (lbl_80409868 - lbl_80409864));
+            if (actor->unk45 != 0 ? (actor->unk48 == 6) : (actor->unk4A == 6)) {
+                t += lbl_80408E9C * lbl_8040986C;
+                if (t > 1.0f) {
+                    t = 1.0f;
+                }
+            } else {
+                t -= lbl_80408E9C * lbl_80409870;
+                if (t < 0.0f) {
+                    t = 0.0f;
+                }
+            }
+            t *= t;
+            actor->rot[actor->rotCount].bone = *(u8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCB);
+            actor->rot[actor->rotCount].angle = lbl_80409868 * t + lbl_80409864 * (1.0f - t);
+            if (actor->rot[actor->rotCount].angle != 0.0f) {
+                actor->rot[actor->rotCount].flags = 0x21;
+                if (lbl_80409864 > lbl_80409868) {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(lbl_80409864 * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(lbl_80409868 * 10430.3779296875f);
+                } else {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(lbl_80409868 * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(lbl_80409864 * 10430.3779296875f);
+                }
+            }
+            actor->rotCount++;
+        }
+    }
+}
+
+extern f32 lbl_8040985C;
+extern f32 lbl_80409860;
+
+void fn_800FBF98(u8 *arg0) {
+    Actor_FC1BC *actor = (Actor_FC1BC *)arg0;
+    f32 t;
+
+    if (actor->rotCount <= 2U) {
+        if (*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCA) != -1) {
+            t = NuFsqrt((actor->rot[actor->rotCount].angle - *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80)) /
+                        (*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) - *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80)));
+            if (actor->unk45 != 0 ? (actor->unk48 == 6) : (actor->unk4A == 6)) {
+                t += lbl_80408E9C * lbl_8040985C;
+                if (t > 1.0f) {
+                    t = 1.0f;
+                }
+            } else {
+                t -= lbl_80408E9C * lbl_80409860;
+                if (t < 0.0f) {
+                    t = 0.0f;
+                }
+            }
+            t *= t;
+            actor->rot[actor->rotCount].bone = *(u8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCA);
+            actor->rot[actor->rotCount].angle =
+                *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) * t +
+                *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) * (1.0f - t);
+            if (actor->rot[actor->rotCount].angle != 0.0f) {
+                actor->rot[actor->rotCount].flags = 0x21;
+                if (*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) > *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C)) {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) * 10430.3779296875f);
+                } else {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) * 10430.3779296875f);
+                }
+            } else {
+                actor->rot[actor->rotCount].flags = 0;
+            }
+            actor->rotCount++;
+        }
+    }
+}
+
+f32 fn_8000ED40(f32);
+s32 fn_8006DD70(const char *, void *, f32);
+void fn_800AC058(s32, s32);
+f32 NuSinApprox(s32);
+f32 NuCosApprox(s32);
+extern f32 lbl_801A98F8[];
+extern f32 lbl_80409898;
+extern f32 lbl_8040989C;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3_Gunship;
+
+void Move_REPUBLICGUNSHIP(u8 *arg0) {
+    f32 hover;
+    f32 speed;
+    f32 zero;
+    f32 timer;
+    f32 reset;
+    u8 *timer_motion;
+    u8 *mode_motion;
+    const volatile s32 *pad;
+    s32 raw_held;
+    s32 raw_pressed;
+    s32 held;
+    s32 pressed;
+    s32 trigger;
+    s32 one;
+
+    ResetCode(arg0);
+    hover = lbl_804098A0;
+    if (*(s8 *)(arg0 + 0x284) <= 1) {
+        if (*(s32 *)((u8 *)lbl_80409410 + 0x198) != 0x4C) {
+            hover = lbl_804098A4;
+        }
+        if (gPlayer1Pointer[0] != NULL &&
+            (*(u32 *)((u8 *)gPlayer1Pointer[0] + 0x20C) & 0x01000000) &&
+            gPlayer1Pointer[1] != NULL &&
+            (*(u32 *)((u8 *)gPlayer1Pointer[1] + 0x20C) & 0x01000000)) {
+            if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+                hover += lbl_804098A8;
+            } else {
+                hover -= lbl_804098A8;
+            }
+        }
+    }
+    ApplyGravity((s32)arg0, 0, 0, hover, 8.0f);
+
+    if ((u8)((*(u8 **)(arg0 + 0xEEC))[0x7DF] - 0x29) <= 1U) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A98F8[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+            if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x2A) {
+                if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+                    *(Vec3_Gunship *)(arg0 + 0x6C) = *(Vec3_Gunship *)((u8 *)gPlayer1Pointer[1] + 0x6C);
+                } else {
+                    *(Vec3_Gunship *)(arg0 + 0x6C) = *(Vec3_Gunship *)((u8 *)gPlayer1Pointer[0] + 0x6C);
+                }
+            }
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A98F8[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    timer_motion = *(u8 **)(arg0 + 0xEEC);
+    pad = *(const volatile s32 **)(timer_motion + 0x61C);
+    raw_held = pad[1];
+    zero = lbl_801A98F8[0];
+    timer = *(f32 *)(timer_motion + 0x6E0);
+    reset = 0.3f;
+    raw_pressed = pad[2];
+    held = raw_held & 0x40;
+    pressed = raw_pressed & 0x40;
+    if (timer > zero) {
+        *(f32 *)(timer_motion + 0x6E0) = timer - lbl_80408E9C;
+    }
+
+    mode_motion = *(u8 **)(arg0 + 0xEEC);
+    if (mode_motion[0x7E0] == 6 && arg0[0x28F] == 0) {
+        trigger = 0;
+        if (pressed != 0 || (held != 0 && *(f32 *)(mode_motion + 0x6E0) <= zero)) {
+            trigger = 1;
+        }
+        if (trigger != 0) {
+            one = 1;
+            fn_800AC058((*(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C))[0], 1);
+            (*(u8 **)(arg0 + 0xEEC))[0x7BC] = one;
+            (*(u8 **)(arg0 + 0xEEC))[0x7C5] = one;
+            *(s32 *)(arg0 + 0xF24) |= 0x80000;
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6E0) = reset;
+            (*(u8 **)(arg0 + 0xEEC))[0x7DC] = ((*(u8 **)(arg0 + 0xEEC))[0x7DC] == 0);
+        }
+    }
+
+    if ((*(u32 *)(arg0 + 0x20C) & 0x01000000) &&
+        (ForceCode(arg0, 0, 0, -1, 0), (*(u32 *)(arg0 + 0x20C) & 0x01000000))) {
+        if (*(s32 *)((u8 *)lbl_80409410 + 0x198) == 0x4C) {
+            f32 s = fn_8000ED40(NuSinApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26)));
+            f32 c = NuCosApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26));
+            f32 d = *(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) - 6.0f;
+            speed = (s * d) / 48.0f + (c * d) / 12.0f;
+        } else {
+            speed = (fn_8000ED40(NuSinApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26))) *
+                     (*(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) - 6.0f)) /
+                    48.0f;
+        }
+        speed = speed * 0.25f + 0.7f;
+        if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+            f32 *p = &lbl_80409898;
+            *p += (((speed + 1.0f) * 0.5f - *p) * lbl_80408E9C) * 2.0f;
+            fn_8006DD70("GC_GunshipEngineLp", arg0 + 0x90, *p);
+        } else {
+            f32 *p = &lbl_8040989C;
+            *p += (((speed + 1.0f) * 0.5f - *p) * lbl_80408E9C) * 2.0f;
+            fn_8006DD70("GC_GunshipEngineLp", arg0 + 0x90, *p);
+        }
+    }
+}
+
+f32 NuAtan2(f32, f32);
+void NuVecInvMtxTransform(void *, void *, void *);
+extern f32 lbl_80409858;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3_FBB08;
+
+typedef struct {
+    f32 roll;
+    f32 pitch;
+    f32 yaw;
+    u8 pad0C[0x1A];
+    s16 maxPitch;
+    s16 maxYaw;
+    u8 pad2A[0x2];
+    s16 minPitch;
+    s16 minYaw;
+    u8 bone;
+    u8 flags;
+    u8 pad32[0x2];
+} RotEntry_FBB08;
+
+typedef struct {
+    u8 pad00[0x45];
+    u8 unk45;
+    u8 pad46[0x2];
+    s16 unk48;
+    s16 unk4A;
+    u8 pad4C[0x14];
+    u8 *unk60;
+    u8 *unk64;
+    u8 pad68[0xE84];
+    u8 *unkEEC;
+    u8 padEF0[0x38];
+    u32 unkF28;
+    u8 padF2C[0x34];
+    RotEntry_FBB08 rot[3];
+    s32 lookActive;
+    Vec3_FBB08 lookPos;
+    f32 lookTimer;
+    f32 lookDelay;
+    u8 pad1014[0x6F];
+    u8 rotCount;
+    u8 pad1084[0x4];
+    u8 unk1088;
+} Actor_FBB08;
+
+s32 fn_800FBB08(void *arg0) {
+    Actor_FBB08 *actor = (Actor_FBB08 *)arg0;
+    Vec3_FBB08 localPos;
+    f32 targetPitch;
+    f32 targetYaw;
+    f32 rate;
+    f32 invRate;
+    s16 anim;
+
+    if (actor->rotCount <= 2U) {
+        if (*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xC9) != -1) {
+            targetYaw = 0.0f;
+            targetPitch = 0.0f;
+            actor->unkF28 |= 0x1000;
+            if (actor->lookActive != 0) {
+                if (actor->lookTimer >= actor->lookDelay &&
+                    *(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xDE) != -1) {
+                    if (actor->unk45 != 0) {
+                        anim = actor->unk48;
+                    } else {
+                        anim = actor->unk4A;
+                    }
+                    if (anim < 0 || anim >= *(s32 *)((u8 *)lbl_80408DF0 + 8) ||
+                        ((s32 *)(*(u8 **)(actor->unk60 + 0xC)))[anim] == 0 ||
+                        ((*(u16 *)(((u8 **)(*(u8 **)(actor->unk60 + 8)))[anim] + 8)) & 0x40) == 0) {
+                        NuVecInvMtxTransform(
+                            &localPos,
+                            &actor->lookPos,
+                            actor->unkEEC + ((*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xDE) << 6) + 0x194)
+                        );
+                        if (localPos.z < 0.0f) {
+                            f32 limit;
+                            f32 yawAngle;
+                            targetPitch = actor->rot[actor->rotCount].pitch -
+                                          NuAtan2(-localPos.y, NuFsqrt(localPos.x * localPos.x + localPos.z * localPos.z));
+                            limit = *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x74);
+                            if (targetPitch >= limit) {
+                                targetPitch = limit;
+                            } else if (targetPitch <= -limit) {
+                                targetPitch = -limit;
+                            }
+                            yawAngle = -NuAtan2(-localPos.x, -localPos.z);
+                            targetYaw = actor->rot[actor->rotCount].yaw - yawAngle;
+                            limit = *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x70);
+                            if (targetYaw >= limit) {
+                                targetYaw = limit;
+                            } else if (targetYaw <= -limit) {
+                                targetYaw = -limit;
+                            } else {
+                                actor->unkF28 &= ~0x1000;
+                            }
+                        }
+                    }
+                }
+            }
+            actor->rot[actor->rotCount].bone = *(u8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xC9);
+            actor->rot[actor->rotCount].flags = 0;
+            rate = lbl_80408E9C * *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x78);
+            if (rate > 1.0f) {
+                rate = 1.0f;
+            }
+            invRate = 1.0f - rate;
+            actor->rot[actor->rotCount].roll = 0.0f;
+            actor->rot[actor->rotCount].pitch = targetPitch * rate + actor->rot[actor->rotCount].pitch * invRate;
+            actor->rot[actor->rotCount].maxPitch = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x74) * 10430.3779296875f);
+            actor->rot[actor->rotCount].minPitch = -(s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x74) * 10430.3779296875f);
+            actor->rot[actor->rotCount].yaw = targetYaw * rate + actor->rot[actor->rotCount].yaw * invRate;
+            actor->rot[actor->rotCount].maxYaw = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x70) * 10430.3779296875f);
+            actor->rot[actor->rotCount].minYaw = -(s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x70) * 10430.3779296875f);
+            if (actor->rot[actor->rotCount].pitch > lbl_80409858 ||
+                actor->rot[actor->rotCount].pitch < -lbl_80409858 ||
+                actor->rot[actor->rotCount].yaw > lbl_80409858 ||
+                actor->rot[actor->rotCount].yaw < -lbl_80409858) {
+                actor->rot[actor->rotCount].flags = 1;
+                if (actor->rot[actor->rotCount].pitch != 0.0f) {
+                    actor->rot[actor->rotCount].flags |= 0x10;
+                }
+                if (actor->rot[actor->rotCount].yaw != 0.0f) {
+                    actor->rot[actor->rotCount].flags |= 0x20;
+                }
+            }
+            if (actor->lookActive != 0) {
+                actor->lookTimer -= lbl_80408E9C;
+                if (actor->lookTimer < 0.0f) {
+                    actor->unk1088 = actor->lookActive = 0;
+                    actor->lookDelay = actor->lookTimer = 0.0f;
+                }
+            }
+            actor->rotCount++;
+        }
+    }
+}
+
+s32 fn_8006DE88(s32, void *, f32);
+extern f32 lbl_80409888;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3_FDDF4;
+
+void fn_800FDDF4(u8 *arg0) {
+    u8 *ai;
+    s16 anim;
+
+    ai = *(u8 **)(arg0 + 0xEEC);
+    if (*(s8 *)(ai + 0x7DF) == 0x19) {
+        *(u16 *)(arg0 + 0x4E) = *(u16 *)(ai + 0x7A6);
+    } else if (*(s8 *)(ai + 0x7DF) == 0x20) {
+        *(u16 *)(arg0 + 0x4E) = 0x2F;
+    } else {
+        s8 st;
+        fn_800FC4F4(arg0);
+        st = *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF);
+        if (st == 0) {
+            fn_800FB024(arg0);
+        } else if (st == 0x17) {
+            *(u16 *)(arg0 + 0x4E) = 0x4E;
+        } else {
+            s32 hasBlock = 0;
+            if ((lbl_80409740[st] & 8) &&
+                *(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0x60) + 0xC) + 0x18) != 0) {
+                hasBlock = 1;
+            }
+            if (hasBlock) {
+                *(u16 *)(arg0 + 0x4E) = 6;
+            } else if (fn_800FB26C(arg0) == 0) {
+                if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1F || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x27) {
+                    if ((*(u8 **)(arg0 + 0xEEC))[0x7CB] == 1) {
+                        *(u16 *)(arg0 + 0x4E) = 0x5D;
+                    } else {
+                        u16 a = 0xD;
+                        if (*(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0x60) + 0xC) + 0xAC) != 0) {
+                            a = 0x2B;
+                        }
+                        *(u16 *)(arg0 + 0x4E) = a;
+                    }
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x21 || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x22 ||
+                           *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x16 || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 9) {
+                    u8 *ai3 = *(u8 **)(arg0 + 0xEEC);
+                    if (ai3[0x7CB] == 1) {
+                        *(u16 *)(arg0 + 0x4E) = 0x5D;
+                    } else if (ai3[0x7B4] != 0 && *(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0x60) + 0xC) + 0xAC) != 0) {
+                        *(u16 *)(arg0 + 0x4E) = 0x2B;
+                    } else {
+                        *(u16 *)(arg0 + 0x4E) = 0xD;
+                    }
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xD || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1C) {
+                    *(u16 *)(arg0 + 0x4E) = *(u16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796);
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 8) {
+                    *(u16 *)(arg0 + 0x4E) = 0x13;
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 7) {
+                    *(u16 *)(arg0 + 0x4E) = 0x12;
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xA) {
+                    *(u16 *)(arg0 + 0x4E) = 0x1C;
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 5) {
+                    *(u16 *)(arg0 + 0x4E) = *(u16 *)(*(u8 **)(arg0 + 0xEEC) + 0x798);
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x13) {
+                    *(u16 *)(arg0 + 0x4E) = *(u16 *)(*(u8 **)(arg0 + 0xEEC) + 0x7A6);
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == -1 && (*(u8 **)(arg0 + 0xEEC))[0x7CB] == 1) {
+                    if (*(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) > 0.0f) {
+                        *(u16 *)(arg0 + 0x4E) = 0x29;
+                    } else {
+                        *(u16 *)(arg0 + 0x4E) = 0x11;
+                    }
+                } else if (*(s16 *)(arg0 + 0x4E) != 6) {
+                    u8 *pad = *(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C);
+                    if (!(*(u32 *)(pad + 0x58) & 0x4000) && *(f32 *)(pad + 0x28) > 0.0f) {
+                        *(u16 *)(arg0 + 0x4E) = 5;
+                    } else if ((*(u8 **)(arg0 + 0xEEC))[0x7B4] != 0) {
+                        *(u16 *)(arg0 + 0x4E) = 0x1C;
+                    }
+                }
+            }
+        }
+        fn_800F8618(arg0);
+    }
+    fn_800A5C64(arg0);
+    anim = *(s16 *)(arg0 + 0x4E);
+    if (anim == 6 ||
+        ((*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 0x20) && (anim == 0x2C || anim == 0x5A || anim == 0x5B)) ||
+        (*(s16 *)(arg0 + 0x1074) == 0x4A && (*(u8 **)(arg0 + 0xEEC))[0x7B4] == 0 && anim == 0x54)) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x778) += lbl_80408E9C;
+    } else {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x778) = 0.0f;
+    }
+
+    if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6BC) > 0.0f &&
+        (*(s32 *)((u8 *)lbl_80409410 + 0x19C) != 9 || *(s8 *)(arg0 + 0x284) != -1)) {
+        s32 sfx;
+        if (*(s16 *)(arg0 + 0x1074) == 0x71) {
+            sfx = PauseMenu_HandleEntry1("Grv_GuardWeaponLp");
+        } else if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 4) {
+            sfx = PauseMenu_HandleEntry1("SaberLoopB");
+        } else {
+            sfx = PauseMenu_HandleEntry1("SaberLoopJ");
+        }
+        fn_8006DE88(sfx, arg0 + 0x90, *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6BC));
+    }
+
+    if (arg0[0x28F] == 0 && (*(u8 **)(arg0 + 0xEEC))[0x7D5] == 0) {
+        if ((arg0[0x45] == 0 &&
+             (*(s16 *)(arg0 + 0x4A) == 0x11 || *(s16 *)(arg0 + 0x4A) == 0x4E ||
+              *(s16 *)(arg0 + 0x4A) == 0x5D || *(s16 *)(arg0 + 0x4A) == 0x29)) ||
+            (arg0[0x45] != 0 &&
+             (*(s16 *)(arg0 + 0x46) == 0x11 || *(s16 *)(arg0 + 0x46) == 0x4E ||
+              *(s16 *)(arg0 + 0x46) == 0x5D || *(s16 *)(arg0 + 0x46) == 0x29))) {
+            Vec3_FDDF4 emitPos;
+            Vec3_FDDF4 pos;
+            pos.x = *(f32 *)(arg0 + 0x1AC);
+            pos.y = *(f32 *)(arg0 + 0x1B0) - lbl_80409888 * 0.75f;
+            pos.z = *(f32 *)(arg0 + 0x1B4);
+            emitPos = pos;
+            fn_80095A44(
+                *(s32 *)((u8 *)lbl_80409410 + 0x1B8),
+                0x33,
+                (s32)&emitPos,
+                fn_800957E0(96.0f, lbl_80408E9C),
+                NULL
+            );
+            fn_8006DCD4((s32 *)"Yoda_HoverLp", arg0 + 0x90);
+        }
+    }
+}
+
+void ForcePushCode(u8 *, s32, s32, s32);
+void LightSabreLightCode(u8 *);
+void SwipeCode(u8 *, s32, s32);
+void fn_800AC534(s32, s32 *, s32 *, s32);
+s32 fn_800AC658(u8 *);
+void fn_800F0504(u8 *, s32);
+void fn_800F08B0(u8 *, s32, s32, s32);
+void fn_800F13BC(u8 *, s32, s32);
+void fn_800F22E4(u8 *, s32, s32, s32, s32);
+void fn_800F4E8C(u8 *, s32, s32, s32);
+void fn_800F5C34(u8 *, s32, s32);
+void fn_800F72B8(u8 *, s32, s32);
+extern f32 lbl_801A9694[];
+
+void Move_JEDI(u8 *arg0) {
+    s32 hitEffect;
+    s32 glowModel;
+    u8 flags[2];
+    s32 *pad;
+    s32 pressedSpecial;
+    s32 pressedAction;
+    s32 pressedJump;
+    s32 heldSpecial;
+    s32 heldAction;
+    s32 heldJump;
+    s32 special2;
+    u8 *ai;
+    u8 saberFlags;
+    u8 hasSwing;
+    s32 hasGlow;
+    s32 i;
+
+    pad = *(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C);
+    pressedAction = pad[2] & 0x40;
+    pressedJump = pad[2] & 0x20;
+    pressedSpecial = pad[2] & 0x80;
+    heldAction = pad[1] & 0x40;
+    heldJump = pad[1] & 0x20;
+    heldSpecial = pad[1] & 0x80;
+
+    ResetCode(arg0);
+    ApplyGravity((s32)arg0, 0, 0, 0.0f, 8.0f);
+
+    if (*(s16 *)(arg0 + 0x1074) == 0x71) {
+        (*(u8 **)(arg0 + 0xEEC))[0x7B4] = 1;
+        *(u32 *)(arg0 + 0xF24) |= 0x10000000;
+    }
+
+    if (lbl_801D59B6[0] != 0) {
+        hitEffect = 3;
+        glowModel = 0xF2;
+    } else if (*(s16 *)(arg0 + 0x1074) == 0x75) {
+        fn_800AC534(0x75, &hitEffect, &glowModel, (*(u32 *)(arg0 + 0xF28) >> 18) & 1);
+    } else if (fn_800AC658(arg0) != 0) {
+        hitEffect = 1;
+        glowModel = 0xEC;
+    } else {
+        u8 *cdata = *(u8 **)(arg0 + 0x64);
+        hitEffect = *(s8 *)(*(u8 **)(cdata + 0x20) + 0xE4);
+        if (*(s16 *)(arg0 + 0x1074) != 0x4A) {
+            glowModel = *(s16 *)(*(u8 **)(cdata + 0x20) + 0xC0);
+        } else {
+            glowModel = -1;
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A9694[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x26) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        }
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= 0.0f && arg0[0x285] != 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+            *(f32 *)(arg0 + 0x78) = 0.0f;
+            *(f32 *)(arg0 + 0x80) = 0.0f;
+        }
+    }
+
+    ForcedBackCode(arg0);
+    fn_800EC0A0(arg0);
+
+    if (*(s16 *)(arg0 + 0x1074) == 0x4A) {
+        fn_800ED4A0(arg0, heldJump);
+    }
+
+    if (*(s16 *)(arg0 + 0x1074) == 0x71) {
+        fn_800ED648(arg0, pressedJump, heldJump, 0, pressedAction, heldAction, hitEffect);
+    } else {
+        fn_800ED648(arg0, pressedJump, heldJump, 0xB, pressedAction, heldAction, hitEffect);
+    }
+
+    if (*(s16 *)(arg0 + 0x1074) != 0x4A && *(s16 *)(arg0 + 0x1074) != 0x71 && *(s16 *)(arg0 + 0x1074) != 0x75) {
+        if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 4) {
+            fn_800F72B8(arg0, pressedSpecial, glowModel);
+        }
+        ((void (*)(u8 *, s32, s32, s32))fn_800F68D8)(arg0, pressedSpecial, heldSpecial, glowModel);
+        fn_800F4E8C(arg0, pressedSpecial, heldSpecial, glowModel);
+        ForcePushCode(arg0, pressedSpecial, heldSpecial, glowModel);
+        fn_800F5C34(arg0, pressedSpecial, glowModel);
+    }
+
+    if (*(s16 *)(arg0 + 0x1074) != 0x75) {
+        ((void (*)(u8 *, s32, s32, s32, s32))ForceCode)(
+            arg0, pressedSpecial, heldSpecial, glowModel,
+            *(s16 *)(arg0 + 0x1074) != 0x4A && *(s16 *)(arg0 + 0x1074) != 0x71
+        );
+        fn_800F7B44(arg0, glowModel);
+    }
+
+    fn_800F0504(arg0, heldAction);
+    if (*(s16 *)(arg0 + 0x1074) != 0x71) {
+        fn_800EFE7C(arg0);
+        fn_800F01C4(arg0);
+        fn_800ED214(arg0);
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x1C) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) -= lbl_80408E9C;
+        } else if (heldAction == 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    fn_800F08B0(arg0, pressedAction, heldAction, pressedJump);
+    SwipeCode(arg0, pressedAction, heldAction);
+    fn_800F22E4(arg0, pressedAction, heldAction, pressedJump, pressedSpecial);
+    FallLandCode(arg0);
+
+    special2 = 0;
+    {
+        s16 id = *(s16 *)(arg0 + 0x1074);
+        if ((id == 0x23 || id == 0x53 || id == 0x4A || id == 0xE || id == 6) &&
+            (*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0 && (*(u8 **)(arg0 + 0xEEC))[0x7BE] == 3) {
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+        } else if (*(s16 *)(arg0 + 0x1074) == 0x4A &&
+                   (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1C || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xD) &&
+                   *(s16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796) == 0x1D) {
+            special2 = 1;
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+        } else if (*(s16 *)(arg0 + 0x1074) == 0x71 &&
+                   (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1C || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xD) &&
+                   (*(s16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796) == 0x1D || *(s16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796) == 0x1E)) {
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+        }
+    }
+
+    flags[0] = (*(u8 **)(arg0 + 0xEEC))[0x7D0];
+    flags[1] = (*(u8 **)(arg0 + 0xEEC))[0x7D0];
+    ai = *(u8 **)(arg0 + 0xEEC);
+    saberFlags = ai[0x7D0];
+    hasSwing = saberFlags & 4;
+    hasGlow = saberFlags & 2;
+
+    switch (*(s16 *)(arg0 + 0x1074)) {
+    default:
+        fn_800F13BC(arg0, 0, hitEffect);
+        break;
+    case 0x8:
+        fn_800F13BC(arg0, 0, hitEffect);
+        (*(u8 **)(arg0 + 0xEEC))[0x7D0] = 1;
+        fn_800F13BC(arg0, 1, hitEffect);
+        break;
+    case 0x4A: {
+        s32 s2 = -1;
+        s32 s1 = -1;
+        if (hasSwing) {
+            s8 st = *(s8 *)(ai + 0x7DF);
+            if (st == 0xE) {
+                s1 = 0;
+                s2 = 2;
+            } else if (st == 0x13) {
+                s1 = 2;
+                s2 = 3;
+            } else {
+                switch (*(s16 *)(ai + 0x798)) {
+                case 0x33:
+                    s1 = 0;
+                    break;
+                case 0x34:
+                    s1 = 3;
+                    break;
+                case 0x35:
+                    s1 = 3;
+                    break;
+                case 0x36:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x37:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x38:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x39:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x3B:
+                    s1 = 0;
+                    s2 = 1;
+                    break;
+                case 0x3C:
+                    s1 = 2;
+                    s2 = 3;
+                    break;
+                case 0x3D:
+                    s1 = 2;
+                    s2 = 3;
+                    break;
+                case 0x3E:
+                    s1 = 2;
+                    break;
+                case 0x3F:
+                    s1 = 2;
+                    break;
+                case 0x40:
+                    s1 = 2;
+                    break;
+                case 0x41:
+                    s1 = 2;
+                    break;
+                }
+            }
+        }
+        for (i = 0; i < 4; i++) {
+            if (special2 && i == 2) {
+                hasGlow = 0;
+            }
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] = hasGlow | 1;
+            if (hasSwing && (i == s1 || i == s2)) {
+                (*(u8 **)(arg0 + 0xEEC))[0x7D0] = (u8)hasSwing | (*(u8 **)(arg0 + 0xEEC))[0x7D0];
+            }
+            if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x13) {
+                if (i == 2 || i == 3) {
+                    (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+                } else {
+                    (*(u8 **)(arg0 + 0xEEC))[0x7D0] &= ~2;
+                }
+            }
+            fn_800F13BC(arg0, i, hitEffect);
+        }
+        break;
+    }
+    case 0x71: {
+        s8 st = *(s8 *)(ai + 0x7DF);
+        if (st == 5) {
+            if (hasSwing) {
+                if (ai[0x7E2] == 2) {
+                    flags[0] &= ~4;
+                    flags[1] |= 4;
+                } else {
+                    flags[0] |= 4;
+                    flags[1] &= ~4;
+                }
+            }
+        } else if (st == 0 && ai[0x7BE] == 4) {
+            flags[0] |= 2;
+            flags[1] |= 2;
+        }
+        for (i = 0; i < 2; i++) {
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] = flags[i];
+            fn_800F13BC(arg0, i, hitEffect);
+        }
+        break;
+    }
+    }
+
+    LightSabreLightCode(arg0);
+    arg0[0x1083] = 0;
+    if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(arg0);
+    } else {
+        fn_800FB6B0(arg0);
+    }
+    fn_800FBF98(arg0);
+    fn_800FC1BC(arg0);
+}
