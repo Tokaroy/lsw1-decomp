@@ -523,7 +523,7 @@ config.libs = [
             Object(NonMatching, "auto/gamelib/ngc/saveload.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/gamelib/terrain.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/gui/gamemenu/apimenu.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
-            Object(NonMatching, "auto/gui/gamemenu/apisave.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
+            Object(Matching, "auto/gui/gamemenu/apisave.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/rtl/rtl.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             # Auto-generated fallback units (auto_NN_*) come from dtk's config.json;
             # native split produces their asm and objects, so they are not listed here.
