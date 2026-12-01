@@ -12241,3 +12241,125 @@ void fn_800D07B0(struct levels_d07b0_arg_s *arg0, f32 farg0, f32 farg1) {
         }
     }
 }
+
+extern s32 lbl_801A2D58[];
+extern s32 lbl_801A2D60[];
+extern const f32 lbl_801A4F04[];
+
+void VaderAInit(void)
+{
+    s32 *p = lbl_802E0BBC;
+
+    memset(p, 0, 0x28);
+    *(struct ailocator_s **)((s8 *)p + 0x20) = AIPathFindLocator(lbl_80409410->unk2E8, lbl_801A2D3C);
+    lbl_802E0BBC[0] = SetAIMessage(lbl_80408F58, (s32 *)lbl_801A2D48, 0, lbl_801A4F04[0]);
+    lbl_803EAEC4[0] = FindForceObject(lbl_80409410, lbl_801A2D58, 0);
+    lbl_803EAEC4[1] = FindForceObject(lbl_80409410, lbl_801A2D60, 0);
+}
+
+s32 MoveSplinePosition(s32 *, f32);
+extern const f32 lbl_801A4FB4[];
+
+void InitSplinePosition(s32 *arg0, void *arg1, f32 farg0, s8 arg2)
+{
+    struct nuvec_s sp8;
+    s8 *temp_r31;
+
+    if (arg0 != NULL) {
+        memset(arg0, 0, 0x1C);
+        if (arg1 != NULL && *(s16 *)arg1 > 1) {
+            *(s8 *)((s8 *)arg0 + 6) = arg2;
+            arg0[0] = (s32)arg1;
+            temp_r31 = *(s8 **)((s8 *)arg1 + 8);
+            *(f32 *)((s8 *)arg0 + 0xC) = NuVecDist((struct nuvec_s *)(temp_r31 + *(s16 *)((s8 *)arg1 + 2)), (struct nuvec_s *)temp_r31, &sp8);
+            if (farg0 > lbl_801A4FB4[0]) {
+                MoveSplinePosition(arg0, farg0);
+            } else {
+                *(struct nuvec_s *)((s8 *)arg0 + 0x10) = *(struct nuvec_s *)temp_r31;
+            }
+        }
+    }
+}
+
+s32 fn_8013CBAC(s32, s32, struct nuvec_s *, struct nuvec_s *, s32, f32, f32, s32, s32, f32);
+s32 fn_8013EDCC(void);
+extern const f32 lbl_801A2248[];
+extern const f32 lbl_801A2260[];
+extern const f32 lbl_801A2264[];
+extern const f32 lbl_801A2268[];
+extern struct { f32 time; s32 id; } lbl_801D648C[];
+extern f32 lbl_8040A684;
+
+void fn_800BEC64(void)
+{
+    struct nuvec_s sp8;
+    struct nuvec_s sp18;
+    s32 i;
+
+    fn_800BE9B0();
+    if (lbl_803EAEC4[0] != 0 && lbl_802DA1E8[0] != 0) {
+        for (i = 0; i < 10; i++) {
+            if (lbl_8040A684 < lbl_801D648C[i].time && *(f32 *)((s8 *)lbl_802DA1E8[0] + 0x4C) >= lbl_801D648C[i].time) {
+                s32 r;
+                lbl_8040A684 = lbl_801D648C[i].time;
+                sp8 = *(struct nuvec_s *)fn_80013380(lbl_803EAEC4[0] + 4);
+                sp8.y = lbl_801A2248[0];
+                sp18.x = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * 2.0f - 1.0f;
+                sp18.y = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * 2.0f + lbl_801A2260[0];
+                sp18.z = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * 2.0f - 1.0f;
+                r = fn_8013EDCC();
+                fn_8013CBAC(lbl_801D648C[i].id, r, &sp8, &sp18, -1, lbl_801A2264[0], 1.0f, 0, 1, lbl_801A2268[0]);
+            }
+        }
+    }
+}
+
+static inline s32 pause_has_id(s32 id)
+{
+    u8 *p = NuTimeBar_DefaultColours;
+
+    while (*p != 0xFF) {
+        if (*p == id) {
+            return 1;
+        }
+        p++;
+    }
+    return 0;
+}
+
+void PauseMenu_HandleEntry2(s32 arg0, s32 arg1)
+{
+    s32 i;
+    u8 *p = (u8 *)lbl_801D53C8 + arg0 * 0xC;
+
+    for (i = 0; i < arg1 && *p != 0xFF; i++, p += 0xC) {
+        if (!pause_has_id(*p)) {
+            NuTimeBar_DefaultColours[lbl_8040B044++] = *p;
+            NuTimeBar_DefaultColours[lbl_8040B044] = 0xFF;
+            lbl_803E0470[*p >> 5] |= 1 << (*p & 0x1F);
+        }
+    }
+}
+
+s32 fn_8007EBD0(u8 *, s32 *);
+extern s32 lbl_801A2F4C[];
+extern s32 lbl_801A2F8C[];
+extern const f32 lbl_801A2FA4[];
+
+void CallDexter(void *arg0)
+{
+    s32 i;
+
+    if (lbl_803ED35C->partner != NULL && lbl_803ED35C->caller == NULL && *(s32 *)((s8 *)arg0 + 0x39C) != 0) {
+        for (i = 0; i < lbl_803ED35C->count; i++) {
+            if (lbl_803ED35C->vals[i - 4] == *(s32 *)((s8 *)arg0 + 0x39C)) {
+                SetAIMessage(lbl_80408F58, lbl_801A2F4C, lbl_803ED35C->f6c, lbl_801A2FA4[0]);
+                fn_8007EBD0((u8 *)arg0 + 0x2A0, lbl_801A2F8C);
+                fn_8007EBD0(lbl_803ED35C->partner + 0x2A0, lbl_801A2F4C);
+                lbl_803ED35C->caller = arg0;
+                *(s32 *)(lbl_803ED35C->partner + 0x39C) = lbl_803ED35C->vals[i];
+                return;
+            }
+        }
+    }
+}

@@ -2808,9 +2808,6 @@ reason = "best 137/144: lwzx r28,r24 operand order, 2 insn sched, subi r0,r30,0x
 function = "fn_800BD100"
 reason = "best 43/61: frame/stack right via 12-byte struct assign for sp8 and member copies for sp18; reg alloc differs (target keeps &sp18 in r4, var_r5 in r5, lhz before stw); next: permuter longer run, sp18 as 6-byte packed struct"
 
-[[parked]]
-function = "fn_800BEC64"
-reason = "best 115/116: only fmr f2,f30 (1.0f arg) scheduled after li r9 instead of between li r7/li r8; work/fn_800BEC64/try.c; 183 variant_search + 180s permuter no gain; next: arg-type/prototype shapes for fn_8013CBAC, permuter run"
 
 [[parked]]
 function = "KaminoEReset"
@@ -2861,13 +2858,7 @@ reason = "best 27/45: ctr loop with hoisted flag in cr7 and separate ids pointer
 function = "fn_800CE9DC"
 reason = "best 42/48: register allocation order (r26-r28 table pointers) differs; next: longer permuter run"
 
-[[parked]]
-function = "VaderAInit"
-reason = "best 42/44: store of AIPathFindLocator result scheduled before lis for f32 load (target after); next: permuter run"
 
-[[parked]]
-function = "InitSplinePosition"
-reason = "best 48/50: same store-after-call scheduling (stfs length before lis; target after) plus param copy order; next: permuter run"
 
 [[parked]]
 function = "fn_800CA388"
@@ -2895,7 +2886,7 @@ reason = "not attempted (0 candidates): out of time in batch; next: recover stru
 
 [[parked]]
 function = "fn_800D963C"
-reason = "best 79/82: loop-body scheduling only (lfs of lbl_801A5518 hoisted above cmpwi on flags[i]; extsh/li r4 order in fn_800D6968 arg setup); ~20 hand variants, 2000 variant_search, 5200 permuter iters; next: inline helper for the per-icon draw or different fn_800D6968 arg types"
+reason = "retried: best 81/82: reordering fn_800D6968 float/int params (s16, f32, f32, f32, f32, s32, f32, f32, s32) fixed extsh/li r4; only lfs f5,lbl_801A5518@l(r26) scheduled before cmpwi r0,0x0 instead of after; next: branch/inline structure delaying lfs f5 past cmpwi"
 
 [[parked]]
 function = "fn_800D6F58"
@@ -3081,9 +3072,6 @@ reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but
 function = "fn_800AFF58"
 reason = "best 21/32: modeled the byte, halfword and floating fields and reproduced two -1 loads, but the byte stores use the wrong constant pseudos and the global reset stores schedule differently; next: recover the shared MenuHeader and level config field types from neighboring functions"
 
-[[parked]]
-function = "PauseMenu_HandleEntry2"
-reason = "best 58/60: the 12-byte record loop and inlined sentinel lookup match the instruction stream, with r8 and r11 swapped only on the raw and zero-extended copies of the same ID; next: compare the lookup input type and the byte-to-bitset conversion against the known fn_800AC304 pattern"
 
 [[parked]]
 function = "NuHGobjRndrMtxDwa"
@@ -3105,9 +3093,6 @@ reason = "compile blocked: the sweep body uses void calls as values and omits li
 function = "fn_800C3A24"
 reason = "best 73/76: target hoists magic double first then scale, base (regs f31/f30/f29); mine loads magic last or swaps f30/f31; next: permuter burst on work/fn_800C3A24/v8.c"
 
-[[parked]]
-function = "CallDexter"
-reason = "best 51/56: target lwz r0 then mr r10,r0; mine loads into r10; type/form/loop variants codegen-identical; next: permuter burst"
 
 [[parked]]
 function = "fn_800C910C"
