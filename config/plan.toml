@@ -3364,3 +3364,11 @@ reason = "best 394/561: correcting both fn_80098B70 calls and the 0x38 sock-posi
 [[parked]]
 function = "fn_8004A2AC"
 reason = "best 177/179 (98.9%, HVQM4PlayerExThread): body/epilogue 100% match after swapping gopIndex++ after fn_8004BAB4 in case 3 and volatile elapsed/nextTime/frameTime/exiting/started/executing; only 2 prologue insns (lwz r25,0x1c and stw r0,0x3d8) schedule 1-4 slots early; next: check HVQM4PlayerEx.c field types (u32[2] vs u64 or non-volatile elapsed/nextTime ordering) to nail prologue sched2 order"
+
+[[parked]]
+function = "fn_800A3650"
+reason = "best 193/214 (214/214 insns in work/hc/d1.c): straight-line bitfield/store scheduling in 0xF24/0xF28/0x440 blocks; next: permuter burst or bitfield-struct aliasing on 0xF28/0xF24/0xFFC"
+
+[[parked]]
+function = "fn_800A489C"
+reason = "best 235/247 (247/247 insns in work/hc/z3.c): only r21/r22 and r23/r24 LICM base-reg swaps (lbl_8040B02C/lbl_802DA028, lbl_8040B034/lbl_803E04D0) plus 2 single-slot sched diffs; next: 180s permuter burst or array/pointer declaration shapes"
