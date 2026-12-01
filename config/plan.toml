@@ -3373,3 +3373,7 @@ reason = "best compile-error sweep: indirect-call types and undeclared sp8; next
 [[parked]]
 function = "fn_800ED648"
 reason = "best compile-error sweep: m2c draft does not compile; next: fix the type errors on the large body and rescore"
+
+[[parked]]
+function = "fn_8009C2A4"
+reason = "354/516 exact (513 vs 516 insns, -0x260 exact frame): second half (seg%step, flags64&0x800 with 1.0f, if/else-if mode 1-5, *out_mtx=mtx[1]) matches structurally; only diff is loop 2 &idx[i] GIV (r19) vs lwzx without spilling position (r4) during spl04..spl10 setup; next: keep spl10->pts in caller-saved r10/r12 or permute loop 2"
