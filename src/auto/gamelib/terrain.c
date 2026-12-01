@@ -457,7 +457,9 @@ typedef struct terrainhdr_s {
 } terrainhdr_s;
 
 typedef struct terrainscan_s {
-    u8 pad00[0x1c];
+    u8 pad00[4];
+    terrainvec_s saved_start;
+    terrainvec_s saved_delta;
     terrainvec_s start;
     terrainvec_s delta;
     u8 unk34;
@@ -2443,5 +2445,94 @@ s32 fn_8004A2AC(HVQM4PlayerState* player)
     }
     player->executing = 0;
     player->started = 0;
+    return 0;
+}
+
+extern void fn_8004F164(void);
+extern void fn_800533F8(void);
+extern void fn_800559FC(void);
+extern void fn_80055C64(void *, void *, void *);
+extern s32 lbl_8040A5C4;
+
+s32 fn_80058FD8(void)
+{
+    terrainvec_s dir;
+    s32 sp18[4];
+    s32 sp28;
+    s32 mode;
+
+    switch (lbl_8040AE5C->type) {
+    case 0:
+        return 1;
+    default:
+        if (lbl_8040AE5C->scaledDirection.y >= 0.707f || lbl_8040AE5C->scaledDirection.y < -0.8f) {
+            return 1;
+        }
+        mode = 0;
+        break;
+    case 2:
+    case 3:
+        mode = 1;
+        if (lbl_8040AE5C->scaledDirection.y < 0.5f) {
+            mode = 0;
+        }
+        break;
+    }
+
+    dir.x = NuCosApprox((s32)lbl_8040A5C0->fieldC);
+    dir.y = 0.0f;
+    dir.z = -NuSinApprox((s32)lbl_8040A5C0->fieldC);
+
+    lbl_8040AE5C->saved_start.x = lbl_8040AE5C->start.x;
+    lbl_8040AE5C->saved_start.y = lbl_8040AE5C->start.y;
+    lbl_8040AE5C->saved_start.z = lbl_8040AE5C->start.z;
+    lbl_8040AE5C->saved_delta.x = lbl_8040AE5C->delta.x;
+    lbl_8040AE5C->saved_delta.y = lbl_8040AE5C->delta.y;
+    lbl_8040AE5C->saved_delta.z = lbl_8040AE5C->delta.z;
+    lbl_8040AE5C->delta.y = 0.0f;
+
+    if (mode == 1) {
+        lbl_8040AE5C->delta.x = lbl_8040AE5C->norm.x * lbl_8040A5C0->limit * 0.15f;
+        lbl_8040AE5C->delta.z = lbl_8040AE5C->norm.z * lbl_8040A5C0->limit * 0.15f;
+        lbl_8040A5C0->vector.x += lbl_8040AE5C->norm.x * lbl_8040A5C0->limit * 0.05f;
+        lbl_8040A5C0->vector.z += lbl_8040AE5C->norm.z * lbl_8040A5C0->limit * 0.05f;
+    } else {
+        f32 d = dir.x * lbl_8040AE5C->scaledDirection.x + dir.z * lbl_8040AE5C->scaledDirection.z;
+        f32 s;
+        if (d == 0.0f) {
+            d = (lbl_8040A5C0->vector.x * dir.x + lbl_8040A5C0->vector.z * dir.z) / lbl_8040A5C0->limit;
+            if (d == 0.0f) {
+                return 1;
+            }
+        }
+        if (d < 0.0f) {
+            s = -NuFsqrt(-d);
+        } else {
+            s = NuFsqrt(d);
+        }
+        lbl_8040AE5C->delta.x = s * dir.x * lbl_8040A5C0->limit + lbl_8040A5C0->vector.x;
+        lbl_8040AE5C->delta.z = s * dir.z * lbl_8040A5C0->limit + lbl_8040A5C0->vector.z;
+    }
+
+    do {
+        fn_8004F164();
+        fn_800533F8();
+        fn_800559FC();
+        fn_80055C64(sp18, sp18, &sp28);
+        lbl_8040A5C4--;
+    } while (lbl_8040A5C4 > 0 && lbl_8040AE5C->type != 0);
+
+    if (lbl_8040AE5C->type == 0) {
+        lbl_8040AE5C->start.x += lbl_8040AE5C->delta.x;
+        lbl_8040AE5C->start.y += lbl_8040AE5C->delta.y;
+        lbl_8040AE5C->start.z += lbl_8040AE5C->delta.z;
+    }
+    lbl_8040A5C0->vector.x += lbl_8040AE5C->saved_start.x - lbl_8040AE5C->start.x;
+    lbl_8040A5C0->vector.z += lbl_8040AE5C->saved_start.z - lbl_8040AE5C->start.z;
+    lbl_8040AE5C->type = 1;
+    lbl_8040AE5C->delta.x = lbl_8040AE5C->saved_delta.x;
+    lbl_8040AE5C->delta.y = lbl_8040AE5C->saved_delta.y;
+    lbl_8040AE5C->delta.z = lbl_8040AE5C->saved_delta.z;
+    fn_80058F04(&dir, &lbl_8040AE5C->start);
     return 0;
 }
