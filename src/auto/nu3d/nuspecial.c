@@ -43,11 +43,11 @@ struct nuspecialglobals_s {
 
 extern struct nuspecialglobals_s lbl_801B0F88;
 
-static inline void NuVtxStateAttrInit(struct nuvtxstateattr_s* attr)
+static inline void NuVtxStateAttrInit(struct nuvtxstateattr_s* attr, u8 a, s32 b, s8 c)
 {
-    attr->unknown01 = 4;
-    attr->unknown04 = 0;
-    attr->unknown00 = -0x7C;
+    attr->unknown00 = c;
+    attr->unknown04 = b;
+    attr->unknown01 = a;
 }
 
 void fn_80012C44(u8** buffer, s32 unused, s32 count)
@@ -63,7 +63,7 @@ void fn_80012C44(u8** buffer, s32 unused, s32 count)
     *buffer = (u8*)((((u32)*buffer + 0xF) & ~0xF) + count * 0x10);
     for (i = 0; i < count; i++) {
         lbl_801B0F88.vtxStates.bytes[i] = 0;
-        NuVtxStateAttrInit(&lbl_801B0F88.vtxStates.states[i].attr);
+        NuVtxStateAttrInit(&lbl_801B0F88.vtxStates.states[i].attr, 4, 0, -0x7C);
     }
 }
 

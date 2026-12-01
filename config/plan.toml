@@ -202,10 +202,6 @@ function = "fn_8002C644"
 reason = "Best 122/232 (nustream, NONMATCHING candidate in source), up from the archived 107/232. A for(;;) loop that exits with return (not break/while) stops GCC's loop rotation and hoists the constants like retail. Remaining: retail keeps mode != 0 in cr4 (mr. r27,r5 / mcrf), recompares c == ' ' where mine reuses cr7, reloads 16.0f into f9 inside the loop, and FPR numbering differs. variant_search (6.5k variants), digit-first/local-flag/c-0x30<10/re-read-space variants and a 180 s permuter burst (best: hoisted z local, 86/232 strict) found nothing better. Next: give mode a lifetime that spans the calls (e.g. a copy used after the draw calls) so GCC keeps the test in a CR field; split the y*16 terms so one 16.0f load sits inside the loop."
 
 [[parked]]
-function = "fn_80012C44"
-reason = "Best 45/47 (nuspecial, candidate in source, unchanged). Retail forms add r9,r11,r9; stbu r0,8(r9) where mine emits addi + stb; constant registers r6=4, r7=0, r0=-0x7c already match. All six store orders, direct writes, a local attr pointer, a u8 pre-increment pointer and (++a)-> forms reached at most 43/47; variant_search and a permuter burst gave no real gain. Next: an inline NuVtxStateAttrInit taking the attr base by value so flow.c forms the pre-increment store."
-
-[[parked]]
 function = "NuSpecialFind"
 reason = "retried: Best 100/101 (score [1, 2, 0, -100, 0], candidate in source, 115 distinct compiled bodies logged in this retry). Display-miss stores emit 4,8,0 instead of retail 8,0,4. Writing scene, special, display in both tails gives two separate 8,0,4 sequences in the ProDG sched2 dump, but final assembly shares the miss path (87 instructions, 82/101 exact). Aggregate clears, typed zero locals, volatile stores and empty barriers did not improve it. Next: trace the post-sched2 jump pass to identify the first shared suffix, then test an inline handle-clear helper with a distinct return-value lifetime at one call site."
 
