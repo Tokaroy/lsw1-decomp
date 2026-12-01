@@ -357,7 +357,7 @@ next:
     return id;
 }
 
-extern s32 fn_8006B328(s32 id, void *pos, f32 a, f32 b);
+extern void fn_8006B328(s32 id, void *pos, f32 a, f32 b);
 extern f32 lbl_801986C8[];
 extern f32 lbl_801986D4[];
 
@@ -626,7 +626,8 @@ void fn_8006DF1C(struct AudioTrackEntry *entry)
 struct AudioIndexRange {
     s16 start;
     s16 count;
-    u8 pad4[4];
+    u16 cur;
+    u8 pad6[2];
 };
 extern struct AudioIndexRange lbl_803C3604[];
 
@@ -1662,4 +1663,152 @@ void fn_8006DA58(s32 id)
     /* Schedule the halfword load before materializing the bit mask. */
     asm volatile("" : "+r"(value));
     *entry = value | (1u << bit);
+}
+
+extern s32 NuRandInt(void);
+extern u32 NuRandIntPtr(u32 *);
+extern f32 fn_8000C038(void);
+extern void NuVecAdd(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *);
+extern void fn_80044B24(s32, s32, s32, s32, f32, s32, f32, f32);
+extern void fn_80044B50(s32, s32, s32, s32, f32, s32, f32, s8, f32);
+extern void fn_80044D90(struct nuvec_s *, s32, s32, s32, s32, f32, s32, f32, f32);
+extern void fn_80044E0C(struct nuvec_s *, s32, s32, s32, s32, f32, s32, f32, f32);
+extern void fn_80044E88(struct nuvec_s *, s32, s32, s32, s32, f32, s32, f32, s8, f32);
+extern struct nuvec_s lbl_802B15D8;
+extern struct nuvec_s lbl_80313298;
+extern f32 lbl_80408284;
+extern f32 lbl_80408288;
+extern u32 lbl_80408708;
+
+void fn_8006B328(s32 id, void *pos_arg, f32 a, f32 b)
+{
+    struct nuvec_s *pos = (struct nuvec_s *)pos_arg;
+    f32 savedMaxDist = 0.0f;
+    f32 savedMinDist = 0.0f;
+    s8 unkC;
+    s16 linked;
+    s32 bankBit;
+    s32 flag16;
+    s32 pitch;
+    s32 unk30 = 0;
+    f32 unk18;
+    f32 unk2C;
+    f32 unk34;
+    f32 unk38;
+    s32 vol;
+    s32 volL;
+    s32 volR;
+
+    if (id != -1) {
+        struct AudioNameEntry *entry = &lbl_803B6E04[id];
+        if (!entry->flag18) {
+            if (!entry->flag19) {
+            unkC = (s8)entry->unkC;
+            if (entry->linked != -1) {
+                s16 start = lbl_803C3604[entry->linked].start;
+                s16 count = lbl_803C3604[entry->linked].count;
+                s32 idx;
+                if (entry->flag16_a) {
+                    idx = (s16)lbl_803C3604[entry->linked].cur++;
+                    if ((s16)lbl_803C3604[entry->linked].cur >= count) {
+                        lbl_803C3604[entry->linked].cur = 0;
+                    }
+                } else {
+                    u32 r = NuRandIntPtr(&lbl_80408708);
+                    lbl_80408708 = r;
+                    idx = (r >> 16) % count;
+                }
+                id = lbl_803C3924[start + idx];
+            }
+
+            unk18 = lbl_803B6E04[id].unk18;
+            unk2C = lbl_803B6E04[id].unk2C;
+            unk30 = lbl_803B6E04[id].unk30;
+            unk34 = lbl_803B6E04[id].unk34;
+            unk38 = lbl_803B6E04[id].unk38;
+            bankBit = lbl_803B6E04[id].bankBit;
+            flag16 = lbl_803B6E04[id].flag16;
+            pitch = (s32)(((f32)lbl_803B6E04[id].freq * 3763.0f) / 44100.0f);
+
+            if (lbl_803B6E04[id].unk24 != 0.0f || lbl_803B6E04[id].unk28 != 0.0f) {
+                savedMaxDist = lbl_80408288;
+                savedMinDist = lbl_80408284;
+                lbl_80408288 = (lbl_803B6E04[id].unk28 * savedMaxDist) / 15.0f;
+                lbl_80408284 = lbl_803B6E04[id].unk24 * savedMinDist * 0.5f;
+            }
+
+            if (pos == NULL ||
+                !(((pos->x - lbl_80313268.pos.x) * (pos->x - lbl_80313268.pos.x) +
+                   (pos->y - lbl_80313268.pos.y) * (pos->y - lbl_80313268.pos.y) +
+                   (pos->z - lbl_80313268.pos.z) * (pos->z - lbl_80313268.pos.z)) >
+                  lbl_80408288 * lbl_80408288)) {
+                if (b != 1.0f) {
+                    pitch = (s32)(((f32)lbl_803B6E04[id].freq * b * 3763.0f) / 44100.0f);
+                }
+                if (a != 1.0f) {
+                    if (a > 1.0f) {
+                        a = 1.0f;
+                    }
+                    vol = (s32)((f32)lbl_803B6E04[id].unk12 * a);
+                } else {
+                    vol = lbl_803B6E04[id].unk12;
+                }
+                vol = (s32)((f32)vol * lbl_8040870C);
+                if (lbl_803B6E04[id].unk1C != 0.0f) {
+                    f32 r = fn_8000C038() * lbl_803B6E04[id].unk1C;
+                    if (NuRandInt() & 1) {
+                        r = r + 1.0f;
+                    } else {
+                        r = 1.0f - r * 0.5f;
+                    }
+                    pitch = (s32)((f32)pitch * r);
+                    if (lbl_803B6E04[id].flag16) {
+                        pitch = -pitch;
+                    }
+                }
+                if (lbl_803B6E04[id].unk20 != 0.0f) {
+                    vol = (s32)((f32)vol * (fn_8000C038() * lbl_803B6E04[id].unk20 + 1.0f));
+                }
+                if ((u32)bankBit <= 0x31FU) {
+                    if (pos != NULL) {
+                        if (flag16 != 0) {
+                            fn_80044D90(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unk38);
+                        } else if (unkC != 0) {
+                            fn_80044E88(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unkC, unk38);
+                        } else {
+                            fn_80044E0C(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unk38);
+                        }
+                    } else {
+                        if (unk18 < 0.0f) {
+                            volL = vol;
+                        } else {
+                            volL = (s32)((1.0f - unk18) * (f32)vol);
+                        }
+                        if (unk18 > 0.0f) {
+                            volR = vol;
+                        } else {
+                            volR = (s32)((unk18 + 1.0f) * (f32)vol);
+                        }
+                        if (flag16 == 0) {
+                            if (unkC != 0) {
+                                fn_80044B50(bankBit, volL, volR, pitch, unk2C, unk30, unk34, unkC, unk38);
+                            } else {
+                                fn_80044B24(bankBit, volL, volR, pitch, unk2C, unk30, unk34, unk38);
+                            }
+                        } else {
+                            lbl_802B15D8 = lbl_80313298;
+                            NuVecAdd(&lbl_802B15D8, &lbl_802B15D8, (struct nuvec_s *)((u8 *)&lbl_80313298 - 0x10));
+                            fn_80044D90(&lbl_802B15D8, bankBit, volL, volR, pitch, unk2C, unk30, unk34, unk38);
+                        }
+                    }
+                }
+            }
+
+            if (lbl_803B6E04[id].unk24 != 0.0f || lbl_803B6E04[id].unk28 != 0.0f) {
+                lbl_80408284 = savedMinDist;
+                lbl_80408288 = savedMaxDist;
+            }
+            }
+        }
+    }
 }

@@ -373,14 +373,15 @@ f32 NuCosApprox(s32);
 f32 NuSinApprox(s32);
 f32 NuFsqrt(f32);
 
-typedef struct terrainvec_s {
-    f32 x;
-    f32 y;
-    f32 z;
-} terrainvec_s;
+typedef struct nuvec_s terrainvec_s;
 
 typedef struct terrainpoly_s {
-    u8 pad00[0x18];
+    f32 min_x;
+    f32 max_x;
+    f32 min_y;
+    f32 max_y;
+    f32 min_z;
+    f32 max_z;
     terrainvec_s verts[4];
     terrainvec_s normal;
     terrainvec_s normal2;
@@ -423,7 +424,10 @@ typedef struct NUTERRAININDEXEDENTRY_s {
     u32 active;
     u8 pad44[4];
     s16 compactIndex;
-    u8 pad4A[0x22];
+    u8 pad4A[2];
+    s32 unk4c;
+    u8 pad50[0x18];
+    s32 *unk68;
 } TerrainIndexedEntry;
 
 typedef struct NUTERRAINTRACKEDENTRY_s {
@@ -1815,6 +1819,379 @@ void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
             poly->normal2.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y),
             poly->normal2.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z));
     }
+}
+
+extern void NuVec4MtxTransformVU0(struct nuvec4_s *dst, struct nuvec4_s *src, struct numtx_s *m);
+
+void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx)
+{
+    struct nuvec4_s v[4];
+    struct nuvec4_s n;
+    s8 colLo = (s8)(nodeIdx & ~0xF);
+    s8 colHi = (s8)(nodeIdx << 4);
+    s32 color;
+    s32 i;
+    s32 *unk68;
+
+    unk68 = lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].unk68;
+    if (unk68 != NULL && !(*unk68 & 2)) {
+        return;
+    }
+
+    color = 0xFF0000;
+    v[0].x = poly->verts[0].x;
+    v[0].y = poly->verts[0].y;
+    v[0].z = poly->verts[0].z;
+    v[0].w = 0.0f;
+    v[1].x = poly->verts[1].x;
+    v[1].y = poly->verts[1].y;
+    v[1].z = poly->verts[1].z;
+    v[1].w = 0.0f;
+    v[2].x = poly->verts[2].x;
+    v[2].y = poly->verts[2].y;
+    v[2].z = poly->verts[2].z;
+    v[2].w = 0.0f;
+    v[3].x = poly->verts[3].x;
+    v[3].y = poly->verts[3].y;
+    v[3].z = poly->verts[3].z;
+    v[3].w = 0.0f;
+    n.x = poly->normal.x * 0.4f;
+    n.y = poly->normal.y * 0.4f;
+    n.z = poly->normal.z * 0.4f;
+    n.w = 0.0f;
+
+    if (poly->flags & 0x80) {
+        color = 0xFFFF;
+    }
+
+    if (lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].unk4c < 0) {
+        NuVec4MtxTransformVU0(&v[0], &v[0], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&v[1], &v[1], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&v[2], &v[2], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&v[3], &v[3], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&n, &n, (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+    }
+
+    if (poly->normal2.y > 65535.0f) {
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[1].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[1].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[1].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                ax,
+                ay,
+                az,
+                t * (v[2].x - v[1].x) + bx,
+                t * (v[2].y - v[1].y) + by,
+                t * (v[2].z - v[1].z) + bz);
+        }
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[1].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[1].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[1].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                ax,
+                ay,
+                az,
+                t * (v[2].x - v[0].x) + bx,
+                t * (v[2].y - v[0].y) + by,
+                t * (v[2].z - v[0].z) + bz);
+        }
+    } else {
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[2].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[2].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[2].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                t * (v[1].x - v[0].x) + ax,
+                t * (v[1].y - v[0].y) + ay,
+                t * (v[1].z - v[0].z) + az,
+                t * (v[3].x - v[2].x) + bx,
+                t * (v[3].y - v[2].y) + by,
+                t * (v[3].z - v[2].z) + bz);
+        }
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[1].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[1].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[1].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                t * (v[2].x - v[0].x) + ax,
+                t * (v[2].y - v[0].y) + ay,
+                t * (v[2].z - v[0].z) + az,
+                t * (v[3].x - v[1].x) + bx,
+                t * (v[3].y - v[1].y) + by,
+                t * (v[3].z - v[1].z) + bz);
+        }
+    }
+
+    fn_8002782C(
+        (colHi << 8) + colLo,
+        lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x,
+        lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y,
+        lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z,
+        lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x + n.x,
+        lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y + n.y,
+        lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z + n.z);
+}
+
+typedef struct TerrainSkinBone_s {
+    struct numtx_s m;
+    struct nuvec4_s scale;
+    struct nuvec4_s offset;
+} TerrainSkinBone;
+
+typedef struct TerrainSkin_s {
+    struct numtx_s *m0;
+    TerrainSkinBone *m1;
+    struct nuvec4_s (*table)[11];
+    f32 length;
+    u8 pad10[8];
+    s16 flags;
+    s16 mirrored;
+} TerrainSkin;
+
+struct nuvec_s fn_8004E434(TerrainSkin *skin, struct nuvec_s *pos, s32 mode, f32 t)
+{
+    struct nuvec4_s v;
+    struct nuvec4_s v2;
+    struct nuvec_s out;
+    struct numtx_s mtx;
+
+    switch (mode) {
+    case 1:
+        v.x = pos->x;
+        v.y = pos->y;
+        v.z = pos->z;
+        v.w = 1.0f;
+        NuVec4MtxTransformVU0(&v, &v, skin->m0);
+        out.x = v.x;
+        out.y = v.y;
+        out.z = v.z;
+        return out;
+    case 0:
+    default:
+        if (t < 0.0f) {
+            t = pos->z / skin->length;
+        }
+        if (t < 0.0f) {
+            t = 0.0f;
+        }
+        if (t > 1.0f) {
+            t = 1.0f;
+        }
+
+        v2.x = pos->x;
+        v2.y = pos->y;
+        v.x = pos->x;
+        v.y = pos->y;
+        if (skin->table != NULL) {
+            t = (f32)(s32)(t * 8.0f + 0.5f) / 8.0f;
+        } else {
+            t = (f32)(s32)(t * 10.0f + 0.5f) / 10.0f;
+        }
+
+        v2.z = pos->z - skin->length * t;
+        v.z = v2.z;
+        v2.w = 1.0f;
+        v.w = 1.0f;
+
+        if (skin->table != NULL) {
+            s32 idx = (s32)(t * 8.0f);
+            mtx._00 = skin->table[0][idx].x;
+            mtx._01 = skin->table[0][idx].y;
+            mtx._02 = skin->table[0][idx].z;
+            mtx._03 = skin->table[0][idx].w;
+            mtx._10 = skin->table[1][idx].x;
+            mtx._11 = skin->table[1][idx].y;
+            mtx._12 = skin->table[1][idx].z;
+            mtx._13 = skin->table[1][idx].w;
+            mtx._20 = skin->table[2][idx].x;
+            mtx._21 = skin->table[2][idx].y;
+            mtx._22 = skin->table[2][idx].z;
+            mtx._23 = skin->table[2][idx].w;
+            mtx._30 = skin->table[3][idx].x;
+            mtx._31 = skin->table[3][idx].y;
+            mtx._32 = skin->table[3][idx].z;
+            mtx._33 = skin->table[3][idx].w;
+        } else {
+            f32 invT = 1.0f - t;
+            s32 ang = (s32)(t * 32768.0f);
+            mtx._00 = (skin->m0->_00 * invT + skin->m1->m._00 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._01 = (skin->m0->_01 * invT + skin->m1->m._01 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._02 = (skin->m0->_02 * invT + skin->m1->m._02 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._03 = (skin->m0->_03 * invT + skin->m1->m._03 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._10 = (skin->m0->_10 * invT + skin->m1->m._10 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._11 = (skin->m0->_11 * invT + skin->m1->m._11 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._12 = (skin->m0->_12 * invT + skin->m1->m._12 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._13 = (skin->m0->_13 * invT + skin->m1->m._13 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._20 = (skin->m0->_20 * invT + skin->m1->m._20 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._21 = (skin->m0->_21 * invT + skin->m1->m._21 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._22 = (skin->m0->_22 * invT + skin->m1->m._22 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._23 = (skin->m0->_23 * invT + skin->m1->m._23 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._30 = NuSinApprox(ang) * skin->m1->offset.x + (skin->m0->_30 * invT + skin->m1->m._30 * t);
+            mtx._31 = NuSinApprox(ang) * skin->m1->offset.y + (skin->m0->_31 * invT + skin->m1->m._31 * t);
+            mtx._32 = NuSinApprox(ang) * skin->m1->offset.z + (skin->m0->_32 * invT + skin->m1->m._32 * t);
+            mtx._33 = skin->m0->_33 * invT + skin->m1->m._33 * t;
+        }
+        NuVec4MtxTransformVU0(&v, &v, &mtx);
+        break;
+    }
+
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    return out;
+}
+
+extern s32 lbl_801BAFA0[][4];
+
+typedef struct TerrainSkinGroup_s {
+    u8 pad00[0xC];
+    void *data;
+    u8 pad10[0x1C];
+    s32 chunk_type;
+} TerrainSkinGroup;
+
+typedef struct TerrainBatch_s {
+    s16 marker;
+    s16 shape_count;
+    f32 min_x;
+    f32 max_x;
+    f32 min_z;
+    f32 max_z;
+} TerrainBatch;
+
+static inline struct nuvec_s terrain_cross(struct nuvec_s *a, struct nuvec_s *b)
+{
+    struct nuvec_s r;
+    r.x = a->y * b->z - a->z * b->y;
+    r.y = a->z * b->x - a->x * b->z;
+    r.z = a->x * b->y - a->y * b->x;
+    return r;
+}
+
+void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info)
+{
+    TerrainBatch *in;
+    TerrainBatch *out;
+    struct nuvec_s minB;
+    struct nuvec_s maxB;
+    struct nuvec_s minP;
+    struct nuvec_s maxP;
+    struct nuvec_s e1;
+    struct nuvec_s e2;
+    struct nuvec_s unused1;
+    struct nuvec_s unused2;
+    s32 count;
+    terrainpoly_s *src;
+    terrainpoly_s *dst;
+    s32 v;
+    f32 invLen;
+
+    if (lbl_8040AE4C == NULL || (u32)group->chunk_type > 1U) {
+        return;
+    }
+
+    in = (TerrainBatch *)group->data;
+    out = (TerrainBatch *)buffer;
+    while (!(in->marker & 0x8000)) {
+        out->marker = in->marker;
+        src = (terrainpoly_s *)(in + 1);
+        dst = (terrainpoly_s *)(out + 1);
+        out->shape_count = in->shape_count;
+        count = in->shape_count;
+        minB.x = minB.y = minB.z = 123456792.0f;
+        maxB.x = maxB.y = maxB.z = -123456792.0f;
+        while (count > 0) {
+            v = 3;
+            if (src->normal2.y > 65535.0f) {
+                v = 2;
+            }
+            *dst = *src;
+            minP.x = minP.y = minP.z = 123456792.0f;
+            maxP.x = maxP.y = maxP.z = -123456792.0f;
+            for (; v >= 0; v--) {
+                dst->verts[v] = fn_8004E434(info, &src->verts[lbl_801BAFA0[info->mirrored][v]], info->flags, -1.0f);
+                dst->verts[v].x -= info->m0->_30;
+                dst->verts[v].y -= info->m0->_31;
+                dst->verts[v].z -= info->m0->_32;
+                if (dst->verts[v].x < minB.x) minB.x = dst->verts[v].x;
+                if (dst->verts[v].x > maxB.x) maxB.x = dst->verts[v].x;
+                if (dst->verts[v].y < minB.y) minB.y = dst->verts[v].y;
+                if (dst->verts[v].y > maxB.y) maxB.y = dst->verts[v].y;
+                if (dst->verts[v].z < minB.z) minB.z = dst->verts[v].z;
+                if (dst->verts[v].z > maxB.z) maxB.z = dst->verts[v].z;
+                if (dst->verts[v].x < minP.x) minP.x = dst->verts[v].x;
+                if (dst->verts[v].x > maxP.x) maxP.x = dst->verts[v].x;
+                if (dst->verts[v].y < minP.y) minP.y = dst->verts[v].y;
+                if (dst->verts[v].y > maxP.y) maxP.y = dst->verts[v].y;
+                if (dst->verts[v].z < minP.z) minP.z = dst->verts[v].z;
+                if (dst->verts[v].z > maxP.z) maxP.z = dst->verts[v].z;
+            }
+            dst->min_x = minP.x - 0.05f;
+            dst->min_y = minP.y - 0.05f;
+            dst->min_z = minP.z - 0.05f;
+            dst->max_x = maxP.x + 0.05f;
+            dst->max_y = maxP.y + 0.05f;
+            dst->max_z = maxP.z + 0.05f;
+            if (src->normal2.y < 65535.0f) {
+                e1.x = dst->verts[1].x - dst->verts[3].x;
+                e1.y = dst->verts[1].y - dst->verts[3].y;
+                e1.z = dst->verts[1].z - dst->verts[3].z;
+                e2.x = dst->verts[2].x - dst->verts[3].x;
+                e2.y = dst->verts[2].y - dst->verts[3].y;
+                e2.z = dst->verts[2].z - dst->verts[3].z;
+                dst->normal2 = terrain_cross(&e1, &e2);
+                invLen = 1.0f / NuFsqrt(dst->normal2.z * dst->normal2.z + (dst->normal2.x * dst->normal2.x + dst->normal2.y * dst->normal2.y));
+                dst->normal2.x *= invLen;
+                dst->normal2.y *= invLen;
+                dst->normal2.z *= invLen;
+            }
+            e1.x = dst->verts[2].x - dst->verts[0].x;
+            e1.y = dst->verts[2].y - dst->verts[0].y;
+            e1.z = dst->verts[2].z - dst->verts[0].z;
+            e2.x = dst->verts[1].x - dst->verts[0].x;
+            e2.y = dst->verts[1].y - dst->verts[0].y;
+            e2.z = dst->verts[1].z - dst->verts[0].z;
+            dst->normal = terrain_cross(&e1, &e2);
+            invLen = 1.0f / NuFsqrt(dst->normal.z * dst->normal.z + (dst->normal.x * dst->normal.x + dst->normal.y * dst->normal.y));
+            dst->normal.x *= invLen;
+            dst->normal.y *= invLen;
+            dst->normal.z *= invLen;
+            src++;
+            dst++;
+            count--;
+        }
+        in = (TerrainBatch *)src;
+        out->min_x = minB.x - 0.05f;
+        out->max_x = maxB.x + 0.05f;
+        out->min_z = minB.z - 0.05f;
+        out->max_z = maxB.z + 0.05f;
+        out = (TerrainBatch *)dst;
+    }
+
+    out->shape_count = out->marker = -1;
+    group->data = buffer;
 }
 
 typedef struct HVQM4RecHeader {
