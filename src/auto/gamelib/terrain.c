@@ -66,7 +66,8 @@ s32 fn_8004B66C(HVQM4DvdStream*);
 typedef struct HVQM4FrameSlot {
     u8 unk00[4];
     s32 ready;
-    u8 unk08[8];
+    u32 unk08;
+    void* data;
     HVQM4VideoNode* node;
 } HVQM4FrameSlot;
 
@@ -102,7 +103,8 @@ typedef struct HVQM4PlayerState {
     HVQM4VideoQueue* video;
     HVQM4AudioQueue* audio;
     void* sound;
-    u8 unk70[8];
+    s32 soundTrack;
+    u32 unk74;
     u8 thread[0x318];
     void* stack;
     u32 readSize;
@@ -121,7 +123,9 @@ typedef struct HVQM4PlayerState {
     volatile u64 elapsed;
     u64 nextTime;
     u32 frameTime;
-    u8 unk3dc[0xc];
+    void (*firstFrameFunc)(struct HVQM4PlayerState*, void*);
+    void* firstFrameArg;
+    u32 unk3e4;
     HVQM4FrameSlot* slot0;
     HVQM4FrameSlot* slot1;
     HVQM4FrameSlot* slot2;
@@ -1813,8 +1817,153 @@ void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
     }
 }
 
+typedef struct HVQM4RecHeader {
+    u16 type;
+    u16 format;
+    u32 size;
+} HVQM4RecHeader;
+
 extern void VIWaitForRetrace(void);
-extern s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop);
+extern s32 fn_80049DC0(HVQM4PlayerState* player, u32 format, void* data);
+extern s32 HVQM4DecSoundDecode(void* sound, HVQM4RecHeader* rec, u32 samples, const u8* src, s32 track, void* dst);
+
+s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop)
+{
+    u32 totalRecords;
+    u32 i;
+    HVQM4RecHeader rec;
+
+    if (player->exiting != 0) {
+        player->unk3b0 = 1;
+    }
+
+    if (player->control == 4) {
+        player->unk3b0 = 1;
+    } else if (player->control == 3) {
+        player->unk3b0 = 1;
+    } else if (player->control == 2) {
+        player->unk3b0 = 1;
+    } else {
+        player->unk3b0 = 0;
+    }
+
+    totalRecords = gop->vidFrames + gop->audFrames;
+    for (i = 0; i < totalRecords; ) {
+        u32 size;
+        s32 ok;
+        void* buf;
+
+        i++;
+        if (lbl_80408378 != 0) {
+            return 0;
+        }
+        if (fn_8004B8F0((s32)&rec, sizeof(rec), player->stream) <= 0) {
+            return 0;
+        }
+
+        size = rec.size;
+        if (size > player->readSize) {
+            u32 newSize = (size + 0x7FFF) & ~0x7FFF;
+            if (player->readBuffer != NULL) {
+                fn_80049A10(player->readBuffer);
+                player->readBuffer = NULL;
+                player->readSize = 0;
+            }
+            player->readBuffer = NuFmvNgc_Alloc(newSize);
+            if (player->readBuffer == NULL) {
+                ok = 0;
+            } else {
+                player->readSize = newSize;
+                ok = 1;
+            }
+        } else {
+            ok = 1;
+        }
+        if (!ok) {
+            return 0;
+        }
+
+        buf = player->readBuffer;
+        if (fn_8004B8F0((s32)buf, size, player->stream) <= 0) {
+            return 0;
+        }
+
+        {
+            u16 type = rec.type;
+            u16 format = rec.format;
+            if (type == 1) {
+                HVQM4VideoNode* vnode;
+                while ((vnode = HVQM4BufvGetFree(player->video)) == NULL) {
+                    player->buffering = 0;
+                    if (player->executing != 0) {
+                        if (player->elapsed == 0 && fn_8004BCD8(player->stream) == 0) {
+                            player->elapsed = 1;
+                            player->started = 1;
+                            if (player->firstFrameFunc != NULL) {
+                                player->firstFrameFunc(player, player->firstFrameArg);
+                            }
+                        }
+                    }
+                }
+                HVQM4BufvSetFree((s32**)player->video, (s32*)player->slot1->node);
+                player->slot1->node = vnode;
+                player->slot1->data = vnode->data;
+                if (fn_80049DC0(player, format, buf) == 0) {
+                    return 0;
+                }
+                if (player->slot1->ready == 1) {
+                    player->slot1->ready = 0;
+                    player->slot1->node->busy = 1;
+                    HVQM4BufvSetDisp(player->video, player->slot1->node);
+                } else if (player->slot0->ready == 1) {
+                    player->slot0->ready = 0;
+                    player->slot0->node->busy = 1;
+                    HVQM4BufvSetDisp(player->video, player->slot0->node);
+                } else if (player->slot0->ready == 0 && player->slot1->ready == 0 && player->slot2->ready == 1) {
+                    player->slot2->ready = 0;
+                    player->slot2->node->busy = 1;
+                    HVQM4BufvSetDisp(player->video, player->slot2->node);
+                }
+            } else if (type == 0) {
+                HVQM4AudioNode* anode;
+                while ((anode = HVQM4BufaGetFree(player->audio)) == NULL) {
+                    if (lbl_80408378 != 0) {
+                        goto skip_audio;
+                    }
+                    VIWaitForRetrace();
+                }
+                {
+                    u32 samples = *(u32*)buf;
+                    anode->size = samples * 4;
+                    HVQM4DecSoundDecode(player->sound, &rec, samples, (u8*)buf + 4, player->soundTrack, anode->data);
+                    HVQM4BufaSetSend(player->audio, anode);
+                }
+            skip_audio:;
+            }
+        }
+
+        if (i > 3 && (i & 1) == 0 && player->unk3b0 != 0) {
+            break;
+        }
+        if ((i & 1) == 0) {
+            if (player->unk3ac == 0 && player->control == 1) {
+                s32 irq = OSDisableInterrupts();
+                player->wait++;
+                OSRestoreInterrupts(irq);
+                while (player->wait > 0) {
+                    if (lbl_80408378 != 0 || player->exiting != 0) {
+                        player->wait = 0;
+                        break;
+                    }
+                    VIWaitForRetrace();
+                }
+            }
+            player->unk3ac = 0;
+        }
+    }
+
+    return 1;
+}
 
 s32 fn_8004A2AC(HVQM4PlayerState* player)
 {
