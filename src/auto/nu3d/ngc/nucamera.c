@@ -83,13 +83,10 @@ s32 fn_8000ABDC(f32, f32);
 static inline void rot_xy(struct nuvec_s* v, f32 pitch, f32 yaw)
 {
     f32 s, c, s2, c2, t, x, y, z;
-    s32 i;
-    i = (s32)pitch;
-    s = NuSinApprox(i);
-    c = NuCosApprox(i);
-    i = (s32)yaw;
-    s2 = NuSinApprox(i);
-    c2 = NuCosApprox(i);
+    s = NuSinApprox((s32)pitch);
+    c = NuCosApprox((s32)pitch);
+    s2 = NuSinApprox((s32)yaw);
+    c2 = NuCosApprox((s32)yaw);
     z = v->z;
     y = v->y;
     x = v->x;
@@ -699,7 +696,6 @@ void fn_80022A88(struct camera_record *rec, struct nuvec4_s *faces, struct nuvec
     }
 }
 
-/* NONMATCHING 146/149: the first p->z store is scheduled one slot early. */
 void fn_80022DE8(struct nuvec_s* p)
 {
     struct nuvec_s ang;
@@ -712,7 +708,8 @@ void fn_80022DE8(struct nuvec_s* p)
         ang.x = 8192.0f;
     }
     p->z = NuFsqrt(p->x * p->x + p->y * p->y + p->z * p->z);
-    p->x = p->y = 0.0f;
+    p->x = 0.0f;
+    p->y = 0.0f;
     rot_xy(p, ang.x, ang.y);
     a = 0;
     for (i = 0; i < 8; i++) {
