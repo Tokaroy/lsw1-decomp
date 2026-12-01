@@ -225,9 +225,6 @@ reason = "Best 350/430 (nuanim, PR 166, 107 distinct candidates), correct 0xA0 f
 function = "fn_80023628"
 reason = "Strict VERIFIED and its .rodata pool now matches; objdiff stays at 99.96% only because the farclip read relocates as lbl_80313268+0x4c where the retail split names the same address lbl_803132B4 (struct nucam_s spans the 0x20-byte lbl_80313268 symbol). The linked address is identical. Next: settle the .bss symbol boundary at 0x80313268 with runtime or caller evidence, never by faking a separate extern."
 
-[[parked]]
-function = "fn_80022DE8"
-reason = "Best 146/149, score [1,6,0,-146,0] (NONMATCHING draft in src/auto/nu3d/ngc/nucamera.c, kept unguarded because its 8192.0f/0.0f pool entries are part of the unit .rodata). Writing rot_xy straight through v fixed the loop instance register swap. The only remaining difference is the first block after the second NuFsqrt: retail schedules the p->x store directly after fctiwz and loads ang.y (lfs f31) before mr r3,r30. Plateau: over 25 distinct hypotheses (store orders, chained/split zero stores, a len temporary, ternary clamp, f32 ang[2]/[3], ang pointer inline, local declaration orders, comma expressions) and a 13k-iteration 180 s permuter burst on the block found nothing better. Next: a scheduler-aware search (e.g. different inline parameter shapes for the first call only) or a different source form for the first rotation."
 
 [[stage.item]]
 id = "nuhgobj"
@@ -540,9 +537,6 @@ note = "JP PC pairs."
 function = "fn_80092F94"
 reason = "Best 217/293. The layer-list entry guard and loop compare differ, and the draft emits extra animation availability checks. Recover the layer-count comparison and the inline helper that reuses the blend flag and table pointers."
 
-[[parked]]
-function = "fn_80093428"
-reason = "Best 137/139. The animation table load and index shift precede the rate multiply, and the indexed load precedes the time addition. Use the JP caller and timer body to recover the expression boundary between updating the time and querying the duration."
 
 [[parked]]
 function = "fn_80093654"
@@ -2018,9 +2012,6 @@ reason = "Best 20/77 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the re
 function = "fn_80039FAC"
 reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated aggregate/pointer expressions do not compile. Next: Model the 64-byte local DMA payload and update-address writes before permutation."
 
-[[parked]]
-function = "fn_800485EC"
-reason = "Best 94/96 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); 96 emitted; signed 16-bit samples and the two-argument buffer-free API are corrected; a focused 180-second permuter run did not match. Next: Resolve the zero-index and conversion-constant scheduling around the sample loop."
 
 [[parked]]
 function = "fn_8004876C"
@@ -2118,10 +2109,6 @@ reason = "Strict VERIFIED 68/68; fuzzy 99.6% from the per-function .rodata float
 function = "fn_80015EFC"
 reason = "Strict VERIFIED 32/32; fuzzy 99.7% from the 0.016666668f .rodata literal pool. Next: unit promotion with owned pools."
 
-
-[[parked]]
-function = "fn_80030A98"
-reason = "Best 56/57 (ngc_mtl); frame-pointer load and output-alignment mask schedule in the opposite order after variant search and a 180 s burst. Next: Model the frame/index pointer ownership rather than introducing another scalar preload."
 
 [[parked]]
 function = "fn_800303D8"
@@ -2511,9 +2498,6 @@ reason = "best 177/201: frame, rotation, normalization and final flag copy agree
 function = "fn_80056B88"
 reason = "best 97/192: sized the three vector backups and reproduced the stack frame; halfword update loads add truncations and broad scratch/vector scheduling still differs; next: model the packed halfword stream header and compare separate GCC reload lifetimes for both walks"
 
-[[parked]]
-function = "fn_80058FD8"
-reason = "best 200/202: frame, mode dispatch and both square-root paths agree; direction Z and adjustment-scale loads are scheduled early in the active direction branch; next: trace the two load dependencies with typed vector and coefficient aliases"
 
 [[parked]]
 function = "fn_80059300"
@@ -2764,13 +2748,7 @@ reason = "best 46/84 (9 candidates): loop CFG matches via goto form but target h
 function = "fn_8014D5A0"
 reason = "best 90/138 (12 candidates): CFG/stack match; arg0->r31/i->r30/pp->r29 allocation and f30 vs reloaded CE4 for e->scale differ; next: permuter/variant_search on pointer-walk forms (work/hc/pod_d5a0_b.c)"
 
-[[parked]]
-function = "fn_8014DB7C"
-reason = "best 151/156 (about 16 candidates + 180s permuter): only prologue mr r27,r4 vs mr r29,r5 order differs; same shape as chris.c fn_801435B8 (work/hc/pod_db7c_b.c); next: longer permuter or param/local pseudo ordering"
 
-[[parked]]
-function = "fn_8014D7C8"
-reason = "best 156/158: lis r23 (MINE base 0x804072F4@ha) scheduled after ble instead of before; next: restructure first loop / MINE base pointer (saved work/hc/pod_d7c8_best156.c)"
 
 [[parked]]
 function = "PodraceLoadSplineSettings"
@@ -2808,10 +2786,6 @@ reason = "best 137/144: lwzx r28,r24 operand order, 2 insn sched, subi r0,r30,0x
 function = "fn_800BD100"
 reason = "best 43/61: frame/stack right via 12-byte struct assign for sp8 and member copies for sp18; reg alloc differs (target keeps &sp18 in r4, var_r5 in r5, lhz before stw); next: permuter longer run, sp18 as 6-byte packed struct"
 
-
-[[parked]]
-function = "KaminoEReset"
-reason = "best 145/150: stwx base/index operand order in turret/door loop, 3rd SetAIMessage arg scheduling, final-loop add operand order; next: permuter burst on work/KaminoEReset/best5.c"
 
 [[parked]]
 function = "fn_800BFF08"
@@ -3036,9 +3010,6 @@ reason = "best 121/134 (work/fn_80142168/vQ.c): only callee-saved reg order diff
 function = "fn_80141158"
 reason = "best 117/128: lhz/lwz load scheduling of pool->free (r0+mr r10) and float store/lfs order; next: other struct-access forms for pool head"
 
-[[parked]]
-function = "fn_80140E78"
-reason = "best 132/134: lfs f0 (1.0f/0.0f consts) hoisted after vertex1 copy in target, 2 insns late in mine; next: const-load source forms. An earlier pass recorded best 92/134: corner rotation and vertex writes schedule differently despite equal instruction counts; next: use the retail stack offsets to separate rotation state from the strip vertices."
 
 [[parked]]
 function = "QuickBolt_Add"
@@ -3098,9 +3069,6 @@ reason = "best 44/75: crclr fixed via asm alias for loop memset plus struct tabl
 function = "fn_800C9238"
 reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swapped; next: permuter burst on work/fn_800C9238/try.c"
 
-[[parked]]
-function = "NuHazeInit"
-reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next: separate pseudo for v or permuter burst"
 
 [[parked]]
 function = "FindLock"
