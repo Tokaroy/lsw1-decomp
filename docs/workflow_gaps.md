@@ -25,7 +25,7 @@ A fix records the metric's value before and after in its PR and in this table
 
 | Rank | Gap | Metric | Baseline 2026-11-12 | Target |
 |---:|---|---|---|---|
-| 1 | [9. Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes (not per run) | 203 functions, 54,460 B | 0 |
+| 1 | [9. Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes (not per run) | 203 functions, 54,460 B; 2026-12-01: 450 / 230,032 B → 294 / 157,912 B | 0 |
 | 2 | [13. Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | 0.13 s median (opus-gapfix-2026-11-13) | lower |
 | 3 | [7. Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | build/score latency (sweep) | about 1,000 s cold, 238 s warm | lower |
 
@@ -45,7 +45,7 @@ median of 48 distinct candidates per park.
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
 | 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
 | 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | closed 2026-12-01: `unswept:no-source` 131 functions / 131,080 B → 0 |
-| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
+| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed; retail-evidenced `.rodata` and TU boundaries 2026-12-01: matched code 637,336 → 709,456 B (+72,120), strict-only 450 / 230,032 B → 294 / 157,912 B |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; late queue additions counted from the kickoff snapshot (2026-12-01); the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
 | 12 | [Functions are parked before 25 distinct hypotheses](#12-functions-are-parked-before-25-distinct-hypotheses) | distinct candidates; park recovery | fixed: `sprint_finish.py` refuses parks under 25; measured median 48, 3 of 3 parks at the floor |
@@ -318,11 +318,30 @@ code 637,336 → 638,288 bytes (`fn_800077E8` +280, `fn_8001AF8C` +672), matched
 functions / 230,032 bytes. The largest strict-only units have no `.rodata` range in
 `config/GL5E4F/splits.txt`: `aisys` (58 functions, 37,576 B), `levels` (23,656 B),
 `creature` (10,140 B) and `sn_vfprintf` (10,040 B). Retail-order definitions cannot
-promote them until those ranges exist, and adding a range is a split change, which
-needs Ellie's decision. Of the code-complete units that do have a range, `apisave`
+promote them until those ranges exist. Of the code-complete units that do have a range, `apisave`
 (14 functions, 2,504 B) reached a byte-identical 660-byte `.rodata` in #333, and #329
 carries the same unit plus the `Matching` flag. Their TU boundaries are fixed above. The rest are not code-complete (`obstacle` 79 functions left,
 `debris` 16, `gameaiscript` 7, `gcutscn` 3), so their promotion follows plan items.
+
+**Boundary pass (2026-12-01).** Policy: a `.text` or `.rodata` boundary that retail
+evidence places (a TU's own `VuMath.h` copy opening its pool, the first user of its
+`__FILE__` path) is a correctness fix, not a score change, and is applied when the linked
+DOL stays byte-identical. Moving a boundary without such evidence stays forbidden.
+
+| PR | Change | Matched code | Strict-only |
+|---|---|---:|---:|
+| baseline `27fc379` | | 637,336 B | 450 / 230,032 B |
+| #329 | `apisave` Matching; retail `.rodata` order in `gameaiscript`, `chris`, `main` | +32,324 | |
+| #338 | `numem`/`nustring` at `0x8018D840`, `nuanim`/`NuHGobjEval` at `0x80190328` | +952 | |
+| #339 | `aiscript`/`aisys` `.text` boundary `0x80085A50`, both `.rodata` ranges | +37,576 | |
+| #340 | `creature` to `0x800AC8C8`, new `gamecamera.c` to `0x800B02F0`, `.rodata` ranges for all three | +1,268 | |
+| after (`f7b298b`) | | 709,456 B | 294 / 157,912 B |
+
+Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
+objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of
+unmatched `fn_800A2498`, `fn_800AC8C8` and `NuHGobjRndrMtxDwa`; `sn_vfprintf`
+(10,040 B) is the largest strict-only unit still without a range. Next step: the
+same `VuMath.h`/`__FILE__` evidence pass over the remaining range-less units.
 
 ## 10. Verification counts were mistaken for new progress
 
