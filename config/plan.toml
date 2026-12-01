@@ -3364,3 +3364,7 @@ reason = "best 193/214 (214/214 insns in work/hc/d1.c): straight-line bitfield/s
 [[parked]]
 function = "fn_800A489C"
 reason = "best 235/247 (247/247 insns in work/hc/z3.c): only r21/r22 and r23/r24 LICM base-reg swaps (lbl_8040B02C/lbl_802DA028, lbl_8040B034/lbl_803E04D0) plus 2 single-slot sched diffs; next: 180s permuter burst or array/pointer declaration shapes"
+
+[[parked]]
+function = "InitMapAI"
+reason = "91/125 (125/125 insns, 72.8%): outer 5-iter loop keeps slwi i*4 instead of BIV reversal (subic. r28,r28,1) + mr r24,r3 before memset; second 4-iter loop and 8-iter zero loop match 100%; OpenSaga 7bb2402a no-name-hit, JP PC 0x0044FC30 inferred pair; next: investigate ProDG GCC loop.c BIV reversal on outer 5-iter loop or permuter run"
