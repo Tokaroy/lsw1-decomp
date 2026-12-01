@@ -8924,3 +8924,66 @@ void Move_JEDI(u8 *arg0) {
     fn_800FBF98(arg0);
     fn_800FC1BC(arg0);
 }
+
+extern f32 lbl_801A91DC[];
+extern f32 lbl_801A91E0[];
+extern f32 lbl_801A91E4[];
+extern s32 lbl_801A90FC[];
+
+void fn_800F0504(u8 *arg0, s32 arg1) {
+    u8 *p = arg0;
+    u8 *e = *(u8 **)(p + 0xEEC);
+    u8 *e2;
+    f32 scale;
+
+    if (e[0x7DF] != 0xA) {
+        return;
+    }
+    *(f32 *)(e + 0x6D0) += lbl_80408E9C;
+    e = *(u8 **)(p + 0xEEC);
+    if (*(f32 *)(e + 0x6D0) >= *(f32 *)(e + 0x6D4)) {
+        if (arg1 != 0) {
+            s32 opts[3];
+            s32 n = 0;
+            s32 v;
+            u8 *dest;
+
+            e[0x7DF] = 0x1C;
+            if (*(s32 *)(*(u8 **)(*(u8 **)(p + 0x60) + 0xC) + 0x74) != 0) {
+                opts[n++] = 0x1D;
+            }
+            if (*(s32 *)(*(u8 **)(*(u8 **)(p + 0x60) + 0xC) + 0x78) != 0) {
+                opts[n++] = 0x1E;
+            }
+            if (*(s32 *)(*(u8 **)(*(u8 **)(p + 0x60) + 0xC) + 0x7C) != 0) {
+                opts[n++] = 0x1F;
+            }
+            if (n > 1) {
+            retry:
+                v = opts[fn_800B9ED4() / (0xFFFF / n + 1)];
+                if (v == *(s16 *)(*(u8 **)(p + 0xEEC) + 0x796)) {
+                    goto retry;
+                }
+            } else {
+                v = opts[0];
+            }
+            dest = p + 0x90;
+            *(s16 *)(*(u8 **)(p + 0xEEC) + 0x796) = (s16)v;
+            *(f32 *)(*(u8 **)(p + 0xEEC) + 0x6F4) = lbl_801A91DC[0];
+            fn_8006DCD4(lbl_801A90FC, dest);
+        } else {
+            *(s8 *)(e + 0x7DF) = -1;
+        }
+        scale = lbl_801A91E0[0];
+    } else {
+        scale = *(f32 *)(e + 0x6D0) / *(f32 *)(e + 0x6D4);
+    }
+    e2 = *(u8 **)(p + 0xEEC);
+    if (e2[0x7B9] == 1) {
+        *(u16 *)(p + 0x27E) = *(u16 *)(e2 + 0x78C) + (s32)(scale * lbl_801A91E4[0]);
+    } else {
+        *(u16 *)(p + 0x27E) = *(u16 *)(e2 + 0x78C) - (s32)(scale * lbl_801A91E4[0]);
+    }
+    *(u16 *)(p + 0x1068) = *(u16 *)(p + 0x27E);
+    *(u16 *)(p + 0x1066) = *(u16 *)(p + 0x27E);
+}
