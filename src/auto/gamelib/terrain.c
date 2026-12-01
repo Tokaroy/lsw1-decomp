@@ -63,9 +63,26 @@ s32 OSJoinThread(void*, void*);
 s32 OSResumeThread(void*);
 s32 fn_8004B66C(HVQM4DvdStream*);
 
+typedef struct HVQM4FrameSlot {
+    u8 unk00[4];
+    s32 ready;
+    u8 unk08[8];
+    HVQM4VideoNode* node;
+} HVQM4FrameSlot;
+
+typedef struct HVQM4GopHeader {
+    u32 prevSize;
+    u32 nextSize;
+    u32 vidFrames;
+    u32 audFrames;
+    u32 unk10;
+} HVQM4GopHeader;
+
 typedef struct HVQM4PlayerState {
     HVQM4DvdStream* stream;
-    u8 unk04[0x24];
+    u8 unk04[0x18];
+    u32 gopCount;
+    u8 unk20[0x8];
     s32 usecPerFrame;
     u32 maxFrameSize;
     u8 unk30[0xe];
@@ -90,21 +107,27 @@ typedef struct HVQM4PlayerState {
     void* stack;
     u32 readSize;
     void* readBuffer;
-    s32 started;
-    s32 executing;
+    volatile s32 started;
+    volatile s32 executing;
     s32 buffering;
     s32 control;
     s32 unk3ac;
     s32 unk3b0;
     s32 wait;
     s32 drop;
-    s32 exiting;
+    volatile s32 exiting;
     u32 interlaced;
     u32 field;
-    u64 elapsed;
+    volatile u64 elapsed;
     u64 nextTime;
     u32 frameTime;
-    u8 unk3dc[0x5c];
+    u8 unk3dc[0xc];
+    HVQM4FrameSlot* slot0;
+    HVQM4FrameSlot* slot1;
+    HVQM4FrameSlot* slot2;
+    u8 unk3f4[0x3c];
+    s32 dispNums;
+    s32 sendNums;
     s32 missedFrames;
 } HVQM4PlayerState;
 
@@ -1707,4 +1730,111 @@ void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
             poly->normal2.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y),
             poly->normal2.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z));
     }
+}
+
+extern void VIWaitForRetrace(void);
+extern s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop);
+
+s32 fn_8004A2AC(HVQM4PlayerState* player)
+{
+    HVQM4GopHeader gop;
+    u32 gopIndex;
+    u32 gopCount;
+
+    player->elapsed = 0;
+    player->frameTime = player->usecPerFrame;
+    player->nextTime = 0;
+    player->exiting = 0;
+    gopCount = player->gopCount;
+
+    for (gopIndex = 0; gopIndex < gopCount && player->exiting == 0 && lbl_80408378 == 0;) {
+        u32 pos = fn_8004BCB0((u8*)player->stream);
+        if (fn_8004B8F0((s32)&gop, sizeof(gop), player->stream) <= 0) {
+            break;
+        }
+        {
+            u32 prevPos = pos - gop.prevSize;
+            u32 nextPos = (pos + gop.nextSize) + sizeof(gop);
+            u32 control = player->control;
+
+            if (fn_80049F24(player, &gop) == 0) {
+                break;
+            }
+            switch (control) {
+            case 4:
+                if (gopIndex != 0) {
+                    gopIndex--;
+                    fn_8004BAB4(player->stream, prevPos);
+                } else {
+                    player->control = 2;
+                    fn_8004BAB4(player->stream, pos);
+                }
+                break;
+
+            case 3:
+                if (gopIndex + 1 == gopCount) {
+                    player->control = 2;
+                    fn_8004BAB4(player->stream, pos);
+                } else {
+                    fn_8004BAB4(player->stream, nextPos);
+                    gopIndex++;
+                }
+                break;
+
+            case 2:
+                fn_8004BAB4(player->stream, pos);
+                {
+                    s32 irq = OSDisableInterrupts();
+                    player->wait++;
+                    OSRestoreInterrupts(irq);
+                }
+                while (player->wait > 0) {
+                    if (lbl_80408378 != 0 || player->exiting != 0) {
+                        player->wait = 0;
+                        break;
+                    }
+                    VIWaitForRetrace();
+                }
+                break;
+
+            default:
+                gopIndex++;
+                fn_8004BAB4(player->stream, nextPos);
+                break;
+            }
+        }
+    }
+
+    if (player->slot1->ready == 1) {
+        player->slot1->ready = 0;
+        player->slot1->node->busy = 1;
+        HVQM4BufvSetDisp(player->video, player->slot1->node);
+    } else if (player->slot0->ready == 1) {
+        player->slot0->ready = 0;
+        player->slot0->node->busy = 1;
+        HVQM4BufvSetDisp(player->video, player->slot0->node);
+    } else if (player->slot0->ready == 0 && player->slot1->ready == 0 && player->slot2->ready == 1) {
+        player->slot2->ready = 0;
+        player->slot2->node->busy = 1;
+        HVQM4BufvSetDisp(player->video, player->slot2->node);
+    }
+
+    player->dispNums = HVQM4BufvGetDispNums(player->video);
+    if (player->audio == NULL) {
+        player->sendNums = 0;
+    } else {
+        player->sendNums = HVQM4BufaGetSendNums(player->audio);
+    }
+    player->buffering = 0;
+    if (player->started != 0) {
+        while (HVQM4BufvChkDisp(player->video) != 0) {
+        }
+        if (player->audio != NULL) {
+            while (HVQM4BufaChkSend(player->audio) != 0) {
+            }
+        }
+    }
+    player->executing = 0;
+    player->started = 0;
+    return 0;
 }

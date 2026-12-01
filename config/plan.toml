@@ -3362,10 +3362,6 @@ function = "Action_CreateSockCreatures"
 reason = "best 394/561: correcting both fn_80098B70 calls and the 0x38 sock-position copy makes the draft compile; best frame is 0x138 vs retail 0x148; a default-script literal probe reaches 0x148 at 357/561, but prologue register/symbol choices still differ; next: recover the script and offset address temporaries and separate the two initialization lifetimes before the first-time guard (55 distinct builds, work/Action_CreateSockCreatures/try-last-bool-ring.c)"
 
 [[parked]]
-function = "fn_8004A2AC"
-reason = "best 177/179 (98.9%, HVQM4PlayerExThread): body/epilogue 100% match after swapping gopIndex++ after fn_8004BAB4 in case 3 and volatile elapsed/nextTime/frameTime/exiting/started/executing; only 2 prologue insns (lwz r25,0x1c and stw r0,0x3d8) schedule 1-4 slots early; next: check HVQM4PlayerEx.c field types (u32[2] vs u64 or non-volatile elapsed/nextTime ordering) to nail prologue sched2 order"
-
-[[parked]]
 function = "fn_800A3650"
 reason = "best 193/214 (214/214 insns in work/hc/d1.c): straight-line bitfield/store scheduling in 0xF24/0xF28/0x440 blocks; next: permuter burst or bitfield-struct aliasing on 0xF28/0xF24/0xFFC"
 
