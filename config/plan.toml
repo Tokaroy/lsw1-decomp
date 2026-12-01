@@ -1995,10 +1995,6 @@ function = "fn_80038210"
 reason = "Best 112/202 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Recover typed GC state and call prototypes before scheduling search."
 
 [[parked]]
-function = "fn_80038538"
-reason = "Best 24/27 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); 28 emitted; the absolute bus-clock load materializes an extra address instruction; direct, indexed and volatile address forms did not fix it. Next: Recover the original bus-clock macro and argument lifetimes; keep the u64 alarm ABI."
-
-[[parked]]
 function = "fn_80038628"
 reason = "Best N/A (m2c cannot handle the dispatcher) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); no compiling draft. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
 

@@ -58,6 +58,19 @@ void fn_800385D4(void) {
     }
 }
 
+extern u8 lbl_802293E0[];
+extern void OSCreateAlarm(void* alarm);
+extern void OSSetPeriodicAlarm(void* alarm, s64 start, s64 period, void (*handler)(void));
+
+void fn_80038538(void)
+{
+    u32* lowmem;
+
+    OSCreateAlarm(lbl_802293E0);
+    lowmem = (u32*)0x80000000;
+    OSSetPeriodicAlarm(lbl_802293E0, 0, (lowmem[0xF8 / 4] / 4000) * 40, fn_800385D4);
+}
+
 void AXFXSetHooks(s32, s32, f32);
 void NuRndrFootPrints(s32);
 void fn_80025C38(s32, s32, s32, s32, s32, s32);
