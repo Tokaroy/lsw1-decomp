@@ -112,7 +112,7 @@ moving a boundary, and keep the DOL matching. Three leads fall inside the DP's
 |---|---|---|---|
 | `camera/socksys` | `0x80092E18` | `0x80092E18..0x80095BA0` | 19 pairs through `fn_80095AF8` (ends `0x80095B58`) lie in x86 `apiobject.c`; `fn_80095BA0` loads the SOCK-system string. Start is `0x80095B58` or `0x80095BA0`. |
 | `game/levels` | `0x800AB85C` | `0x800AB85C..0x800C0164` | 42 pairs through `fn_800AC728` lie in x86 `creature.c`, 89 from `0x800C0164` in `levels.c`. Start is after `0x800AC7AC`. |
-| `ai/aisys/aisys` | `0x8007E3CC` | `0x8007E3CC..0x80085A50` | Weak: two inferred pairs (`fn_8008386C`, `fn_800838EC`) lie in x86 `aiscript.c`, yet earlier `Action_*` string pairs do not. Check `fn_8008386C` before using it. |
+| `ai/aisys/aisys` | `0x80085A50` | `0x8007E3CC..0x80085A50` before correction | The audit supports `fn_8008386C` at x86 `0x004E0D00` and gives a partial match for `fn_800838EC` at `0x004E1DA0`. The GC pools settle the boundary below. |
 
 Checked against GC code (not applied: either move turns part of an auto unit into
 another TU, so it needs the `.sdata`/`.bss` boundaries reviewed and a relinked DOL):
@@ -139,6 +139,18 @@ Single-pair leads inside `nuportal_gen`, `nucamera` and `nusound` are PC
 platform files or inlining, not GC boundaries. `game/levels` also maps to more
 than ten separate x86 regions without assert paths, which supports the absorbed-TU
 limit above. Use the x86 neighbours there to name the anonymous TUs.
+
+The AI boundary is at `0x80085A50`. `AIScriptParseConditions` uses the
+`aiscript.c` path at `0x8019BC94`, immediately after the `VuMath.h` copy at
+`0x8019BC48`. The parser, script processor, actions and conditions share this
+pool through `Action_NoShadows`. In particular, `param` at `0x8019BD48`
+is shared by `AIScriptParseConditions`, `AIParamToFloat` and the actions.
+`Base` at `0x8019BD80` is shared by `ScriptKeyword_STATE`, `fn_8007E97C`
+and `AIScriptProcessorInit`. The next `VuMath.h` copy at `0x8019C690`
+opens the `aisys.c` pool, and `fn_80085A50` is the first user of its path
+at `0x8019C6DC`. The editor header copy at `0x8019CAC0` ends that pool.
+The preceding pool at `0x8019BBCC..0x8019BC48` belongs to the TU whose
+header copy starts at `0x8019BB80`. Its text boundary remains provisional.
 
 ### Provisional `.rodata` ranges
 
@@ -189,7 +201,7 @@ The other families remain separate after the initial audit:
 | `nufile_1/2/3` | All share the path object at `0x8018CB9C`; `_1/_2` also share `NuFileClose - close failed, retrying` at `0x8018CD24`. Promoted `nufile_size` and `nufile` slices lie between them; preserve those promotions when choosing a consolidation scheme. |
 | `nufile_ngc_1/2` | Both share the path object at `0x8018E304`; promoted `nufile_exists` lies between them. Same promotion-preservation requirement. |
 | `nufont_ngc` through `nuqfnt_ngc` | Each has its own source-path xrefs (`0x8019167C`, `0x801918E8`, `0x80191AC4`, `0x80191C4C`, `0x80191D80`); no shared named `.rodata` relocation target was found across these five units. Overlapping spans do not justify merging them. Investigate boundary placement and symbol extents first. |
-| `aiscript/aisys` | Distinct path objects at `0x8019BC94` and `0x8019C6DC`; both reference `param` at `0x8019BD48` and `Base` at `0x8019BD80`. These common words alone do not prove a common TU; investigate cross-boundary ownership before merging. |
+| `aiscript/aisys` | Corrected the text boundary to `0x80085A50` and assigned the two named pools by their header copies. Both shared words belong to `aiscript.c`. |
 | `creature/levels` | Distinct path objects at `0x8019FA30` and `0x801A24A0`, with no shared named `.rodata` relocation target found. Investigate boundary placement and symbol extents first. |
 
 These are target relocation/path observations, independent of objdiff scores.
