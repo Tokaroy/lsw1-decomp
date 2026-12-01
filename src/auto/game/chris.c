@@ -1592,3 +1592,70 @@ void fn_80146018(struct lbl_80409410_s *level)
         break;
     }
 }
+
+extern struct nuvec_s lbl_801D597C;
+
+struct nuvtx_tc1_s {
+    struct nuvec_s pnt, nrm;
+    s32 diffuse;
+    f32 tc[2];
+};
+
+extern s32 NuRndrTriStrip3dClip(struct nuvtx_tc1_s *, s32, struct numtx_s *, s32);
+
+struct chris_quad_s {
+    struct numtx_s mtx;
+    u8 pad40[0xC];
+    s32 mtl;
+    f32 radius;
+    u8 pad54[8];
+    u8 r, g, b, a;
+};
+
+s32 fn_80140E78(void *arg0)
+{
+    struct chris_quad_s *q = (struct chris_quad_s *)arg0;
+    struct nuvtx_tc1_s v[4];
+    struct nuvec_s corners[4];
+    struct nuvec_s dir;
+    struct numtx_s mtx;
+    s32 i;
+    s32 col;
+
+    dir = lbl_801D597C;
+    dir.x = 0.0f;
+    dir.y = q->radius;
+    dir.z = 0.0f;
+    for (i = 0; i < 4; i++) {
+        f32 t;
+        corners[i].x = dir.x;
+        corners[i].y = dir.y;
+        corners[i].z = dir.z;
+        t = dir.x;
+        dir.x = -dir.y;
+        dir.y = t;
+    }
+
+    v[0].pnt = corners[0];
+    v[1].pnt = corners[1];
+    v[2].pnt = corners[3];
+    v[3].pnt = corners[2];
+
+    v[0].tc[0] = 1.0f;
+    v[0].tc[1] = 0.0f;
+    v[1].tc[0] = 0.0f;
+    v[1].tc[1] = 0.0f;
+    v[2].tc[0] = 1.0f;
+    v[2].tc[1] = 1.0f;
+    v[3].tc[0] = 1.0f;
+    v[3].tc[1] = 0.0f;
+
+    col = (q->a << 25) | (q->b << 16) | (q->g << 8) | q->r;
+    v[0].diffuse = col;
+    v[1].diffuse = col;
+    v[2].diffuse = col;
+    v[3].diffuse = col;
+
+    mtx = q->mtx;
+    return NuRndrTriStrip3dClip(v, 4, &mtx, q->mtl);
+}
