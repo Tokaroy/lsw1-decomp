@@ -78,7 +78,7 @@ import jobs as shared_jobs  # noqa: E402
 # Repairs live in tools/sweep_repairs/; re-exported for the tools and tests that use them here.
 from sweep_repairs._common import call_args  # noqa: E402,F401
 from sweep_repairs.callees import float_blocks, int_callees, void_callees, wide_return  # noqa: E402,F401
-from sweep_repairs.frames import empty_frame, frame_buffer  # noqa: E402,F401
+from sweep_repairs.frames import empty_frame, frame_buffer, frame_gap_buffer  # noqa: E402,F401
 from sweep_repairs.guards import negate, positive_guards, split_top, unwrap  # noqa: E402,F401
 from sweep_repairs.loops import countdown_loops, index_loops, loop_guard  # noqa: E402,F401
 from sweep_repairs.pointers import base_pointer, byte_strides  # noqa: E402,F401

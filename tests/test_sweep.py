@@ -356,6 +356,19 @@ class SweepRewriteTest(unittest.TestCase):
         self.assertEqual(sweep.frame_buffer("void f(void) {\n    s32 sp8;\n    sp8 = 1;\n}\n", asm),
                          "void f(void) {\n    s32 sp8;\n    sp8 = 1;\n}\n")
 
+    def test_frame_gap_buffer(self):
+        body = ("void f(void) {\n    s32 sp8;\n    s32 sp108;\n\n"
+                "    g(&sp108, &sp8);\n    sp8 = 1;\n}\n")
+        self.assertEqual(sweep.frame_gap_buffer(body, ""),
+                         "void f(void) {\n    char sp8[0x100];\n    s32 sp108;\n\n"
+                         "    g(&sp108, sp8);\n    *(s32 *)sp8 = 1;\n}\n")
+        # an 8-byte gap is a pair of words, not a buffer
+        near = body.replace("sp108", "sp10")
+        self.assertEqual(sweep.frame_gap_buffer(near, ""), near)
+        # nothing names a slot above the lowest address-taken local
+        self.assertEqual(sweep.frame_gap_buffer("void f(void) {\n    s32 sp8;\n    g(&sp8);\n}\n", ""),
+                         "void f(void) {\n    s32 sp8;\n    g(&sp8);\n}\n")
+
     def test_base_pointer(self):
         body = ("void f(void) {\n    if (x) {\n"
                 "        (*(s8 *)((s8 *)(MenuHeader) + (0x174))) = -1;\n"

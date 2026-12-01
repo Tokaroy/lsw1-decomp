@@ -53,3 +53,31 @@ def frame_buffer(body: str, asm: str) -> str:
     body = re.sub(rf"\(\w+ \*\)\s*&{m['v']}\b|&{m['v']}\b", m["v"], body)
     return re.sub(rf"(?<![\w&]){m['v']}\b(?!\[)(?=\s*(?:=[^=]|\+\+|--|[-+*/|&^]=))",
                   f"*(s32 *){m['v']}", body)
+
+
+@repair("frame", 30)
+def frame_gap_buffer(body: str, asm: str) -> str:
+    """BODY with the lowest address-taken `spXX` scalar widened to a `char` array that reaches
+    the next stack slot the draft names (rounded down to 4 bytes): m2c types a stack struct or
+    buffer by its first word and leaves the rest of its slot unnamed, so GCC packs the next
+    local into it. frame_buffer handles the topmost buffer; this one the lowest. Offline on
+    2026-12-01 it raised 8 of 38 `frame:smaller-same-gprs` drafts at 50% or better
+    (LoadWorldInfo 507 -> 545 exact); a unit resweep kept it for NuHGobjRndrMtxDwa
+    (110 -> 122). It matched none. Unchanged when the gap is 8 bytes or
+    less, or nothing names a higher slot."""
+    taken = sorted((m for m in SP_DECL.finditer(body) if f"&{m['v']}" in body),
+                   key=lambda d: int(d["off"], 16))
+    if not taken:
+        return body
+    m = taken[0]
+    off = int(m["off"], 16)
+    higher = sorted(int(x, 16) for x in set(re.findall(r"\bsp([0-9A-F]+)\b", body)) if int(x, 16) > off)
+    if not higher:
+        return body
+    size = (higher[0] - off) & ~3
+    if size <= 8 or size < 2 * SIZES[m["t"]]:
+        return body
+    v = m["v"]
+    body = body.replace(m[0], f"{m['ind']}char {v}[{size:#x}];\n", 1)
+    body = re.sub(rf"\(\w+ \*\)\s*&{v}\b|&{v}\b", v, body)
+    return re.sub(rf"(?<![\w&]){v}\b(?!\[)(?=\s*(?:=[^=]|\+\+|--|[-+*/|&^]=))", f"*(s32 *){v}", body)

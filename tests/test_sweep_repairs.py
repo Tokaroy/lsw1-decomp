@@ -15,7 +15,7 @@ class RegistryTest(unittest.TestCase):
         # slot without editing this list; these keep their relative order.
         before = {
             "final": [],
-            "frame": ["empty_frame", "frame_buffer"],
+            "frame": ["empty_frame", "frame_buffer", "frame_gap_buffer"],
             "scored": ["byte_strides", "base_pointer", "loop_guard", "index_loops", "countdown_loops",
                        "positive_guards", "switch_chain"],
             "variant": ["store_in_arms", "const_rodata", "both_rewrites", "wide_return", "void_callees",
