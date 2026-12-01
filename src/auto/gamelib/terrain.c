@@ -989,6 +989,87 @@ poll:
     return stream;
 }
 
+extern s16 lbl_801BA620[];
+extern s16 lbl_801BA820[];
+extern s16 lbl_801BAA20[];
+extern s16 lbl_801BAC20[];
+extern u8 lbl_801BAE20[];
+
+void fn_8004BE2C(u8* src, u32* dst, u32 width, u32 height)
+{
+    u8* y0 = src;
+    u8* u = y0 + width * height;
+    u8* v = u + (width >> 1) * (height >> 1);
+    u8* y1 = y0 + width;
+    u32* out = dst;
+    u32* out2 = dst + 4;
+    u8* clamp = lbl_801BAE20;
+    s16* tabR = lbl_801BA620;
+    s16* tabGU = lbl_801BA820;
+    s16* tabGV = lbl_801BAA20;
+    s16* tabB = lbl_801BAC20;
+    u32 y;
+
+    for (y = 0; y < height; y += 2) {
+        u32 x;
+        for (x = 0; x < width; x += 4) {
+            s32 r, g, b;
+            u32 p0, p1;
+            u32 uval, vval;
+
+            vval = v[0];
+            uval = u[0];
+            r = tabR[vval] + 0x40;
+            g = tabGU[uval] + tabGV[vval] + 0x40;
+            b = tabB[uval] + 0x40;
+
+            p1 = y0[1];
+            p0 = y0[0];
+            out[0] = 0xFF000000 | (clamp[p0 + r] << 16) | 0xFF00 | clamp[p1 + r];
+            out[8] = (clamp[p0 + g] << 24) | (clamp[p0 + b] << 16) |
+                     (clamp[p1 + g] << 8) | clamp[p1 + b];
+
+            p1 = y1[1];
+            p0 = y1[0];
+            out[2] = 0xFF000000 | (clamp[p0 + r] << 16) | 0xFF00 | clamp[p1 + r];
+            out[10] = (clamp[p0 + g] << 24) | (clamp[p0 + b] << 16) |
+                      (clamp[p1 + g] << 8) | clamp[p1 + b];
+
+            vval = v[1];
+            uval = u[1];
+            v += 2;
+            u += 2;
+            r = tabR[vval] + 0x40;
+            g = tabGU[uval] + tabGV[vval] + 0x40;
+            b = tabB[uval] + 0x40;
+
+            p1 = y0[3];
+            p0 = y0[2];
+            y0 += 4;
+            out[1] = 0xFF000000 | (clamp[p0 + r] << 16) | 0xFF00 | clamp[p1 + r];
+            out[9] = (clamp[p0 + g] << 24) | (clamp[p0 + b] << 16) |
+                     (clamp[p1 + g] << 8) | clamp[p1 + b];
+
+            p1 = y1[3];
+            p0 = y1[2];
+            y1 += 4;
+            out[3] = 0xFF000000 | (clamp[p0 + r] << 16) | 0xFF00 | clamp[p1 + r];
+            out[11] = (clamp[p0 + g] << 24) | (clamp[p0 + b] << 16) |
+                      (clamp[p1 + g] << 8) | clamp[p1 + b];
+
+            out += 16;
+        }
+        {
+            u32* tmp = out;
+            out = out2;
+            out2 = tmp;
+        }
+        y0 = y1;
+        y1 += width;
+    }
+    DCFlushRange(dst, width * height * 4);
+}
+
 s32 fn_8005241C(terrainvec_s *p, f32 r) {
     f32 sum_r;
     f32 r_sq;
