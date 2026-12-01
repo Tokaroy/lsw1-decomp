@@ -269,3 +269,143 @@ s32 fn_8011A83C(s32 *argc, char ***argv)
     }
     return 1;
 }
+
+extern char *NuStrIStr(char *, char *);
+extern s32 NuStrLen(char *);
+extern s32 PauseMenu_HandleEntry1(char *);
+extern void fn_8006DAC8(void *, s32);
+extern void fn_8006DB64(void *);
+extern char lbl_801ABDEC[];
+extern char lbl_801ABDFC[];
+
+s32 ConfigureSfxRemove(u8 *arg0, char *text)
+{
+    char openTag[64];
+    char closeTag[64];
+    char token[64];
+    char *p;
+    char *nextStart;
+    char *end;
+    char saved;
+    s32 len;
+    s32 id;
+
+    if (text == NULL)
+        return 0;
+
+    NuStrCpy(openTag, lbl_801ABDEC);
+    NuStrCpy(closeTag, lbl_801ABDFC);
+    fn_8006DB64(arg0 + 0x1D9C);
+
+loop:
+    text = NuStrIStr(text, openTag);
+    if (text != NULL) {
+        p = text + NuStrLen(openTag);
+        nextStart = NuStrIStr(p, openTag);
+        end = NuStrIStr(p, closeTag);
+        if (end != NULL && (nextStart == NULL || nextStart >= end)) {
+            saved = *end;
+            *end = 0;
+            while (*p != 0) {
+                while (*p == '\t' || *p == '\n' || *p == '\r' || *p == ' ')
+                    p++;
+                len = 0;
+                while (((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+                        (*p >= '0' && *p <= '9') || *p == '_' || *p == '-') &&
+                       len < 63) {
+                    token[len++] = *p++;
+                }
+                token[len] = 0;
+                id = PauseMenu_HandleEntry1(token);
+                if (id != -1)
+                    fn_8006DAC8(arg0 + 0x1D9C, id);
+            }
+            *end = saved;
+            text = end + NuStrLen(closeTag);
+        } else {
+            text = text + NuStrLen(openTag);
+        }
+        goto loop;
+    }
+    return 1;
+}
+
+typedef union variptr_u {
+    void *voidptr;
+    s32 intaddr;
+} VARIPTR;
+
+struct char_cfg_entry_s {
+    u8 pad0[8];
+    char *dir;
+    char *name;
+    void *unk10;
+    u8 pad14[0x34];
+};
+
+struct lbl_80408DF0_s {
+    u8 pad0[0x1C];
+    s16 *unk1C;
+};
+
+extern s32 fn_800092F0(char *, VARIPTR *, VARIPTR, s32);
+extern s32 fn_80009324(s32, char *);
+extern s32 fn_80009408(s32, s32, void **, s32 *);
+extern void fn_80114AE8(s32, char *, s32 *, s8 *, void *, s32, void *, s32);
+extern struct char_cfg_entry_s lbl_801D2DD0[];
+extern struct lbl_80408DF0_s *lbl_80408DF0;
+extern s32 lbl_80408E88;
+extern s32 lbl_80408F6C;
+extern s8 lbl_80408F70;
+extern VARIPTR lbl_80408F8C;
+extern char str_Extension_Txt[];
+extern char str_Path_CharsDir[];
+extern char str_Path_CharsTxtFpk[];
+extern char str_Path_Quote[];
+
+void ConfigureAllCharacters(s32 arg0)
+{
+    char path[256];
+    void *fileData;
+    s32 fileSize;
+    s32 fpk;
+    s32 i;
+    struct char_cfg_entry_s *entry;
+
+    if (arg0 != 0) {
+        if (lbl_80408E88 != 0) {
+            fpk = lbl_80408E88;
+        } else {
+            VARIPTR bufStart;
+            VARIPTR bufEnd;
+            bufEnd = lbl_80408F8C;
+            bufStart.intaddr = bufEnd.intaddr - 0x100000;
+            fpk = fn_800092F0(str_Path_CharsTxtFpk, &bufStart, bufEnd, 4);
+        }
+    } else {
+        fpk = 0;
+    }
+
+    entry = lbl_801D2DD0;
+    for (i = 0; i < 0x85; i++, entry++) {
+        if (arg0 != 0 || lbl_80408DF0->unk1C[i] != -1) {
+            NuStrCpy(path, str_Path_CharsDir);
+            NuStrCat(path, entry->dir);
+            NuStrCat(path, str_Path_Quote);
+            NuStrCat(path, entry->name);
+            NuStrCat(path, str_Extension_Txt);
+            if (fpk != 0) {
+                s32 handle = fn_80009324(fpk, path);
+                if (handle != 0) {
+                    if (fn_80009408(fpk, handle, &fileData, &fileSize) != 0) {
+                        fn_80114AE8(i, NULL, &lbl_80408F6C, &lbl_80408F70, entry->unk10, 1, fileData, fileSize);
+                    }
+                }
+            } else if (arg0 != 0) {
+                fn_80114AE8(i, path, &lbl_80408F6C, &lbl_80408F70, entry->unk10, 1, NULL, 0);
+            } else {
+                fn_80114AE8(i, path, NULL, NULL, entry->unk10, 0, NULL, 0);
+            }
+        }
+    }
+}
