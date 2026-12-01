@@ -147,3 +147,15 @@ void fn_8000E76C(struct numtx_s* d, struct numtx_s* s)
     d->_30 = 0.0f;
     d->_33 = 1.0f;
 }
+
+// The linker kept these unreferenced constant pools after the surviving code.
+static const u32 unk_8018F040[6] = { 0, 0x3F800000, 0, 0x3F800000, 0, 0x3F800000 };
+
+// The VuMath.h strings at 0x8018F058 mark the next translation unit.
+#include "numath/VuMath.h"
+
+// The remaining strings and literals belong to dead-stripped nu_asm.c code.
+static const char unk_8018F0A4[] = "../nu2api.legogc/numath/ngc/ngc_obj/../nu_asm.c";
+static const char unk_8018F0D4[] = "Missing NuVecClipTestPoint (VU CODE)";
+static const char unk_8018F0FC[] = "Missing VecConvertToInt (VU CODE)";
+static const u32 unk_8018F120[3] = { 0, 0x3F800000, 0 };
