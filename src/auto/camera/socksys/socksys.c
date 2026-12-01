@@ -1257,3 +1257,107 @@ void fn_8009CC00(s32 argc, char **argv) {
     lbl_80408E98 = a;
     lbl_8040835C = lbl_8019E5B8[0];
 }
+
+extern f32 fn_800215F0(void *);
+
+struct socksys_anim_rec_full_s {
+    u8 pad0[8];
+    u16 flags;
+    u8 padA[0xA];
+    f32 playback_rate;
+    f32 ref_speed;
+    f32 max_rate;
+};
+
+struct socksys_model_full_s {
+    u8 pad0[8];
+    struct socksys_anim_rec_full_s **anims;
+    void **anim_data;
+};
+
+f32 fn_80093428(struct socksys_model_full_s *model, struct socksys_b_s *state, s32 anim_idx,
+                f32 time, f32 dt, f32 speed, f32 rev_scale,
+                s32 set_flags, u8 *reverse, s32 allow_reverse)
+{
+    struct socksys_anim_rec_full_s *anim;
+    f32 rate;
+    f32 duration;
+    s32 looped = 0;
+
+    anim = model->anims[anim_idx];
+    rate = anim->playback_rate;
+    if (anim->ref_speed > 0.0f) {
+        f32 max_rate = anim->max_rate;
+        rate *= speed / anim->ref_speed;
+        if (rate < 0.0f) {
+            if (max_rate < 0.0f && rate < max_rate) {
+                rate = max_rate;
+            }
+        } else {
+            if (max_rate > 0.0f && rate > max_rate) {
+                rate = max_rate;
+            }
+        }
+    }
+
+    rate *= (*reverse != 0) ? -(dt * rev_scale) / 30.0f : dt / 30.0f;
+    time += rate;
+    duration = fn_800215F0(model->anim_data[anim_idx]);
+
+    if (rate < 0.0f) {
+        if (set_flags != 0) {
+            state->b3c |= 8;
+        }
+        if (time < 1.0f) {
+            if (model->anims[anim_idx]->flags & 2) {
+                if (duration > 1.0f) {
+                    do {
+                        time += duration - 1.0f;
+                    } while (time < 1.0f);
+                } else {
+                    time = 1.0f;
+                }
+                if (set_flags != 0) {
+                    state->b3c |= 2;
+                }
+                looped = 1;
+            } else {
+                time = 1.0f;
+                if (set_flags != 0) {
+                    state->b3c |= 1;
+                }
+            }
+        }
+    } else if (time > duration) {
+        if (model->anims[anim_idx]->flags & 2) {
+            if (duration > 1.0f) {
+                do {
+                    time -= duration - 1.0f;
+                } while (time > duration);
+            } else {
+                time = 1.0f;
+            }
+            if (set_flags != 0) {
+                state->b3c |= 2;
+            }
+            looped = 1;
+        } else {
+            time = duration;
+            if (set_flags != 0) {
+                state->b3c |= 1;
+            }
+        }
+    }
+
+    if (looped != 0) {
+        if (*reverse != 0) {
+            if (allow_reverse == 0) {
+                *reverse = 0;
+            }
+        } else if (allow_reverse != 0 && (model->anims[anim_idx]->flags & 0x80)) {
+            *reverse = 1;
+        }
+    }
+
+    return time;
+}
