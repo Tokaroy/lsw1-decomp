@@ -93,7 +93,8 @@ stage order is unchanged.
 One item per thread, one PR, its own worktree, branch `t3/plan-<item>`.
 
 1. `kickoff.py --start --item ID` claims the item, records the baseline and opens the
-   bench run. `next_target.py`, `hillclimb.py`, `sweep_permute.py` and the near-miss lane
+   bench run. `--item next` picks the plan's next item; with `--budget-minutes` of 30 or less
+   it picks one a short run can finish ([gap 34](workflow_gaps.md#34-short-runs-took-items-they-could-not-finish)). `next_target.py`, `hillclimb.py`, `sweep_permute.py` and the near-miss lane
    default to the item's functions.
 2. Type before climbing: give the item's global tables and shared structs real types
    (confirmed against target accesses), write missing inline helpers, and confirm the

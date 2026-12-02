@@ -132,6 +132,19 @@ class NextItemTests(unittest.TestCase):
         self.assertEqual(s["next"]["item"]["id"], "core")
         self.assertIn("later stage", plan.describe_next(state_with(report_=big)))
 
+    def test_short_runs_skip_data_retry_and_big_functions(self):
+        """2026-12-02: three 15-minute hillclimb runs took data (no functions), parked-retry (near
+        misses already retried) and terrain-2 (one 7,100-byte function) and changed nothing."""
+        big = report(**{"core/a": [fn("a1", 10, True), fn("a2", 0x400)],
+                        "core/b": [fn("b1", 0x500), fn("b2", 40)],
+                        "game/c": [fn("c1", 0x200), fn("c2", 60), fn("c3", 70, True)], "data_only": []})
+        p = json.loads(json.dumps(PLAN))
+        p["stage"].insert(0, {"id": "s0", "alongside": True, "item": [{"id": "data0", "data": True}]})
+        s = state_with(plan_=p, report_=big)
+        self.assertEqual(s["next"]["item"]["id"], "data0")
+        self.assertIn("parked-retry", [i["id"] for i, _ in plan.active_items(s, NO_CLAIMS)])
+        self.assertEqual([i["id"] for i, _ in plan.short_items(s, NO_CLAIMS)], ["game", "hub", "core"])
+
     def test_batch_lists_distinct_free_items_then_looks_ahead(self):
         cl = {"items": {"hub": {"by": "x", "mine": False}}, "stale": []}
         rows = [(i["id"], la) for i, la in plan.batch_items(state_with(cl), cl, 5)]

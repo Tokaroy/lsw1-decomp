@@ -70,6 +70,7 @@ median of 48 distinct candidates per park.
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
 | 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0; function-scoped prompts 2026-12-01: 56 KB sources now fit the default bound, `suggest` lines 3 → 6, score gains 0 |
 | 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; `frame_gap_buffer` repair +8 drafts, 0 matches; type synthesis not built |
+| 34 | [Short runs took items they could not finish](#34-short-runs-took-items-they-could-not-finish) | matched bytes per child-hour (short runs) | fixed: unfit 15-minute picks on the 2026-12-02 plan 3/3 → 0/3 |
 
 ## 1. Stale task packs change scores
 
@@ -1374,3 +1375,17 @@ first word. `frame_buffer` already widens the topmost such slot. The new score-g
 The frame class is a missing-local symptom that the repair now covers. Its functions stay
 unmatched for the same register and control-flow reasons as the rest of their plan items.
 New strict matches from both classes: **0**.
+
+## 34. Short runs took items they could not finish
+
+On 2026-12-02 three 15-minute hillclimb runs (hc-20261202-000209, -000433 and -000641) took
+the plan's next item in turn: `data` (no functions; it advances only through the strict-only
+lane, which short runs may not start), `parked-retry` (near misses that already took a full
+pass) and `terrain-2` (one 7,100-byte function). All three finished no-change.
+
+`kickoff.py --start --item next` now picks the item. With `--budget-minutes` at most
+`plan.SHORT_BUDGET` (30), it takes the first of `plan.short_items()`: permuter-farm ports
+first, then other items smallest unparked function first, skipping the data item and the
+parked-retry lane. Longer budgets keep the plan's next item. On the same plan state, the
+three picks became `obstacle-5` (412 B), `levels-6` (500 B) and `force-1` (608 B): unfit
+picks 3/3 → 0/3. Hillclimb's lsw1 kickoff passes `--item next` with the run's budget.

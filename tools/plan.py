@@ -540,6 +540,20 @@ def active_items(state: dict, cl: dict) -> list[tuple[dict, bool]]:
     return tiers
 
 
+SHORT_BUDGET = 30  # minutes: a run this short cannot finish a strict-only unit or a retried near miss
+
+
+def short_items(state: dict, cl: dict) -> list[tuple[dict, bool]]:
+    """active_items() a short run can finish, best first: permuter-farm ports, then the other
+    items smallest unparked function first. Drops the data item, which advances only through the
+    strict-only lane, and the parked-retry lane, whose near misses already took one full pass.
+    Hillclimb's 15-minute runs of 2026-12-02 finished no-change on exactly those two and on
+    terrain-2's single 7,100-byte function."""
+    rows = [(i, la) for i, la in active_items(state, cl)
+            if not i["data"] and (i.get("farm") or not i.get("retry"))]
+    return sorted(rows, key=lambda r: (not r[0].get("farm"), r[0]["min_size"]))
+
+
 def batch_items(state: dict, cl: dict, n: int) -> list[tuple[dict, bool]]:
     """Up to N distinct free items for parallel children, one item each, in active_items() order."""
     return active_items(state, cl)[:n]

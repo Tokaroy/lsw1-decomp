@@ -316,6 +316,35 @@ class StartTests(unittest.TestCase):
         code, out = self.run_main("--start", "--item", "second", "--restart")  # now the next item
         self.assertEqual(code, 0, out)
 
+    def test_item_next_sizes_the_pick_to_the_budget(self):
+        """2026-12-02: 15-minute hillclimb runs started the data item (no functions) and a single
+        7,100-byte function and changed nothing. `--item next` with a short budget skips both."""
+        big = {"measures": {}, "units": [
+            {"name": "main/auto/u", "functions": [{"name": "t1", "size": "64"}, {"name": "t2", "size": "64"},
+                                                  {"name": "near1", "size": str(0x2000)}]},
+            {"name": "main/auto/v", "functions": [{"name": "other", "size": "200"}]}]}
+        fixture = {"revision": 1, "stage": [
+            {"id": "s0", "alongside": True, "item": [{"id": "data", "data": True}]},
+            {"id": "s1", "item": [{"id": "huge", "functions": ["near1"]}]},
+            {"id": "s2", "item": [{"id": "mid", "units": ["auto/v"]}, {"id": "small", "functions": ["t1", "t2"]}]}]}
+        state = lambda remote: plan.status(plan=fixture, report=big, cl=self.plan_claims, records=[])
+        ns = lambda minutes: argparse.Namespace(no_remote=True, budget_minutes=minutes)
+        with mock.patch.object(ko, "plan_status", side_effect=state):
+            self.assertEqual(ko.resolve_next(ns(60)), ("data", "the plan's next item"))
+            item, why = ko.resolve_next(ns(15))
+            self.assertEqual(item, "small")
+            self.assertIn("the plan's next is data", why)
+            self.plan_claims = {"items": {"small": {"by": "x", "mine": False}, "mid": {"by": "x", "mine": False}},
+                                "stale": []}
+            self.assertEqual(ko.resolve_next(ns(15))[0], "huge")  # the only free function item
+            self.plan_claims = {"items": {"huge": {"by": "me", "mine": True}}, "stale": []}
+            self.assertEqual(ko.resolve_next(ns(15)), ("huge", "this checkout's claim"))
+            self.plan_claims = {"items": {}, "stale": []}
+            code, out = self.run_main("--start", "--item", "next", "--budget-minutes", "15")
+            self.assertEqual(code, 0, out)
+            self.assertIn("next item: small", out)
+            self.assertEqual(self.claimed, ["small"])
+
     def test_item_start_puts_sweep_matches_last_and_says_apply(self):
         # transposeClipPlanes (2026-11-13): the sweep had strict-matched it, kickoff queued it as hand work.
         (self.root / "work" / "sweep" / "results.json").write_text(json.dumps(

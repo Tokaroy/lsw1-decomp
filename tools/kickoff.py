@@ -5,6 +5,7 @@
     python3 tools/kickoff.py --resume-target FN SOURCE  # live retry brief for an existing seed
     python3 tools/kickoff.py --no-remote          # without the GitHub open-PR ownership query
     python3 tools/kickoff.py --start --item ID    # claim a plan item: audit, queue, baseline, bench
+    python3 tools/kickoff.py --start --item next  # the recommended item; a short --budget-minutes picks one that fits
     python3 tools/kickoff.py --start UNIT [FN ...] --off-plan "REASON"           # off-plan unit sprint
     python3 tools/kickoff.py --start-lane sweep|near-misses --off-plan "REASON"  # off-plan lane
     python3 tools/kickoff.py --start-lane strict-only [--unit UNIT] [--source-only]  # promote a unit
@@ -715,6 +716,30 @@ def plan_gate(lane: str, item_id: str | None, args) -> tuple[str | None, dict | 
     return None, state
 
 
+def resolve_next(args) -> tuple[str | None, str]:
+    """(item id or None, why) for `--item next`: this checkout's open claim, else the plan's
+    next item, else, when `budget_minutes` is at most plan.SHORT_BUDGET, the first of
+    plan.short_items(): a short run skips the data item, the parked-retry lane and big functions."""
+    try:
+        state = plan_status(not args.no_remote)
+    except plan.PlanError as exc:
+        return None, str(exc)
+    nxt, minutes = state["next"], budget_minutes(args)
+    if nxt and nxt.get("mine"):
+        return nxt["item"]["id"], "this checkout's claim"
+    if minutes is not None and minutes <= plan.SHORT_BUDGET:
+        rows = plan.short_items(state, state["claims"])
+        if not rows:
+            return None, f"no plan item fits a {minutes:g}-minute run (python3 tools/plan.py)"
+        item = rows[0][0]
+        skipped = f"; the plan's next is {nxt['item']['id']}" if nxt and nxt["item"]["id"] != item["id"] else ""
+        return item["id"], (f"fits a {minutes:g}-minute run: smallest function {item['min_size']} B"
+                            f"{skipped}")
+    if not nxt:
+        return None, "the plan has no recommendable item (python3 tools/plan.py)"
+    return nxt["item"]["id"], "the plan's next item"
+
+
 HARD_SIZE = 0x180  # bytes: a function this big rarely matches in one 20-minute pass
 DEFAULT_MATCHES_PER_MIN = 0.2  # bench fallback: about nine new matches in a 45-minute run
 
@@ -1186,7 +1211,8 @@ def main(argv=None) -> int:
     ap.add_argument("--body", help="with --resume-target: candidate definition to splice into SOURCE")
     ap.add_argument("--float-probe", type=Path, metavar="NEW_SOURCE",
                     help="with --resume-target: save and score one evidence-backed float-pool candidate")
-    ap.add_argument("--item", help="the config/plan.toml item to start (with --start)")
+    ap.add_argument("--item", help="the config/plan.toml item to start (with --start); `next` picks it, "
+                    "sized to --budget-minutes")
     ap.add_argument("--start-lane", choices=["sweep", "near-misses", "strict-only"],
                     help="start an automatic lane (sweep and near-misses are off plan)")
     ap.add_argument("--unit", help="strict-only lane: the unit to promote (default: the top free one)")
@@ -1253,6 +1279,13 @@ def main(argv=None) -> int:
         if args.item:
             if args.start:
                 ap.error("--start --item ID takes no unit; the item names its functions")
+            if args.item == "next":
+                item_id, why = resolve_next(args)
+                if item_id is None:
+                    print(f"error: {why}", file=sys.stderr)
+                    return 2
+                print(f"next item: {item_id} ({why})")
+                args.item = item_id
             return start("plan", None, [], args, item_id=args.item)
         if not args.start:
             ap.error("--start needs --item ID (or, off plan, a UNIT)")
