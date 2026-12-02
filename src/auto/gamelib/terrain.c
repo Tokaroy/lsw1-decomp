@@ -202,12 +202,26 @@ typedef struct terrainpoly_s {
     u8 unk63;
 } terrainpoly_s;
 
+typedef struct terrainbatch_s {
+    s16 marker;
+    s16 count;
+    f32 min_x;
+    f32 max_x;
+    f32 min_z;
+    f32 max_z;
+    terrainpoly_s polys[1];
+} terrainbatch_s;
+
 typedef struct terrainnode_s {
     terrainvec_s origin;
-    u8 pad0c[0x20];
+    terrainbatch_s *batches;
+    terrainvec_s bmin;
+    terrainvec_s bmax;
+    u8 pad28[4];
     s32 unk2c;
     s16 index;
-    u8 pad32[6];
+    u8 pad32[2];
+    f32 radius;
 } terrainnode_s;
 
 typedef struct terrainsphere_s {
@@ -231,7 +245,11 @@ typedef struct terrainwallpt_s {
 } terrainwallpt_s;
 
 typedef struct NUTERRAININDEXEDENTRY_s {
-    u8 pad00[0x40];
+    u8 pad00[0x30];
+    f32 prev_m30;
+    u8 pad34[4];
+    f32 prev_m32;
+    u8 pad3C[4];
     u32 active;
     u8 pad44[4];
     s16 compactIndex;
@@ -247,23 +265,47 @@ typedef struct NUTERRAINTRACKEDENTRY_s {
     u8 pad06[0x12];
 } TerrainTrackedEntry;
 
+typedef struct terrcell_s {
+    s16 first;
+    s16 count;
+    f32 min_x;
+    f32 min_z;
+    f32 max_x;
+    f32 max_z;
+} terrcell_s;
+
+typedef struct terrcache_s {
+    f32 x;
+    u8 pad04[4];
+    f32 z;
+    u8 pad0C[0xC];
+    s16 age;
+    u8 pad1A[2];
+    s16 list[0x400];
+} terrcache_s;
+
 typedef struct terrainhdr_s {
     terrainnode_s *nodes;
     u8 pad004[0x64];
     TerrainIndexedEntry *indexedEntries;
-    u8 pad06C[0xDC];
+    s16 platformList[0x60];
+    s32 platformCount;
+    terrainvec_s platMin;
+    terrainvec_s platMax;
     terrainwall_s *walls;
     s16 compactCount;
     u8 pad14E[2];
     s32 remapCount;
     u8 pad154[0x44];
     TerrainTrackedEntry trackedEntries[64];
-    u8 pad798[0x1400];
+    terrcell_s cells[256];
     s16 remapStart;
     s16 remapLength;
-    u8 pad1B9C[0x18];
+    u8 pad1B9C[0x14];
+    s32 cellCount;
     s16 *remap;
-    u8 pad1BB8[0x89E4];
+    terrcache_s caches[16];
+    u8 pad9D78[0x824];
     s32 indexedCount;
 } terrainhdr_s;
 
@@ -320,7 +362,7 @@ extern s32 lbl_8040839C;
 extern u8 *lbl_804083A0;
 extern terrainwallpt_s *lbl_8040A5B4;
 extern s32 lbl_8040A5B8;
-extern s32 lbl_8040A5BC;
+extern terrainpoly_s *lbl_8040A5BC;
 extern s32 lbl_8040A5E8;
 extern terrainsphere_s lbl_802B13B4[];
 

@@ -3421,3 +3421,31 @@ reason = "best 427/861: the candidate omits the condition-register save and is 1
 [[parked]]
 function = "fn_800622F0"
 reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
+
+[[parked]]
+function = "NewScanRot"
+reason = "best 604/1079 exact (objdiff 88.9%, 29 candidates): mismatch FPR priority for x0/z0/x1/z1 (target f24/f25=x0/z0, mine f26/f27) and nxform spilled at 0x48(r1) (frame 0xe8 vs 0xe0); next: permuter on typed body (terrain structs now in src)"
+
+[[parked]]
+function = "fn_8005CDF4"
+reason = "best 269/572 (frame 0x50 matches, 580 vs 572 insns): the allocator/memset/struct-copy skeleton matches but callee-saved priority differs (&sp8 and the lbl_804083FC/lbl_8038E6EC table address are hoisted into callee-saved regs where retail rematerializes), the first fill loop loads lbl_8040AE9C/AEA0 outside the i<n guard and the 6 DebMtl clone blocks load src, set constants, then store the previous result; 400 variant_search variants and 15 hand candidates; next: retype lbl_8040AE9C/AEA0 as pointers (strict aliasing) and use a static inline clone helper with lis/lwz@l table access, then permuter burst"
+
+[[parked]]
+function = "fn_8005F254"
+reason = "best 366/840 exact (m2c draft + do-while(0) in slot search, 460 variants): retail keeps spC on the stack at 0xc(r1) (mine uses a register), hoists lbl_801BB3D8/lbl_801BB40C addresses into r19/r18 before the slot loop and uses r14/r24/r25/r15 for args 4-7; mine allocates fewer callee-saved regs; next: type the slot struct (0x2EC debris fx) and hand-write the two 12/32-wide block-grow loops via shared inline helpers, then permuter burst"
+
+[[parked]]
+function = "fn_80065C14"
+reason = "best 212/398 (try5 + decl-order variant, 200-variant burst): callee-saved/CR allocation (ver r22/cr3,cr2,cr4), f31 zero hoist, spilled sp54 IV copy and mr r7,r6;stwx first-store form differ; next: permuter burst on slot/ver locals, or restructure the per-set fill as a static inline helper"
+
+[[parked]]
+function = "fn_80064E6C"
+reason = "best 267/621 (try2 + do-while@46 variant, 300-variant burst): float reg roles (farg0 f30/f29 hold/f28 step) and E840 base hoist (r16) differ, uninitialised spA8/AC/B0 NuVecDist args likely a different local shape; next: permuter burst, type the 0x5C/0x4C/0x50 special object as a struct"
+
+[[parked]]
+function = "TerrainInitEx"
+reason = "best 624/998 (try4, 400-variant burst best 618): callee-saved reg allocation (maxterlist r27/buf r28/cell r18/e1..e4 r22..r24,r29), float min/max var roles in bounds loops, first-section ctr loop forms; next: permuter burst or m2c-style variable splitting"
+
+[[parked]]
+function = "fnAudioSample"
+reason = "best 437/617 (try8 + do-while@30 variant; 600-variant burst, 9 typed drafts): callee-saved reg numbering (W r29/n r28/r26 table base), unfolded lbl_803B6E04+0x3C reloc base, float IV temps; next: permuter burst or reshape request-table loops"

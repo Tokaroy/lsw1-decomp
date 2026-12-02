@@ -503,25 +503,35 @@ f32 NuSinApprox(s32);
 
 char *strcpy(char *, const char *);
 
-struct DebSetVec_8038E840 { s32 a, b, c; };
+struct DebSetVec_8038E840 { f32 a, b, c; };
 
 struct DebSet_8038E840 {
     s32 unk0;
     s32 count2;
     s32 count1;
-    u8 pad0C[0x1C - 0x0C];
+    s32 unk0C;
+    s32 unk10;
+    f32 unk14;
+    f32 unk18;
     char names2[8][16];
     s32 a2[8];
     s32 b2[8];
     s32 c2[8];
     struct DebSetVec_8038E840 v2[8];
-    u8 pad15C[0x180 - 0x15C];
+    s16 unk15C[8];
+    s16 unk16C[8];
+    f32 unk17C;
     char names1[8][16];
     s32 x1[8];
-    u8 pad220[0x240 - 0x220];
+    s32 y1[8];
     f32 f1[8];
     struct DebSetVec_8038E840 v1[8];
-    u8 pad2C0[0x2D4 - 0x2C0];
+    s32 handle2C0;
+    f32 unk2C4;
+    f32 unk2C8;
+    f32 unk2CC;
+    s8 group2D0;
+    u8 pad2D1[3];
 };
 
 extern struct DebSet_8038E840 lbl_8038E840[];
