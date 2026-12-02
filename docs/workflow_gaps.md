@@ -336,11 +336,13 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #339 | `aiscript`/`aisys` `.text` boundary `0x80085A50`, both `.rodata` ranges | +37,576 | |
 | #340 | `creature` to `0x800AC8C8`, new `gamecamera.c` to `0x800B02F0`, `.rodata` ranges for all three | +1,268 | |
 | after (`f7b298b`) | | 709,456 B | 294 / 157,912 B |
+| this PR | `sn_vfprintf` `.rodata` `0x801B01F0..0x801B032C`; per-instantiation string copies | +10,040 | 303 / 174,196 B → 301 / 164,156 B |
 
 Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
 objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of
-unmatched `fn_800A2498`, `fn_800AC8C8` and `NuHGobjRndrMtxDwa`; `sn_vfprintf`
-(10,040 B) is the largest strict-only unit still without a range. Next step: the
+unmatched `fn_800A2498`, `fn_800AC8C8` and `NuHGobjRndrMtxDwa`. `sn_vfprintf`
+(10,040 B) now has its range (evidence in [SN runtime](build_config.md#sn-runtime));
+the strict-only baseline at `997f500` was 303 / 174,196 B. Next step: the
 same `VuMath.h`/`__FILE__` evidence pass over the remaining range-less units.
 
 ## 10. Verification counts were mistaken for new progress

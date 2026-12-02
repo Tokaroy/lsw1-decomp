@@ -520,6 +520,17 @@ ProDG object. A unit that owns `.sdata2` (the libgcc division objects) needs its
 split ranges and a symbol per `__clz_tab` copy, since dtk rejects a split inside a
 symbol. See [SN runtime](sn_runtime.md) for flags, provenance and boundaries.
 
+`sn_vfprintf` owns `.rodata` `0x801B01F0..0x801B032C`. Retail evidence: `sn_stdlib`'s
+last literal is the `1.0f` at `0x801B01E8`; `sn_vfprintf`'s references run without a gap
+from `0x801B01F0` to the end of `"bug in vfprintf: bad base"` at `0x801B0310`; the next
+unit starts at `_ctype_` (`0x801B032C`, used by `isdigit`/`isspace`/`strtol`). The core
+header is included twice (`_vfprintf_r`, `_vfiprintf_r`) and retail has one copy of the
+digit, `"(null)"` and bad-base strings per instantiation, so they are function-scope
+statics. They carry explicit `__asm__` names: an unnamed static takes a number from
+GCC's private-label counter (`name.N`), and shifting it changed `_vfiprintf_r`'s
+register allocation. `"(null)"` needs `section(".rodata")` to stay out of `.sdata2`
+under `-G 8`. The relink is byte-identical.
+
 ## Splitter and startup constraints
 
 `tools/build_patched_dtk.sh` pins DTK and applies

@@ -106,25 +106,22 @@ _DEFUN (_VFPRINTF_R, (data, fp, fmt0, ap),
 #define	PADSIZE	16		/* pad chunk size */
     static const char blanks[PADSIZE] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
     static const char zeroes[PADSIZE] = {'0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'};
+    /*
+     * Each instantiation emits its own copy of these strings after blanks and
+     * zeroes. Explicit assembler names keep GCC's private-label counter (name.N)
+     * where the retail register allocation of the later instantiation needs it;
+     * the section attribute keeps the 7-byte string out of .sdata2 (-G 8).
+     */
 #ifdef FLOATING_POINT
-    extern const char lowerDigitsFloat[] __asm__("lbl_801AFFD4+0x27c");
-#define lowerDigits lowerDigitsFloat
-    extern const char nullStringFloat[] __asm__("lbl_801AFFD4+0x290");
-#define nullString nullStringFloat
-    extern const char upperDigitsFloat[] __asm__("lbl_801AFFD4+0x298");
-#define upperDigits upperDigitsFloat
-    extern const char badBaseFloat[] __asm__("lbl_801AFFD4+0x2ac");
-#define badBase badBaseFloat
+#define VFPRINTF_STR(name) __asm__(#name "Float")
 #else
-    extern const char lowerDigitsInteger[] __asm__("lbl_801AFFD4+0x30c");
-#define lowerDigits lowerDigitsInteger
-    extern const char nullStringInteger[] __asm__("lbl_801AFFD4+0x320");
-#define nullString nullStringInteger
-    extern const char upperDigitsInteger[] __asm__("lbl_801AFFD4+0x328");
-#define upperDigits upperDigitsInteger
-    extern const char badBaseInteger[] __asm__("lbl_801AFFD4+0x33c");
-#define badBase badBaseInteger
+#define VFPRINTF_STR(name) __asm__(#name "Integer")
 #endif
+    static const char lowerDigits[] VFPRINTF_STR(lowerDigits) = "0123456789abcdef";
+    static const char nullString[] VFPRINTF_STR(nullString) __attribute__((section(".rodata"))) = "(null)";
+    static const char upperDigits[] VFPRINTF_STR(upperDigits) = "0123456789ABCDEF";
+    static const char badBase[] VFPRINTF_STR(badBase) = "bug in vfprintf: bad base";
+#undef VFPRINTF_STR
 
 	/*
 	 * BEWARE, these `goto error' on error, and PAD uses `n'.
