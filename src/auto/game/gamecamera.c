@@ -1,32 +1,57 @@
 #include "game/levels.h"
+
 #include "numath/VuMath.h"
 
 extern s32 lbl_801D5744[];
+
 extern s32 lbl_801D5768[];
+
 extern s32 gPlayer1Pointer[];
+
 extern void *lbl_80409004;
+
 extern f32 lbl_80408E9C;
+
 f32 fn_8000ED40(f32);
+
 extern const f32 lbl_801A0054[];
+
 extern const f32 lbl_801A0058[];
 
 typedef struct { char pad[0x130]; f32 f130; f32 f134; char pad2[0x176-0x138]; s8 b176; s8 b177; } AFFD8Obj;
+
 s32 fn_800B2ED4();
+
 u16 fn_800B9ED4(void);
+
 extern f32 NuRndrHackWaterLevel[];
+
 extern f32 lbl_80408F00;
+
 extern void *lbl_804093A8;
+
 extern s32 MenuHeader[];
+
 extern f32 lbl_801A0060[];
+
 extern f32 lbl_801A0064[];
+
 extern s32 lbl_80409088;
+
 extern f32 lbl_8040993C;
+
 extern s32 lbl_8040B06C;
+
 extern f32 lbl_8040B070;
+
 extern f32 lbl_8040B074;
+
 extern f32 lbl_8040B078;
+
 extern f32 lbl_8040B07C;
+
 extern f32 lbl_8040B088;
+
 extern s32 lbl_8040B08C;
 
 typedef struct { s32 v[3]; } DbgVec;
@@ -50,11 +75,17 @@ struct levels_fade_s {
     u8 pad176[2];
     u8 b178;
 };
+
 extern f32 lbl_801A005C[];
+
 extern const f32 lbl_8019FF84[];
+
 extern s32 lbl_8040AFB8;
+
 s32 fn_80059C44(struct nuvec_s *, struct nuvec_s *, f32, void *);
+
 extern struct nuvec_s gCameraState[];
+
 extern f32 lbl_804090D4;
 
 struct levels_skin_p_s {
@@ -84,8 +115,11 @@ struct levels_water_s {
     s32 f8;
     s32 fC;
 };
+
 extern f32 lbl_801A0068[];
+
 extern f32 lbl_801A006C[];
+
 extern struct nuvec_s lbl_803E83E4[2];
 
 struct levels_vector_pair {
@@ -94,7 +128,31 @@ struct levels_vector_pair {
     u8 pad4[4];
     struct nuvec_s *vectors;
 };
+
 extern struct levels_vector_pair lbl_803E8414;
+
+/* Forward declarations for retail .text order */
+void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2);
+
+void NuPs2CreateSkinNorm(void);
+
+void DebugMenu_ToggleOption1(s32 arg0, s32 arg1);
+
+s32 DebugMenu_ToggleOption2(void);
+
+s32 fn_800AFF48(void);
+
+void fn_800AFF54(void);
+
+void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0);
+
+void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b);
+
+void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3);
+
+void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d, s32 use_end, s32 mode);
+
+void fn_800B02E0(f32 x, f32 y, f32 z, u8* a);
 
 void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
     f32 dist[2];
@@ -153,6 +211,12 @@ void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
         arg1->z += (target->z - arg1->z) * t;
     }
 }
+
+/* Retail .rodata 0x8019FF6C..0x8019FF90 (stripped/unmatched pool). */
+static const u32 unk_8019FF6C[9] = {
+    0, 0x43300000, 0x80000000, 0x37800080, 0x3FAAAAAB, 0x44638000, 0x3F000000, 0x3EAA7EFA,
+    0x3E800000,
+};
 
 void NuPs2CreateSkinNorm(void) {
     struct nuvec_s sp8;

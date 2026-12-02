@@ -1,37 +1,1076 @@
 #include "types.h"
+
 #include "numath/numath.h"
+
 #include "nu3dx/nuanim.h"
 
 extern s32 lbl_80409970;
+
 extern s32 lbl_8040A758;
+
 extern u8* lbl_8040A75C;
+
 extern s32 lbl_8040A764;
+
 extern f32 lbl_801ABE30[];
+
 extern f32 lbl_801ABE34[];
+
 extern f32 lbl_801ABE38[];
+
 extern f32 lbl_801ABE74[];
+
 extern f32 lbl_801ABE78[];
+
 extern f32 lbl_801ABE7C[];
+
 extern f32 lbl_801ABE3C[];
+
 extern f32 lbl_801ABE40[];
+
 extern f32 lbl_801ABE44[];
+
 extern f32 lbl_801ABE48[];
+
 extern f32 lbl_801ABE4C[];
+
 extern f32 lbl_801ABE50[];
+
 extern f32 lbl_801ABE54[];
+
 extern f32 lbl_801ABE58[];
+
 extern f32 lbl_801ABE5C[];
+
 extern f32 lbl_801ABE60[];
+
 extern f32 lbl_801ABE64[];
+
 extern f32 lbl_801ABE68[];
+
 extern f32 lbl_801ABE6C[];
+
 extern f32 lbl_801ABE70[];
+
 extern s32 lbl_8040A768;
+
 extern s32 lbl_8040B250;
+
+extern void *lbl_8040B254;
+
+extern void *lbl_8040B254;
+
+extern void *lbl_8040B254;
+
+extern void *lbl_8040B254;
+
+extern void *lbl_8040B254;
+
+extern f32 lbl_801ABE28[];
+
+extern f32 lbl_801ABE2C[];
+
+extern s32 lbl_8040A764;
+
+extern f32 lbl_801ACAAC[];
+
+extern f32 lbl_801ACAB0[];
+
+extern u8 lbl_803E028C[];
+
+extern f32 lbl_80408E9C;
+
+extern void *lbl_80409410;
+
+extern f32 lbl_8040993C;
+
+extern s32 lbl_8040AFAC;
+
+extern s32 lbl_8040B08C;
+
+s32 fn_8009D160(s32 *, s32 *, s32, s32);
+
+void fn_8011F124(void);
+
+extern s32 lbl_804081A8;
+
+extern s32 lbl_80409970;
+
+s32 NuGCutSceneSysInit(s32 *);
+
+s32 fn_8003F178(s32 *);
+
+s32 fn_8003F180(s32 *);
+
+struct CutSceneCharacters;
+
+void fn_8003F188(void (*)(struct CutSceneCharacters *));
+
+s32 fn_8003F190(s32 *);
+
+s32 fn_8003F198(s32 *);
+
+s32 fn_8003F1A0(s32 *);
+
+void CUT_FindCharacters(struct CutSceneCharacters *);
+
+extern s32 fn_8011C4B8[];
+
+void fn_8011D30C(void *, void *, struct numtx_s *);
+
+void fn_8011EF88(void *);
+
+void fn_8011EFE4(void *, s32, void **, void *);
+
+extern s32 lbl_801E0CE0[];
+
+f32 fn_8000ED40(f32);
+
+s32 (*fn_80009970(s32 *, s32))();
+
+s32 fn_8003B5F8();
+
+extern s32 lbl_801ACAD4[];
+
+extern s32 lbl_8040AE04;
+
+extern s32 str_SourceFile_Cut[];
+
+void fn_800AFF58(char *);
+
+extern char MenuHeader[];
+
+extern u8 *lbl_8040A774;
+
+extern f32 lbl_8040AFA0;
+
+extern s32 lbl_8040B25C;
+
+void *fn_8011C3A8(void *, const char *, s32);
+
+extern void *lbl_80409414;
+
+extern s32 str_Assert_CUT_FindCharacters[];
+
+typedef struct CutCharacter {
+    u8 unk0[0x40];
+    const char *name;
+    u8 unk44[0xC];
+    void *instance;
+    union {
+        s32 index;
+        struct CutCharacter *record;
+        u8 bytes[4];
+    } link;
+    u8 unk58[4];
+    u8 flags;
+    u8 unk5D;
+    u8 hasLink;
+    u8 unk5F;
+    u8 linkByte;
+    u8 unk61[3];
+} CutCharacter;
+
+typedef struct CutCharacters {
+    CutCharacter *entries;
+    u16 count;
+} CutCharacters;
+
+typedef struct CutSceneCharacters {
+    u8 unk0[0x18];
+    CutCharacters *characters;
+    CutCharacters *linkedCharacters;
+} CutSceneCharacters;
+
+void fn_8006497C(s32);
+
+extern void *lbl_8040AFB0;
+
+extern s32 lbl_8040AFE0;
+
+extern s32 lbl_8040AFEC;
+
+extern s32 lbl_8040B264;
+
+extern s32 lbl_8040B268;
+
+extern s32 lbl_8040B26C;
+
+extern s32 lbl_8040B270;
+
+extern s32 lbl_8040B274;
+
+static inline u8 *CutSceneGetHeader(u8 *scene)
+{
+    return *(u8 **)(scene + 8);
+}
+
+static inline s32 CutSceneGetFlags(u8 *scene)
+{
+    return *(s32 *)(CutSceneGetHeader(scene) + 0x3C);
+}
+
+static inline s32 CutSceneReadFlag(u8 *scene, s32 mask)
+{
+    s32 flag = CutSceneGetFlags(scene) & mask;
+
+    if (flag != 0) {
+        flag = 1;
+    }
+    return flag;
+}
+
+extern s32 gDebugLevelStreamingEnabled;
+
+extern f32 lbl_801ACAFC[];
+
+extern f32 lbl_80408F00;
+
+extern s32 lbl_80408FE0;
+
+extern s32 lbl_8040A770;
+
+extern s32 lbl_8040AFB4;
+
+s32 fn_8011E308(s32);
+
+extern u8 lbl_803EACC4[];
+
+extern s32 lbl_80408EEC;
+
+extern s32 lbl_80408EF0;
+
+extern s32 lbl_80409158;
+
+extern s32 lbl_80409940;
+
+extern s32 lbl_80409944;
+
+extern s32 lbl_8040B260;
+
+typedef struct CutSceneFixupEntry {
+    union {
+        u32 marker;
+        void *instance;
+    } value;
+    u8 unk4[0x10];
+    u8 flags;
+    u8 unk15[3];
+} CutSceneFixupEntry;
+
+typedef struct CutSceneFixups {
+    CutSceneFixupEntry *entries;
+} CutSceneFixups;
+
+typedef struct CutSceneFixupOwner {
+    u8 unk0[0x98];
+    f32 unk98;
+    u8 unk9C[0x8];
+    CutSceneFixups *fixups;
+} CutSceneFixupOwner;
+
+typedef struct CutSceneSlot {
+    CutSceneCharacters *scene;
+    CutSceneFixupOwner *owner;
+    void *pathEntry;
+    f32 unkC;
+    u8 unk10;
+    u8 unk11;
+    u8 unk12[6];
+} CutSceneSlot;
+
+typedef struct CutSceneState {
+    u8 unk0[0x184];
+    s32 unk184;
+    s32 unk188;
+    u8 unk18C[0xC];
+    s32 unk198;
+    u8 unk19C[0xC];
+    u8 *entry;
+    u8 unk1AC[0x440];
+    s8 indices[96];
+    CutSceneSlot slots[8];
+    s32 instanceCount;
+} CutSceneState;
+
+typedef struct CutSceneFlagRecord {
+    u32 key;
+    u8 unk4[4];
+    u16 flags;
+    u8 unkA[0x36];
+} CutSceneFlagRecord;
+
+extern CutSceneFlagRecord *lbl_8040A760;
+
+typedef struct CutSceneController {
+    u8 unk0[0x20];
+    f32 value20;
+    f32 value24;
+    f32 value28;
+    u8 unk2C[0x10];
+    u32 flags;
+} CutSceneController;
+
+typedef struct gcut_instance_view gcut_instance_view;
+
+void fn_8003AD00(gcut_instance_view *);
+
+typedef struct CutSceneInstanceSlot {
+    gcut_instance_view *instance;
+    u8 pad04[9];
+    s8 sceneIndex;
+    u8 pad0E[0xA];
+} CutSceneInstanceSlot;
+
+s32 NuStrICmp(char *, char *);
+
+char *NuStrIStr(char *, char *);
+
+typedef struct CutScenePathEntry {
+    char *path;
+    u8 pad04[0x8];
+    f32 unk0C;
+    u8 pad10[0x2C];
+    s32 unk3C;
+} CutScenePathEntry;
+
+extern CutScenePathEntry lbl_801DF4E0[];
+
+extern char str_Path_CutDir[];
+
+typedef struct CutCharacterName {
+    u8 pad00[0xC];
+    char *name;
+} CutCharacterName;
+
+typedef struct CutCharacterType {
+    CutCharacterName named;
+    u8 pad10[0x38];
+} CutCharacterType;
+
+typedef struct CutCharacterInstance {
+    u8 pad00[0x54];
+} CutCharacterInstance;
+
+typedef struct CutCharacterTable {
+    u8 pad00[0x18];
+    CutCharacterInstance *instances;
+    u8 pad1C[4];
+    CutCharacterType *types;
+} CutCharacterTable;
+
+typedef struct CutScenePlayer {
+    u8 pad00[0x64];
+    CutCharacterName *named;
+    u8 pad68[0x1A4];
+    s32 state;
+} CutScenePlayer;
+
+typedef struct CutCharacterIndex {
+    u8 type;
+    u8 unknown;
+} CutCharacterIndex;
+
+extern CutCharacterTable *lbl_80408DF0;
+
+extern CutCharacterIndex *lbl_804093E8;
+
+extern CutScenePlayer *gPlayer1Pointer[8];
+
+void NuGCutSceneDestroy(s32 *);
+
+void fn_8003AA94(gcut_instance_view *);
+
+typedef struct CutSceneCommandList {
+    u8 unknown[0x30];
+    s8 *commands;
+} CutSceneCommandList;
+
+void fn_8011C168(CutSceneState *, s32);
+
+typedef struct CutSceneLocator {
+    struct numtx_s matrix;
+    struct nuvec_s translation;
+    f32 scale;
+    struct nuanimdata2_s *animation;
+    u32 axis;
+    u8 flags;
+} CutSceneLocator;
+
+void NuAnimData2CalcTime(struct nuanimdata2_s *, struct nuanimtime_s *, f32);
+
+s32 instNuGCutSceneClipTest(CutSceneLocator *, struct nuanimtime_s *, f32 *);
+
+void fn_8003CEE0(CutSceneLocator *, struct numtx_s *, struct nuanimtime_s *, f32);
+
+void fn_8000D134(struct numtx_s *, struct numtx_s *, struct numtx_s *);
+
+s32 fn_800BA014(s32, struct numtx_s *);
+
+f32 NuSinApprox(s32);
+
+s32 fn_800274BC(s32);
+
+void fn_80025C38(s32, s32, s32, s32, u32, void *);
+
+void fn_80027564(void);
+
+extern f32 lbl_80409968;
+
+extern f32 lbl_8040996C;
+
+extern void *lbl_8040AF70;
+
+typedef struct {
+    u8 pad0[0x64];
+    f32 unk64;
+    u8 pad68[0x10];
+    f32 unk78;
+    u8 pad7C[0x10];
+    f32 unk8C;
+    f32 unk90;
+    f32 unk94;
+} CutLightState;
+
+typedef struct {
+    u8 pad0[0x6C];
+    f32 unk6C;
+    u8 pad70[0x20];
+    f32 unk90;
+    u8 pad94[0x5C];
+    f32 unkF0;
+    f32 unkF4;
+    f32 unkF8;
+    u8 padFC[0x8];
+} CutLightEntry;
+
+typedef struct {
+    CutLightEntry *entries;
+} CutLightList;
+
+typedef struct {
+    u8 pad0[0x2DC];
+    CutLightList *list;
+} CutLightHolder;
+
+s32 fn_8003E9B8(void *, struct numtx_s *, s32 *, s32, s32, s32, s32, s32);
+
+s32 NuSpecialFindMultiWC(void *, struct numtx_s *);
+
+char *NuSpecialGetInstAnim(void *);
+
+f32 fn_8000CD08(struct nuvec_s *, void *, s32);
+
+s32 fn_8001AF60(s32);
+
+u32 fn_8001AF70(void);
+
+f32 fn_8005A470(struct nuvec_s *, s32, f32, f32);
+
+u32 fn_8005A5B0(void);
+
+typedef struct CutSpecialNameEntry {
+    s32 unk0;
+    char *name;
+} CutSpecialNameEntry;
+
+typedef struct CutFloorMatEntry {
+    u8 pad0[6];
+    u16 unk6_0 : 14;
+    u16 reflect : 1;
+    u16 unk6_15 : 1;
+} CutFloorMatEntry;
+
+typedef struct CutReflectSpecial {
+    u8 unk0[8];
+    s32 active;
+    u8 unkC[4];
+} CutReflectSpecial;
+
+typedef struct CutReflectState {
+    u8 pad0[0x76C];
+    CutReflectSpecial specials[82];
+} CutReflectState;
+
+extern CutSpecialNameEntry lbl_801D5AA0[];
+
+extern CutFloorMatEntry lbl_801DCA34[];
+
+extern s32 lbl_803E0188[];
+
+extern f32 lbl_8040A790;
+
+void fn_8000DDD0(struct numtx_s *, u16);
+
+void NuMtxTranslate(struct numtx_s *, struct nuvec_s *);
+
+s32 fn_800130F4(s32 *);
+
+void fn_80013200(s32 *, s32);
+
+void fn_8003ABC4(void *);
+
+void fn_8003AEA4(void *);
+
+void fn_8006CF50(s32, s32, void *);
+
+void fn_8006DCD4(char *, s32);
+
+void fn_8006DEE4(s32);
+
+void fn_8006E288(void *, s32);
+
+void fn_800D97BC(void);
+
+void fn_80108A34(s32, s32);
+
+void instNuGCutSceneEnd(void *, struct nuvec_s *);
+
+void instNuGCutSceneSetEndCallback(void *, struct numtx_s *);
+
+void instNuGCutSceneStart(void *, s32);
+
+extern struct nuvec_s lbl_801DF480[];
+
+extern struct nuvec_s lbl_801DF48C[];
+
+extern struct nuvec_s lbl_801DF498[];
+
+extern struct nuvec_s lbl_801DF4A4[];
+
+extern struct nuvec_s lbl_801DF4B0[];
+
+extern s32 lbl_803EAD24[];
+
+extern s32 lbl_803EAE20[];
+
+extern s32 lbl_803EAE44[];
+
+extern u8 lbl_803ED44C[];
+
+extern s32 lbl_80408EFC;
+
+extern s32 lbl_80409938;
+
+extern u16 lbl_80409950;
+
+extern u16 lbl_80409952;
+
+extern u16 lbl_80409954;
+
+extern u16 lbl_80409956;
+
+extern u16 lbl_80409958;
+
+extern s32 lbl_8040A76C;
+
+extern s32 NuStrCpy(char *, char *);
+
+extern s32 PauseMenu_HandleEntry1(const char *);
+
+static inline void CutSetQuotedNameId(u8 *text, s16 *nameId)
+{
+    if (*text == '"') {
+        char name[32];
+        char *buffer;
+        s32 length;
+        u8 character;
+
+        ++text;
+        length = 0;
+        /* Keep ProDG's initial indexed read ahead of the buffer address. */
+        asm("" : "+r"(length) : "r"(text));
+        character = text[length];
+        asm volatile("" : : "r"(character) : "r10");
+        buffer = name;
+
+        if (character != '"') {
+            s32 limit = sizeof(name) - 1;
+            do {
+                if (!((u32)(character - 'a') <= 'z' - 'a' ||
+                      (u32)(character - 'A') <= 'Z' - 'A' ||
+                      (u32)(character - '0') <= '9' - '0' || character == '_')) {
+                    break;
+                }
+                buffer[length] = text[length];
+            } while (++length < limit && (character = text[length]) != '"');
+        }
+        buffer[length] = '\0';
+        if (length > 0) {
+            *nameId = PauseMenu_HandleEntry1(name);
+        }
+    }
+}
+
+/* Forward declarations for retail .text order */
+void fn_8011A9FC(void);
+
+void fn_8011AA1C(void);
+
+void fn_8011AA30(f32 farg0);
+
+void fn_8011AA7C(void);
+
+void fn_8011AACC(void);
+
+void fn_8011AB1C(void);
+
+void fn_8011AB6C(void);
+
+void fn_8011ABBC(void);
+
+void fn_8011AC0C(f32 x);
+
+void fn_8011AC18(f32 x);
+
+void fn_8011AC24(f32 x);
+
+void fn_8011AC98(f32 farg0);
+
+void fn_8011AD00(f32 farg0);
+
+void fn_8011AD30(s32 a);
+
+void fn_8011AD58(f32 x);
+
+void fn_8011AD78(f32 x);
+
+void fn_8011AD98(f32 x);
+
+void fn_8011ADB8(void);
+
+void fn_8011ADCC(void);
+
+void fn_8011ADE0(void);
+
+void fn_8011ADF4(f32 farg0);
+
+void fn_8011AE5C(f32 farg0);
+
+void fn_8011AEC4(f32 farg0);
+
+void fn_8011AF2C(f32 x);
+
+void fn_8011AF38(s32 a);
+
+void fn_8011AF44(s32 a);
+
+void fn_8011AF50(s32 a);
+
+void fn_8011AF5C(s32 a);
+
+void fn_8011AF68(s32 a);
+
+void fn_8011AF74(s32 a);
+
+void fn_8011AF80(s32 a);
+
+void fn_8011AF8C(s32 a);
+
+void fn_8011AF98(f32 x);
+
+void fn_8011AFA4(void);
+
+void fn_8011AFB8(void);
+
+void fn_8011AFCC(void);
+
+void fn_8011AFE0(f32 x);
+
+void fn_8011AFEC(f32 value);
+
+void fn_8011B020(f32 x);
+
+void fn_8011B02C(f32 x);
+
+void fn_8011B038(f32 x);
+
+void fn_8011B044(s32 a);
+
+void fn_8011B06C(s32 a);
+
+void fn_8011B094(s32 a);
+
+void fn_8011B0BC(s32 a);
+
+void fn_8011B0E4(s32 a);
+
+void fn_8011B10C(s32 a);
+
+void fn_8011B134(s32 a);
+
+void fn_8011B15C(s32 a);
+
+void fn_8011B184(s32 a);
+
+void fn_8011B1A4(s32 a);
+
+void fn_8011B1CC(s32 a);
+
+void fn_8011B1F4(s32 a);
+
+void fn_8011B21C(s32 a);
+
+void fn_8011B244(s32 a);
+
+void fn_8011B26C(s32 a);
+
+void fn_8011B294(f32 value);
+
+void fn_8011B2C8(f32 x);
+
+void fn_8011B2F0(f32 x);
+
+void fn_8011B318(f32 x);
+
+void fn_8011B330(f32 x);
+
+void fn_8011B348(f32 x);
+
+void fn_8011B360(f32 x);
+
+void fn_8011B378(f32 x);
+
+void fn_8011B398(f32 x);
+
+void fn_8011B3B0(f32 x);
+
+void fn_8011B3C8(f32 x);
+
+void fn_8011B3E0(f32 x);
+
+void fn_8011B3F8(f32 x);
+
+void fn_8011B410(f32 x);
+
+void fn_8011B428(void);
+
+void fn_8011B45C(void);
+
+void fn_8011B494(s32 a);
+
+void fn_8011B4CC(s32 a);
+
+void fn_8011B504(s32 a);
+
+void fn_8011B53C(s32 a);
+
+void fn_8011B574(f32 x);
+
+void fn_8011B59C(s32 a);
+
+void fn_8011B5D0(f32 x);
+
+void fn_8011B5E8(f32 x);
+
+void fn_8011B600(f32 x);
+
+void fn_8011B618(s32 a);
+
+void fn_8011B640(s32 a);
+
+void fn_8011B668(s32 a);
+
+void fn_8011B690(s32 a);
+
+void fn_8011B6B8(s32 a);
+
+void fn_8011B6E0(f32 x);
+
+void fn_8011B708(void);
+
+void fn_8011B71C(void);
+
+void fn_8011B730(void);
+
+void fn_8011B744(void);
+
+void fn_8011B75C(void);
+
+void fn_8011B770(void);
+
+void fn_8011B784(void);
+
+void fn_8011B798(void);
+
+void fn_8011B7AC(void);
+
+void fn_8011B7C0(void);
+
+void fn_8011B7D4(void);
+
+void fn_8011B7E8(void);
+
+void fn_8011B7FC(void);
+
+void fn_8011B810(void);
+
+void fn_8011B824(void);
+
+void fn_8011B838(void);
+
+void fn_8011B84C(void);
+
+void fn_8011B860(void);
+
+void fn_8011B874(void);
+
+void fn_8011B888(void);
+
+void fn_8011B89C(void);
+
+void fn_8011B8B0(void);
+
+void fn_8011B8C4(void);
+
+void fn_8011B8D8(void);
+
+void fn_8011B8EC(void);
+
+void fn_8011B900(void);
+
+void fn_8011B914(void);
+
+void fn_8011B930(void);
+
+void fn_8011B94C(void);
+
+void fn_8011B968(void);
+
+void fn_8011B984(void);
+
+void fn_8011B9A0(void);
+
+void fn_8011B9BC(void);
+
+void fn_8011B9D8(void);
+
+void fn_8011B9F4(void);
+
+void fn_8011BA10(void);
+
+void fn_8011BA2C(f32 x);
+
+void fn_8011BA44(f32 x);
+
+void fn_8011BA6C(s32 a);
+
+void fn_8011BAA0(f32 x);
+
+void fn_8011BACC(f32 x);
+
+void fn_8011BAFC(f32 x);
+
+void fn_8011BB2C(f32 x);
+
+void fn_8011BB5C(f32 x);
+
+void fn_8011BB8C(f32 x);
+
+void fn_8011BBBC(f32 x);
+
+void fn_8011BBD4(f32 x);
+
+void fn_8011BBEC(f32 x);
+
+void fn_8011BC04(f32 x);
+
+void fn_8011BC1C(f32 value);
+
+void fn_8011BC54(f32 x);
+
+void fn_8011BC6C(s32 arg0);
+
+void fn_8011BCBC(u8 *text);
+
+void fn_8011BD80(u8 *text);
+
+void fn_8011BE44(f32 x);
+
+void fn_8011BE50(void);
+
+void fn_8011BE64(void);
+
+void fn_8011BE80(void);
+
+void fn_8011BE94(void);
+
+void fn_8011BEA8(void);
+
+void fn_8011BEBC(s32 a);
+
+void fn_8011BEE4(f32 x);
+
+void fn_8011BF04(f32 x);
+
+void fn_8011BF24(f32 x);
+
+void fn_8011BF44(s32 a);
+
+void fn_8011BF50(void);
+
+void fn_8011BF64(void);
+
+void fn_8011BF7C(void);
+
+void fn_8011BF90(void);
+
+void fn_8011BFA4(void);
+
+void fn_8011BFB8(void);
+
+void fn_8011BFCC(void);
+
+void fn_8011BFE0(void);
+
+void fn_8011BFF4(f32 value);
+
+void fn_8011C028(f32 value);
+
+void fn_8011C05C(f32 value);
+
+void fn_8011C090(u8 *text);
+
+void fn_8011C13C(s32 arg0);
+
+void fn_8011D4F8(void);
+
+void fn_8011D6A4(u8 *scene);
+
+void fn_8011E134(void);
+
+void fn_8011E864(void);
+
+void fn_8011E8D4(CutSceneState *scene);
+
+void fn_8011E968(void);
+
+s32 fn_8011E9C4(s32 index);
+
+s32 FindCutScene(char *name);
+
+void __fini_cpp_exceptions(void);
+
+s32 fn_8011EAA8(void *scene);
+
+void fn_8011EB18(void);
+
+void fn_8011EB70(CutSceneState *scene);
+
+gcut_instance_view *fn_8011EBF4(CutSceneState *state, s32 index);
+
+void fn_8011EC3C(u8 *scene);
+
+void fn_8011EC88(CutSceneState *scene);
+
+void fn_8011EDD8(s32 unused0, s32 unused1, s32 unused2, CutSceneLocator *locator, struct numtx_s *transform, f32 frame);
+
+void CUT_CreateCharacterInstance(void *arg0, s32 *arg1);
+
+void fn_8011F118(void);
+
+void fn_8011A9FC(void)
+{
+    volatile s32* p = (volatile s32*)(lbl_8040B250 + 4);
+    *p |= 0x10;
+    *p ^= 0x10;
+}
 
 void fn_8011AA1C(void)
 {
     *(s32*)(lbl_8040B250 + 4) = (*(s32*)(lbl_8040B250 + 4) | 0x10);
+}
+
+void fn_8011AA30(f32 farg0)
+{
+    s32 i;
+
+    ((CutLightState *)lbl_8040B250)->unk64 = farg0;
+    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
+        for (i = 0; i < 0x20; i++) {
+            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unk6C = ((CutLightState *)lbl_8040B250)->unk64;
+        }
+    }
+}
+
+void fn_8011AA7C(void) {
+    s32 var_ctr;
+    s32 var_r8;
+
+    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 0U;
+    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
+        var_r8 = 0;
+        var_ctr = 0x20;
+        do {
+            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
+            var_r8 += 0x104;
+            var_ctr -= 1;
+        } while (var_ctr != 0);
+    }
+}
+
+void fn_8011AACC(void) {
+    s32 var_ctr;
+    s32 var_r8;
+
+    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 1U;
+    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
+        var_r8 = 0;
+        var_ctr = 0x20;
+        do {
+            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
+            var_r8 += 0x104;
+            var_ctr -= 1;
+        } while (var_ctr != 0);
+    }
+}
+
+void fn_8011AB1C(void) {
+    s32 var_ctr;
+    s32 var_r8;
+
+    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 2U;
+    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
+        var_r8 = 0;
+        var_ctr = 0x20;
+        do {
+            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
+            var_r8 += 0x104;
+            var_ctr -= 1;
+        } while (var_ctr != 0);
+    }
+}
+
+void fn_8011AB6C(void) {
+    s32 var_ctr;
+    s32 var_r8;
+
+    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 3U;
+    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
+        var_r8 = 0;
+        var_ctr = 0x20;
+        do {
+            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
+            var_r8 += 0x104;
+            var_ctr -= 1;
+        } while (var_ctr != 0);
+    }
+}
+
+void fn_8011ABBC(void) {
+    s32 var_ctr;
+    s32 var_r8;
+
+    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 4U;
+    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
+        var_r8 = 0;
+        var_ctr = 0x20;
+        do {
+            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
+            var_r8 += 0x104;
+            var_ctr -= 1;
+        } while (var_ctr != 0);
+    }
 }
 
 void fn_8011AC0C(f32 x)
@@ -49,6 +1088,64 @@ void fn_8011AC24(f32 x)
     *(f32*)(lbl_8040B250 + 112) = x;
 }
 
+void fn_8011AC98(f32 farg0)
+{
+    s32 i;
+
+    ((CutLightState *)lbl_8040B250)->unk78 = fn_8000ED40(farg0);
+    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
+        for (i = 0; i < 0x20; i++) {
+            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unk90 = ((CutLightState *)lbl_8040B250)->unk78;
+        }
+    }
+}
+
+void fn_8011AD00(f32 farg0) {
+    f32 var_f0;
+    f32 var_f1;
+
+    var_f1 = farg0;
+    var_f0 = lbl_801ABE28[0];
+    if ((var_f1 < var_f0) || (var_f0 = lbl_801ABE2C[0], ((var_f1 > var_f0) != 0))) {
+        var_f1 = var_f0;
+    }
+    (*(f32 *)((s8 *)(lbl_8040B250) + (0x7C))) = var_f1;
+}
+
+void fn_8011AD30(s32 a)
+{
+    if (a > 255) {
+        a = 255;
+    } else if (a < 0) {
+        a = 0;
+    }
+    *(u8*)(lbl_8040B250 + 66) = a;
+}
+
+void fn_8011AD58(f32 x)
+{
+    if (x < lbl_801ABE30[0]) {
+        x = lbl_801ABE30[0];
+    }
+    *(f32*)(lbl_8040B250 + 128) = x;
+}
+
+void fn_8011AD78(f32 x)
+{
+    if (x < lbl_801ABE34[0]) {
+        x = lbl_801ABE34[0];
+    }
+    *(f32*)(lbl_8040B250 + 132) = x;
+}
+
+void fn_8011AD98(f32 x)
+{
+    if (x < lbl_801ABE38[0]) {
+        x = lbl_801ABE38[0];
+    }
+    *(f32*)(lbl_8040B250 + 136) = x;
+}
+
 void fn_8011ADB8(void)
 {
     *(s32*)(lbl_8040B250 + 4) = (*(s32*)(lbl_8040B250 + 4) | 0x20);
@@ -62,6 +1159,42 @@ void fn_8011ADCC(void)
 void fn_8011ADE0(void)
 {
     *(s32*)(lbl_8040B250 + 4) = (*(s32*)(lbl_8040B250 + 4) | 0x200);
+}
+
+void fn_8011ADF4(f32 farg0)
+{
+    s32 i;
+
+    ((CutLightState *)lbl_8040B250)->unk8C = fn_8000ED40(farg0);
+    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
+        for (i = 0; i < 0x20; i++) {
+            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unkF0 = ((CutLightState *)lbl_8040B250)->unk8C;
+        }
+    }
+}
+
+void fn_8011AE5C(f32 farg0)
+{
+    s32 i;
+
+    ((CutLightState *)lbl_8040B250)->unk90 = fn_8000ED40(farg0);
+    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
+        for (i = 0; i < 0x20; i++) {
+            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unkF4 = ((CutLightState *)lbl_8040B250)->unk90;
+        }
+    }
+}
+
+void fn_8011AEC4(f32 farg0)
+{
+    s32 i;
+
+    ((CutLightState *)lbl_8040B250)->unk94 = fn_8000ED40(farg0);
+    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
+        for (i = 0; i < 0x20; i++) {
+            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unkF8 = ((CutLightState *)lbl_8040B250)->unk94;
+        }
+    }
 }
 
 void fn_8011AF2C(f32 x)
@@ -134,6 +1267,18 @@ void fn_8011AFE0(f32 x)
     *(f32*)(lbl_8040A758 + 40) = x;
 }
 
+void fn_8011AFEC(f32 value) {
+    f32 temp_f1;
+
+    temp_f1 = fn_8000ED40(value);
+    {
+        s8 *lbl_8040A758_p = (s8 *)lbl_8040A758;
+        (*(f32 *)(lbl_8040A758_p + (0x30))) = (f32) -temp_f1;
+        (*(f32 *)(lbl_8040A758_p + (0x2C))) = temp_f1;
+        (*(f32 *)(lbl_8040A758_p + (0x34))) = temp_f1;
+    }
+}
+
 void fn_8011B020(f32 x)
 {
     *(f32*)(lbl_8040A758 + 48) = x;
@@ -147,6 +1292,369 @@ void fn_8011B02C(f32 x)
 void fn_8011B038(f32 x)
 {
     *(f32*)(lbl_8040A758 + 56) = x;
+}
+
+void fn_8011B044(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[224] = a;
+    }
+}
+
+void fn_8011B06C(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[204] = a;
+    }
+}
+
+void fn_8011B094(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[205] = a;
+    }
+}
+
+void fn_8011B0BC(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[206] = a;
+    }
+}
+
+void fn_8011B0E4(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[207] = a;
+    }
+}
+
+void fn_8011B10C(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[208] = a;
+    }
+}
+
+void fn_8011B134(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[209] = a;
+    }
+}
+
+void fn_8011B15C(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[220] = a;
+    }
+}
+
+void fn_8011B184(s32 a)
+{
+    if (lbl_8040A764 != 0 && a > 0) {
+        lbl_8040A75C[195] = a;
+    }
+}
+
+void fn_8011B1A4(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[221] = a;
+    }
+}
+
+void fn_8011B1CC(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[223] = a;
+    }
+}
+
+void fn_8011B1F4(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[222] = a;
+    }
+}
+
+void fn_8011B21C(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[201] = a;
+    }
+}
+
+void fn_8011B244(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[202] = a;
+    }
+}
+
+void fn_8011B26C(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[203] = a;
+    }
+}
+
+void fn_8011B294(f32 value)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32 *)lbl_8040A75C = fn_8000ED40(value);
+    }
+}
+
+void fn_8011B2C8(f32 x)
+{
+    if (lbl_8040A764 != 0 && x <= *(f32*)(lbl_8040A75C + 12)) {
+        *(f32*)(lbl_8040A75C + 8) = x;
+    }
+}
+
+void fn_8011B2F0(f32 x)
+{
+    if (lbl_8040A764 != 0 && x >= *(f32*)(lbl_8040A75C + 8)) {
+        *(f32*)(lbl_8040A75C + 12) = x;
+    }
+}
+
+void fn_8011B318(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 16) = x;
+    }
+}
+
+void fn_8011B330(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 20) = x;
+    }
+}
+
+void fn_8011B348(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 24) = x;
+    }
+}
+
+void fn_8011B360(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 28) = x;
+    }
+}
+
+void fn_8011B378(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        u8* p = lbl_8040A75C;
+        *(f32*)(p + 32) = x;
+        *(f32*)(p + 40) = x;
+        *(f32*)(p + 44) = x;
+    }
+}
+
+void fn_8011B398(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 36) = x;
+    }
+}
+
+void fn_8011B3B0(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 40) = x;
+    }
+}
+
+void fn_8011B3C8(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 44) = x;
+    }
+}
+
+void fn_8011B3E0(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 52) = x;
+    }
+}
+
+void fn_8011B3F8(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 64) = x;
+    }
+}
+
+void fn_8011B410(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 76) = x;
+    }
+}
+
+void fn_8011B428(void)
+{
+    CutSceneFlagRecord *record = lbl_8040A760;
+
+    if (record != NULL) {
+        for (; record->key != 0; ++record) {
+            record->flags |= 8;
+        }
+    }
+}
+
+void fn_8011B45C(void)
+{
+    CutSceneFlagRecord *record = lbl_8040A760;
+
+    if (record != NULL) {
+        for (; record->key != 0; ++record) {
+            /* Preserve the retail ori/xori pair for clearing bit 3. */
+            record->flags = (record->flags | 8) ^ 8;
+        }
+    }
+}
+
+void fn_8011B494(s32 a)
+{
+    u8* q = lbl_8040A75C + 197;
+    if (lbl_8040A764 != 0) {
+        if (a > 255) {
+            a = 255;
+        } else if (a < 0) {
+            a = 0;
+        }
+        *q = a;
+    }
+}
+
+void fn_8011B4CC(s32 a)
+{
+    u8* q = lbl_8040A75C + 198;
+    if (lbl_8040A764 != 0) {
+        if (a > 255) {
+            a = 255;
+        } else if (a < 0) {
+            a = 0;
+        }
+        *q = a;
+    }
+}
+
+void fn_8011B504(s32 a)
+{
+    u8* q = lbl_8040A75C + 199;
+    if (lbl_8040A764 != 0) {
+        if (a > 255) {
+            a = 255;
+        } else if (a < 0) {
+            a = 0;
+        }
+        *q = a;
+    }
+}
+
+void fn_8011B53C(s32 a)
+{
+    u8* q = lbl_8040A75C + 200;
+    if (lbl_8040A764 != 0) {
+        if (a > 255) {
+            a = 255;
+        } else if (a < 0) {
+            a = 0;
+        }
+        *q = a;
+    }
+}
+
+void fn_8011B574(f32 x)
+{
+    if (lbl_8040A764 != 0 && x > lbl_801ABE3C[0]) {
+        *(f32*)(lbl_8040A75C + 104) = x;
+    }
+}
+
+void fn_8011B59C(s32 a)
+{
+    if (lbl_8040A764 != 0) {
+        if (a > 255) {
+            a = 255;
+        } else if (a < 0) {
+            a = 0;
+        }
+        lbl_8040A75C[194] = a;
+    }
+}
+
+void fn_8011B5D0(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 84) = x;
+    }
+}
+
+void fn_8011B5E8(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 88) = x;
+    }
+}
+
+void fn_8011B600(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 92) = x;
+    }
+}
+
+void fn_8011B618(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[218] = a;
+    }
+}
+
+void fn_8011B640(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[219] = a;
+    }
+}
+
+void fn_8011B668(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[225] = a;
+    }
+}
+
+void fn_8011B690(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[226] = a;
+    }
+}
+
+void fn_8011B6B8(s32 a)
+{
+    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
+        lbl_8040A75C[227] = a;
+    }
+}
+
+void fn_8011B6E0(f32 x)
+{
+    if (lbl_8040A764 != 0 && x > lbl_801ABE40[0]) {
+        *(f32*)(lbl_8040A75C + 152) = x;
+    }
 }
 
 void fn_8011B708(void)
@@ -279,214 +1787,6 @@ void fn_8011B900(void)
     *(s32*)(lbl_8040A758 + 4) = (*(s32*)(lbl_8040A758 + 4) | 0x8000000);
 }
 
-void fn_8011BE44(f32 x)
-{
-    *(f32*)(lbl_8040A768 + 12) = x;
-}
-
-void fn_8011BE50(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x20);
-}
-
-void fn_8011BE80(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x40);
-}
-
-void fn_8011BE94(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x8);
-}
-
-void fn_8011BEA8(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x4);
-}
-
-void fn_8011BF44(s32 a)
-{
-    *(u8*)(lbl_8040A768 + 8) = a;
-}
-
-void fn_8011BF50(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x80);
-}
-
-void fn_8011BF64(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = ((*(s32*)(lbl_8040A768 + 60) | 0x80) ^ 0x80);
-}
-
-void fn_8011BF7C(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x100);
-}
-
-void fn_8011BF90(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x200);
-}
-
-void fn_8011BFA4(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x1000);
-}
-
-void fn_8011BFB8(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x4000);
-}
-
-void fn_8011BFCC(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x400);
-}
-
-void fn_8011BFE0(void)
-{
-    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x2000);
-}
-
-void fn_8011F118(void)
-{
-    lbl_80409970 = 0;
-}
-
-void fn_8011A9FC(void)
-{
-    volatile s32* p = (volatile s32*)(lbl_8040B250 + 4);
-    *p |= 0x10;
-    *p ^= 0x10;
-}
-
-void fn_8011B318(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 16) = x;
-    }
-}
-
-void fn_8011B330(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 20) = x;
-    }
-}
-
-void fn_8011B348(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 24) = x;
-    }
-}
-
-void fn_8011B360(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 28) = x;
-    }
-}
-
-void fn_8011B398(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 36) = x;
-    }
-}
-
-void fn_8011B3B0(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 40) = x;
-    }
-}
-
-void fn_8011B3C8(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 44) = x;
-    }
-}
-
-void fn_8011B3E0(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 52) = x;
-    }
-}
-
-void fn_8011B3F8(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 64) = x;
-    }
-}
-
-void fn_8011B410(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 76) = x;
-    }
-}
-
-void fn_8011B5D0(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 84) = x;
-    }
-}
-
-void fn_8011B5E8(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 88) = x;
-    }
-}
-
-void fn_8011B600(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 92) = x;
-    }
-}
-
-void fn_8011BA2C(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 96) = x;
-    }
-}
-
-void fn_8011BBBC(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 132) = x;
-    }
-}
-
-void fn_8011BBD4(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 136) = x;
-    }
-}
-
-void fn_8011BBEC(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 140) = x;
-    }
-}
-
-void fn_8011BC04(f32 x)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32*)(lbl_8040A75C + 144) = x;
-    }
-}
-
 void fn_8011B914(void)
 {
     if (lbl_8040A764 != 0) {
@@ -557,181 +1857,10 @@ void fn_8011BA10(void)
     }
 }
 
-void fn_8011B044(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[224] = a;
-    }
-}
-
-void fn_8011B06C(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[204] = a;
-    }
-}
-
-void fn_8011B094(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[205] = a;
-    }
-}
-
-void fn_8011B0BC(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[206] = a;
-    }
-}
-
-void fn_8011B0E4(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[207] = a;
-    }
-}
-
-void fn_8011B10C(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[208] = a;
-    }
-}
-
-void fn_8011B134(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[209] = a;
-    }
-}
-
-void fn_8011B15C(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[220] = a;
-    }
-}
-
-void fn_8011B1A4(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[221] = a;
-    }
-}
-
-void fn_8011B1CC(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[223] = a;
-    }
-}
-
-void fn_8011B1F4(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[222] = a;
-    }
-}
-
-void fn_8011B21C(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[201] = a;
-    }
-}
-
-void fn_8011B244(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[202] = a;
-    }
-}
-
-void fn_8011B26C(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[203] = a;
-    }
-}
-
-void fn_8011B618(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[218] = a;
-    }
-}
-
-void fn_8011B640(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[219] = a;
-    }
-}
-
-void fn_8011B668(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[225] = a;
-    }
-}
-
-void fn_8011B690(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[226] = a;
-    }
-}
-
-void fn_8011B6B8(s32 a)
-{
-    if (lbl_8040A764 != 0 && a >= 0 && a <= 15) {
-        lbl_8040A75C[227] = a;
-    }
-}
-
-void fn_8011B184(s32 a)
-{
-    if (lbl_8040A764 != 0 && a > 0) {
-        lbl_8040A75C[195] = a;
-    }
-}
-
-void fn_8011B378(f32 x)
+void fn_8011BA2C(f32 x)
 {
     if (lbl_8040A764 != 0) {
-        u8* p = lbl_8040A75C;
-        *(f32*)(p + 32) = x;
-        *(f32*)(p + 40) = x;
-        *(f32*)(p + 44) = x;
-    }
-}
-
-void fn_8011B2C8(f32 x)
-{
-    if (lbl_8040A764 != 0 && x <= *(f32*)(lbl_8040A75C + 12)) {
-        *(f32*)(lbl_8040A75C + 8) = x;
-    }
-}
-
-void fn_8011B2F0(f32 x)
-{
-    if (lbl_8040A764 != 0 && x >= *(f32*)(lbl_8040A75C + 8)) {
-        *(f32*)(lbl_8040A75C + 12) = x;
-    }
-}
-
-void fn_8011B574(f32 x)
-{
-    if (lbl_8040A764 != 0 && x > lbl_801ABE3C[0]) {
-        *(f32*)(lbl_8040A75C + 104) = x;
-    }
-}
-
-void fn_8011B6E0(f32 x)
-{
-    if (lbl_8040A764 != 0 && x > lbl_801ABE40[0]) {
-        *(f32*)(lbl_8040A75C + 152) = x;
+        *(f32*)(lbl_8040A75C + 96) = x;
     }
 }
 
@@ -739,6 +1868,18 @@ void fn_8011BA44(f32 x)
 {
     if (lbl_8040A764 != 0 && x > lbl_801ABE44[0]) {
         *(f32*)(lbl_8040A75C + 148) = x;
+    }
+}
+
+void fn_8011BA6C(s32 a)
+{
+    if (lbl_8040A764 != 0) {
+        if (a > 255) {
+            a = 255;
+        } else if (a < 0) {
+            a = 0;
+        }
+        lbl_8040A75C[196] = a;
     }
 }
 
@@ -787,28 +1928,45 @@ void fn_8011BB8C(f32 x)
     }
 }
 
-void fn_8011B59C(s32 a)
+void fn_8011BBBC(f32 x)
 {
     if (lbl_8040A764 != 0) {
-        if (a > 255) {
-            a = 255;
-        } else if (a < 0) {
-            a = 0;
-        }
-        lbl_8040A75C[194] = a;
+        *(f32*)(lbl_8040A75C + 132) = x;
     }
 }
 
-void fn_8011BA6C(s32 a)
+void fn_8011BBD4(f32 x)
 {
     if (lbl_8040A764 != 0) {
-        if (a > 255) {
-            a = 255;
-        } else if (a < 0) {
-            a = 0;
-        }
-        lbl_8040A75C[196] = a;
+        *(f32*)(lbl_8040A75C + 136) = x;
     }
+}
+
+void fn_8011BBEC(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 140) = x;
+    }
+}
+
+void fn_8011BC04(f32 x)
+{
+    if (lbl_8040A764 != 0) {
+        *(f32*)(lbl_8040A75C + 144) = x;
+    }
+}
+
+void fn_8011BC1C(f32 value)
+{
+  f32 temp_f1;
+  s8 *new_var;
+  temp_f1 = fn_8000ED40(value);
+  new_var = (s8 *) lbl_8040A75C;
+  *((f32 *) (((s8 *) lbl_8040A75C) + 0xB0)) = temp_f1;
+  if ((*((f32 *) (new_var + 0xB4))) < temp_f1)
+  {
+    *((f32 *) (new_var + 0xB4)) = temp_f1;
+  }
 }
 
 void fn_8011BC54(f32 x)
@@ -818,6 +1976,44 @@ void fn_8011BC54(f32 x)
     }
 }
 
+void fn_8011BC6C(s32 arg0) {
+    s32 var_r3;
+
+    var_r3 = arg0;
+    if ((s32) lbl_8040A764 != 0) {
+        if (var_r3 > 0x2710) {
+            var_r3 = 0x2710;
+        } else if (var_r3 < 0) {
+            var_r3 = 0;
+        }
+        (*(s16 *)((s8 *)(lbl_8040A75C) + (0xB8))) = (s16) ((var_r3 / 10) * 0xA);
+    }
+}
+
+void fn_8011BCBC(u8 *text)
+{
+    if (lbl_8040A764 != 0) {
+        CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBC));
+    }
+}
+
+void fn_8011BD80(u8 *text)
+{
+    if (lbl_8040A764 != 0) {
+        CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBE));
+    }
+}
+
+void fn_8011BE44(f32 x)
+{
+    *(f32*)(lbl_8040A768 + 12) = x;
+}
+
+void fn_8011BE50(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x20);
+}
+
 void fn_8011BE64(void)
 {
     if (*(s32*)(lbl_8040A768 + 60) & 32) {
@@ -825,28 +2021,29 @@ void fn_8011BE64(void)
     }
 }
 
-void fn_8011AD58(f32 x)
+void fn_8011BE80(void)
 {
-    if (x < lbl_801ABE30[0]) {
-        x = lbl_801ABE30[0];
-    }
-    *(f32*)(lbl_8040B250 + 128) = x;
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x40);
 }
 
-void fn_8011AD78(f32 x)
+void fn_8011BE94(void)
 {
-    if (x < lbl_801ABE34[0]) {
-        x = lbl_801ABE34[0];
-    }
-    *(f32*)(lbl_8040B250 + 132) = x;
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x8);
 }
 
-void fn_8011AD98(f32 x)
+void fn_8011BEA8(void)
 {
-    if (x < lbl_801ABE38[0]) {
-        x = lbl_801ABE38[0];
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x4);
+}
+
+void fn_8011BEBC(s32 a)
+{
+    if (a > 254) {
+        a = 254;
+    } else if (a < 0) {
+        a = 0;
     }
-    *(f32*)(lbl_8040B250 + 136) = x;
+    *(u8*)(lbl_8040A768 + 17) = a;
 }
 
 void fn_8011BEE4(f32 x)
@@ -873,202 +2070,109 @@ void fn_8011BF24(f32 x)
     *(f32*)(lbl_8040A768 + 28) = x;
 }
 
-void fn_8011AD30(s32 a)
+void fn_8011BF44(s32 a)
 {
-    if (a > 255) {
-        a = 255;
-    } else if (a < 0) {
-        a = 0;
-    }
-    *(u8*)(lbl_8040B250 + 66) = a;
+    *(u8*)(lbl_8040A768 + 8) = a;
 }
 
-void fn_8011BEBC(s32 a)
+void fn_8011BF50(void)
 {
-    if (a > 254) {
-        a = 254;
-    } else if (a < 0) {
-        a = 0;
-    }
-    *(u8*)(lbl_8040A768 + 17) = a;
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x80);
 }
 
-void fn_8011B494(s32 a)
+void fn_8011BF64(void)
 {
-    u8* q = lbl_8040A75C + 197;
-    if (lbl_8040A764 != 0) {
-        if (a > 255) {
-            a = 255;
-        } else if (a < 0) {
-            a = 0;
+    *(s32*)(lbl_8040A768 + 60) = ((*(s32*)(lbl_8040A768 + 60) | 0x80) ^ 0x80);
+}
+
+void fn_8011BF7C(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x100);
+}
+
+void fn_8011BF90(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x200);
+}
+
+void fn_8011BFA4(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x1000);
+}
+
+void fn_8011BFB8(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x4000);
+}
+
+void fn_8011BFCC(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x400);
+}
+
+void fn_8011BFE0(void)
+{
+    *(s32*)(lbl_8040A768 + 60) = (*(s32*)(lbl_8040A768 + 60) | 0x2000);
+}
+
+void fn_8011BFF4(f32 value)
+{
+    f32 magnitude = fn_8000ED40(value);
+    CutSceneController *controller = (CutSceneController *)lbl_8040A768;
+
+    controller->value20 = magnitude;
+    controller->flags |= 0x800;
+}
+
+void fn_8011C028(f32 value)
+{
+    f32 magnitude = fn_8000ED40(value);
+    CutSceneController *controller = (CutSceneController *)lbl_8040A768;
+
+    controller->value24 = magnitude;
+    controller->flags |= 0x800;
+}
+
+void fn_8011C05C(f32 value)
+{
+    f32 magnitude = fn_8000ED40(value);
+    CutSceneController *controller = (CutSceneController *)lbl_8040A768;
+
+    controller->value28 = magnitude;
+    controller->flags |= 0x800;
+}
+
+void fn_8011C090(u8 *text)
+{
+    u8 name[16];
+    u8 *buffer;
+    s32 length;
+    u8 character;
+
+    if (*text == '"') {
+        ++text;
+        length = 0;
+        /* Keep ProDG's initial indexed read ahead of the buffer address. */
+        asm("" : "+r"(length) : "r"(text));
+        character = text[length];
+        asm volatile("" : : "r"(character) : "r10");
+        buffer = name;
+
+        if (character != '"') {
+            s32 limit = sizeof(name) - 1;
+            do {
+                if (!((u32)(character - 'a') <= 'z' - 'a' ||
+                      (u32)(character - 'A') <= 'Z' - 'A' ||
+                      (u32)(character - '0') <= '9' - '0' || character == '_')) {
+                    break;
+                }
+                buffer[length] = text[length];
+            } while (++length < limit && (character = text[length]) != '"');
         }
-        *q = a;
-    }
-}
-
-void fn_8011B4CC(s32 a)
-{
-    u8* q = lbl_8040A75C + 198;
-    if (lbl_8040A764 != 0) {
-        if (a > 255) {
-            a = 255;
-        } else if (a < 0) {
-            a = 0;
+        buffer[length] = '\0';
+        if (length > 0) {
+            NuStrCpy((char *)((CutSceneController *)lbl_8040A768)->unk2C, (char *)name);
         }
-        *q = a;
-    }
-}
-
-void fn_8011B504(s32 a)
-{
-    u8* q = lbl_8040A75C + 199;
-    if (lbl_8040A764 != 0) {
-        if (a > 255) {
-            a = 255;
-        } else if (a < 0) {
-            a = 0;
-        }
-        *q = a;
-    }
-}
-
-void fn_8011B53C(s32 a)
-{
-    u8* q = lbl_8040A75C + 200;
-    if (lbl_8040A764 != 0) {
-        if (a > 255) {
-            a = 255;
-        } else if (a < 0) {
-            a = 0;
-        }
-        *q = a;
-    }
-}
-
-void CUT_CreateCharacterInstance(void *arg0, s32 *arg1) {
-    if (((s32) (*(u8 *)((s8 *)(arg0) + (0x5F))) != 0xFF) && ((*(u8 *)((s8 *)(arg0) + (0x5C))) & 2)) {
-        *arg1 = (*(s32 *)((s8 *)(arg0) + (0x50)));
-    }
-}
-
-extern void *lbl_8040B254;
-
-void fn_8011AA7C(void) {
-    s32 var_ctr;
-    s32 var_r8;
-
-    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 0U;
-    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
-        var_r8 = 0;
-        var_ctr = 0x20;
-        do {
-            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
-            var_r8 += 0x104;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
-    }
-}
-
-extern void *lbl_8040B254;
-
-void fn_8011AACC(void) {
-    s32 var_ctr;
-    s32 var_r8;
-
-    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 1U;
-    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
-        var_r8 = 0;
-        var_ctr = 0x20;
-        do {
-            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
-            var_r8 += 0x104;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
-    }
-}
-
-extern void *lbl_8040B254;
-
-void fn_8011AB1C(void) {
-    s32 var_ctr;
-    s32 var_r8;
-
-    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 2U;
-    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
-        var_r8 = 0;
-        var_ctr = 0x20;
-        do {
-            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
-            var_r8 += 0x104;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
-    }
-}
-
-extern void *lbl_8040B254;
-
-void fn_8011AB6C(void) {
-    s32 var_ctr;
-    s32 var_r8;
-
-    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 3U;
-    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
-        var_r8 = 0;
-        var_ctr = 0x20;
-        do {
-            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
-            var_r8 += 0x104;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
-    }
-}
-
-extern void *lbl_8040B254;
-
-void fn_8011ABBC(void) {
-    s32 var_ctr;
-    s32 var_r8;
-
-    (*(u8 *)((s8 *)(lbl_8040B250) + (0x43))) = 4U;
-    if ((s32 *) (*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))) != NULL) {
-        var_r8 = 0;
-        var_ctr = 0x20;
-        do {
-            (*(u8 *)((s8 *)((var_r8 + *(*(s32 **)((s8 *)(lbl_8040B254) + (0x2DC))))) + (0x68))) = (u8) (*(u8 *)((s8 *)(lbl_8040B250) + (0x43)));
-            var_r8 += 0x104;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
-    }
-}
-
-extern f32 lbl_801ABE28[];
-extern f32 lbl_801ABE2C[];
-
-void fn_8011AD00(f32 farg0) {
-    f32 var_f0;
-    f32 var_f1;
-
-    var_f1 = farg0;
-    var_f0 = lbl_801ABE28[0];
-    if ((var_f1 < var_f0) || (var_f0 = lbl_801ABE2C[0], ((var_f1 > var_f0) != 0))) {
-        var_f1 = var_f0;
-    }
-    (*(f32 *)((s8 *)(lbl_8040B250) + (0x7C))) = var_f1;
-}
-
-extern s32 lbl_8040A764;
-
-void fn_8011BC6C(s32 arg0) {
-    s32 var_r3;
-
-    var_r3 = arg0;
-    if ((s32) lbl_8040A764 != 0) {
-        if (var_r3 > 0x2710) {
-            var_r3 = 0x2710;
-        } else if (var_r3 < 0) {
-            var_r3 = 0;
-        }
-        (*(s16 *)((s8 *)(lbl_8040A75C) + (0xB8))) = (s16) ((var_r3 / 10) * 0xA);
     }
 }
 
@@ -1076,325 +2180,181 @@ void fn_8011C13C(s32 arg0) {
     (*(s16 *)((s8 *)(lbl_8040A768) + (0xA))) = (s16) ((arg0 << 0x10) / 360);
 }
 
-extern f32 lbl_801ACAAC[];
-extern f32 lbl_801ACAB0[];
-extern u8 lbl_803E028C[];
-extern f32 lbl_80408E9C;
-extern void *lbl_80409410;
-extern f32 lbl_8040993C;
-extern s32 lbl_8040AFAC;
-extern s32 lbl_8040B08C;
-
-void fn_8011E134(void) {
-    f32 temp_f0;
-    f32 temp_f0_2;
-    f32 var_f12;
-
-    if ((((s32) lbl_8040AFAC != 0) && !((*(s32 *)((s8 *)((*(void **)((s8 *)(lbl_80409410) + (0x1A8)))) + (4))) & 0x4000)) || (((s32) (*(s32 *)((s8 *)(lbl_80409410) + (0x19C))) != 3) && (((s8) lbl_803E028C[0] == 5) || (((s8) lbl_803E028C[0] == 2) && ((s32) lbl_8040B08C != 0))))) {
-        var_f12 = lbl_801ACAAC[0];
+void *fn_8011C3A8(void *scene, const char *name, s32 useCharacterTable)
+{
+    if (useCharacterTable) {
+        /* Integer address arithmetic preserves the retail index-first byte load. */
+        u32 indices = (u32)lbl_804093E8;
+        if (indices != 0) {
+            s32 i = 0;
+            while (*(u8 *)(i * sizeof(CutCharacterIndex) + indices) != 255 && i < 64) {
+                u8 type = *(u8 *)(i * sizeof(CutCharacterIndex) + indices);
+                if (NuStrICmp((char *)name, lbl_80408DF0->types[type].named.name) == 0) {
+                    return &lbl_80408DF0->instances[i];
+                }
+                ++i;
+                indices = (u32)lbl_804093E8;
+            }
+        }
     } else {
-        var_f12 = lbl_801ACAB0[0];
+        s32 offset = 0;
+        CutScenePlayer **playerSlot = gPlayer1Pointer;
+        CutScenePlayer **base = playerSlot;
+        CutScenePlayer **last = playerSlot + 7;
+        do {
+            CutScenePlayer *player = *playerSlot++;
+            if (player != NULL && player->state < 0 &&
+                NuStrICmp(player->named->name, (char *)name) == 0) {
+                return *(CutScenePlayer **)((u8 *)base + offset);
+            }
+            offset += sizeof(*base);
+        } while ((s32)playerSlot <= (s32)last);
     }
-    if (lbl_8040993C > var_f12) {
-        temp_f0 = lbl_8040993C - (2.0f * lbl_80408E9C);
-        lbl_8040993C = temp_f0;
-        if (temp_f0 < var_f12) {
-            lbl_8040993C = var_f12;
-        }
-    } else if (lbl_8040993C < var_f12) {
-        temp_f0_2 = lbl_8040993C + (2.0f * lbl_80408E9C);
-        lbl_8040993C = temp_f0_2;
-        if (temp_f0_2 > var_f12) {
-            lbl_8040993C = var_f12;
-        }
-    }
+    return NULL;
 }
 
-s32 fn_8009D160(s32 *, s32 *, s32, s32);
-void fn_8011F124(void);
-extern s32 lbl_804081A8;
-extern s32 lbl_80409970;
+/* Retail .rodata 0x801ABE28..0x801ACA24 (stripped/unmatched pool). */
+static const u32 unk_801ABE28[767] = {
+    0x3DCCCCCD, 0x42480000, 0, 0, 0, 0, 0, 0,
+    0, 0x40490FDB, 0x43340000, 0x40490FDB, 0x43340000, 0x40490FDB, 0x43340000, 0x40490FDB,
+    0x43340000, 0x40490FDB, 0x43340000, 0, 0, 0, 0x2E2E2F6E, 0x75326170,
+    0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0,
+    0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74,
+    0x65642100, 0x6375745C, 0x6570345F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F000000, 0x6375745C,
+    0x6570345F, 0x65706973, 0x6F64655F, 0x696E7472, 0x6F000000, 0x6375745C, 0x6570335F, 0x65706973,
+    0x6F64655F, 0x6F757472, 0x6F330000, 0x6375745C, 0x6570335F, 0x65706973, 0x6F64655F, 0x6F757472,
+    0x6F320000, 0x6375745C, 0x6570335F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F310000, 0x6375745C,
+    0x6570335F, 0x64617274, 0x68766164, 0x65725F6F, 0x7574726F, 0x32000000, 0x6375745C, 0x6570335F,
+    0x64617274, 0x68766164, 0x65725F6F, 0x7574726F, 0x31000000, 0x6375745C, 0x6570335F, 0x64617274,
+    0x68766164, 0x65725F66, 0x69676874, 0x32000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164,
+    0x65725F66, 0x69676874, 0x31000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164, 0x65725F69,
+    0x6E74726F, 0x32000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164, 0x65725F69, 0x6E74726F,
+    0x31000000, 0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F6F75, 0x74726F00,
+    0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F696E, 0x74726F32, 0,
+    0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F696E, 0x74726F31, 0,
+    0x6375745C, 0x6570335F, 0x6B617368, 0x7979796B, 0x5F6F7574, 0x726F0000, 0x6375745C, 0x6570335F,
+    0x6B617368, 0x7979796B, 0x5F6F7264, 0x65723636, 0, 0x6375745C, 0x6570335F, 0x6B617368,
+    0x7979796B, 0x5F696E74, 0x726F3200, 0x6375745C, 0x6570335F, 0x6B617368, 0x7979796B, 0x5F696E74,
+    0x726F3100, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x6F757472,
+    0x6F000000, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x696E7472,
+    0x6F320000, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x696E7472,
+    0x6F310000, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F, 0x6F757472, 0x6F320000, 0x6375745C,
+    0x6570335F, 0x63727569, 0x7365725F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570335F, 0x63727569,
+    0x7365725F, 0x6D656574, 0x67726965, 0x766F7573, 0, 0x6375745C, 0x6570335F, 0x63727569,
+    0x7365725F, 0x64656665, 0x6174646F, 0x6F6B7500, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F,
+    0x656E7465, 0x72646F6F, 0x6B750000, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F, 0x696E7472,
+    0x6F000000, 0x6375745C, 0x6570335F, 0x62617474, 0x6C656F76, 0x6572636F, 0x72757363, 0x616E745F,
+    0x6F757472, 0x6F000000, 0x6375745C, 0x6570335F, 0x646F6766, 0x69676874, 0x5F646965, 0,
+    0x6375745C, 0x6570335F, 0x62617474, 0x6C656F76, 0x6572636F, 0x72757363, 0x616E745F, 0x696E7472,
+    0x6F000000, 0x6375745C, 0x6570325F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F320000, 0x6375745C,
+    0x6570325F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570325F, 0x636F756E,
+    0x74646F6F, 0x6B755F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F, 0x636F756E, 0x74646F6F,
+    0x6B755F6D, 0x61737465, 0x72796F64, 0x61617272, 0x69766573, 0, 0x6375745C, 0x6570325F,
+    0x636F756E, 0x74646F6F, 0x6B755F64, 0x6F6F6B75, 0x66696768, 0x74000000, 0x6375745C, 0x6570325F,
+    0x636F756E, 0x74646F6F, 0x6B755F69, 0x6E74726F, 0, 0x6375745C, 0x6570325F, 0x67756E73,
+    0x68697063, 0x6176616C, 0x72795F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F, 0x67756E73,
+    0x68697063, 0x6176616C, 0x72795F65, 0x78706C6F, 0x64650000, 0x6375745C, 0x6570325F, 0x67756E73,
+    0x68697063, 0x6176616C, 0x72795F6D, 0x696E6964, 0x65617468, 0x73746172, 0, 0x6375745C,
+    0x6570325F, 0x67756E73, 0x68697063, 0x6176616C, 0x72795F69, 0x6E74726F, 0, 0x6375745C,
+    0x6570325F, 0x6A656469, 0x62617474, 0x6C655F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F,
+    0x6A656469, 0x62617474, 0x6C655F6D, 0x69647472, 0x6F000000, 0x6375745C, 0x6570325F, 0x6A656469,
+    0x62617474, 0x6C655F69, 0x6E74726F, 0, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163,
+    0x746F7279, 0x5F6F7574, 0x726F0000, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279,
+    0x5F636F6E, 0x7665796F, 0x72000000, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279,
+    0x5F696E74, 0x726F3300, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279, 0x5F696E74,
+    0x726F3200, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279, 0x5F696E74, 0x726F3100,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F6F, 0x7574726F, 0x32000000, 0x6375745C, 0x6570325F,
+    0x6B616D69, 0x6E6F5F6F, 0x7574726F, 0x31000000, 0x6375745C, 0x6570325F, 0x6A616E67, 0x6F5F696E,
+    0x74726F00, 0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F6A, 0x616E676F, 0x6D696E65, 0x73000000,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F64, 0x6973636F, 0x7665726A, 0x616E676F, 0,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F63, 0x6C6F6E65, 0x61726D79, 0, 0x6375745C,
+    0x6570325F, 0x64697363, 0x6F766572, 0x796F6E6B, 0x616D696E, 0x6F5F7461, 0x756E7765, 0,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570325F,
+    0x6B616D69, 0x6E6F5F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x65706973, 0x6F646563,
+    0x6F6D706C, 0x6574655F, 0x63656C65, 0x62726174, 0x696F6E73, 0, 0x6375745C, 0x6570315F,
+    0x64617274, 0x686D6175, 0x6C5F6F75, 0x74726F00, 0x6375745C, 0x6570315F, 0x64617274, 0x686D6175,
+    0x6C5F696E, 0x74726F00, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470, 0x616C6163,
+    0x655F6F75, 0x74726F00, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470, 0x616C6163,
+    0x655F696E, 0x74726F33, 0, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470,
+    0x616C6163, 0x655F696E, 0x74726F32, 0, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468,
+    0x65656470, 0x616C6163, 0x655F696E, 0x74726F31, 0, 0x6375745C, 0x6570315F, 0x706F6472,
+    0x6163655F, 0x6F75746F, 0x6674696D, 0x65000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F,
+    0x706F6465, 0x78706C6F, 0x64650000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6F757472,
+    0x6F320000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6F757472, 0x6F310000, 0x6375745C,
+    0x6570315F, 0x706F6472, 0x6163655F, 0x73656275, 0x6C626100, 0x6375745C, 0x6570315F, 0x706F6472,
+    0x6163655F, 0x7475736B, 0x656E7261, 0x69646572, 0x73000000, 0x6375745C, 0x4570315F, 0x506F6452,
+    0x6163655F, 0x6D757368, 0x726F6F6D, 0x32000000, 0x6375745C, 0x4570315F, 0x506F6452, 0x6163655F,
+    0x6D757368, 0x726F6F6D, 0x31000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6D757368,
+    0x726F6F6D, 0x30000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6176616C, 0x616E6368,
+    0x65000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x696E7472, 0x6F000000, 0x6375745C,
+    0x6570315F, 0x706F6472, 0x6163655F, 0x61727269, 0x76616C34, 0, 0x6375745C, 0x6570315F,
+    0x706F6472, 0x6163655F, 0x61727269, 0x76616C33, 0, 0x6375745C, 0x6570315F, 0x706F6472,
+    0x6163655F, 0x61727269, 0x76616C32, 0, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F,
+    0x61727269, 0x76616C31, 0, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F6F, 0x7574726F, 0, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F69, 0x6E74726F, 0x34000000, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369, 0x74795F6F,
+    0x7574726F, 0x32000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369, 0x74795F6F, 0x7574726F,
+    0x31000000, 0x6375745C, 0x6570315F, 0x696E7661, 0x73696F6E, 0x6F666E61, 0x626F6F5F, 0x67756E67,
+    0x616E615F, 0x6F757472, 0x6F320000, 0x6375745C, 0x6570315F, 0x696E7661, 0x73696F6E, 0x6F666E61,
+    0x626F6F5F, 0x67756E67, 0x616E615F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570315F, 0x67756E67,
+    0x616E6369, 0x74795F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369,
+    0x74795F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F6F75,
+    0x74726F00, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F33, 0,
+    0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x64000000, 0x6375745C,
+    0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x63000000, 0x6375745C, 0x6570315F,
+    0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x62000000, 0x6375745C, 0x6570315F, 0x6661696C,
+    0x65646E65, 0x675F696E, 0x74726F32, 0x61000000, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65,
+    0x675F696E, 0x74726F31, 0, 0x626C6173, 0x74657200, 0x2E636332, 0, 0x2E636374,
+    0, 0x2E747874, 0, 0x6E67635F, 0x6F626A2F, 0x2E2E2F63, 0x75742E63, 0,
+    0x4355545F, 0x46696E64, 0x43686172, 0x61637465, 0x72733A20, 0x63616E6E, 0x6F742066, 0x69787570,
+    0x20637574, 0x7363656E, 0x65206368, 0x61726163, 0x74657220, 0x3C25733E, 0, 0,
+    0x3F800000, 0x42700000, 0x49F42400, 0x42C60000, 0x43300000, 0x80000000, 0x40A00000,
+};
 
-void fn_8011EB18(void) {
-    if (((s32) lbl_804081A8 != 0) && ((s32) lbl_80409970 == 0)) {
-        lbl_80409970 = 1;
-        fn_8009D160(fn_8011F124, fn_8011F118, 0, 0);
-    }
-}
-
-s32 NuGCutSceneSysInit(s32 *);
-s32 fn_8003F178(s32 *);
-s32 fn_8003F180(s32 *);
-struct CutSceneCharacters;
-void fn_8003F188(void (*)(struct CutSceneCharacters *));
-s32 fn_8003F190(s32 *);
-s32 fn_8003F198(s32 *);
-s32 fn_8003F1A0(s32 *);
-void CUT_FindCharacters(struct CutSceneCharacters *);
-extern s32 fn_8011C4B8[];
-void fn_8011D30C(void *, void *, struct numtx_s *);
-void fn_8011EF88(void *);
-void fn_8011EFE4(void *, s32, void **, void *);
-extern s32 lbl_801E0CE0[];
-
-void fn_8011E864(void) {
-    NuGCutSceneSysInit(lbl_801E0CE0);
-    fn_8003F178(fn_8011C4B8);
-    fn_8003F188(CUT_FindCharacters);
-    fn_8003F198(CUT_CreateCharacterInstance);
-    fn_8003F190((s32 *)fn_8011EF88);
-    fn_8003F180((s32 *)fn_8011EFE4);
-    fn_8003F1A0((s32 *)fn_8011D30C);
-}
-
-f32 fn_8000ED40(f32);
-
-void fn_8011BC1C(f32 value)
+void fn_8011D30C(void *arg0, void *arg1, struct numtx_s *arg2)
 {
-  f32 temp_f1;
-  s8 *new_var;
-  temp_f1 = fn_8000ED40(value);
-  new_var = (s8 *) lbl_8040A75C;
-  *((f32 *) (((s8 *) lbl_8040A75C) + 0xB0)) = temp_f1;
-  if ((*((f32 *) (new_var + 0xB4))) < temp_f1)
-  {
-    *((f32 *) (new_var + 0xB4)) = temp_f1;
-  }
-}
+    if (*(u8 *)((s8 *)arg0 + 0x58) & 0x10) {
+        struct nuvec_s *pos = (struct nuvec_s *)&arg2->_30;
+        if (fn_8000CD08(pos, lbl_803E0188, 0) < lbl_8040A790) {
+            f32 floorY = fn_8005A470(pos, -1, 0.0f, 5.0f);
+            if (floorY != 2000000.0f) {
+                u32 mat = fn_8005A5B0();
+                if (mat <= 0x1EU && lbl_801DCA34[mat].reflect) {
+                    struct numtx_s mtx = *arg2;
+                    void *special = NULL;
+                    s32 i = 2;
 
-s32 (*fn_80009970(s32 *, s32))();
-s32 fn_8003B5F8();
-extern s32 lbl_801ACAD4[];
-extern s32 lbl_8040AE04;
-extern s32 str_SourceFile_Cut[];
-
-void fn_8011F124(void) {
-    if ((s32) lbl_804081A8 != 0) {
-        fn_80009970(str_SourceFile_Cut, 0xE0E)(lbl_801ACAD4, lbl_8040AE04);
-        fn_8003B5F8();
-    }
-}
-
-void fn_8011AFEC(f32 value) {
-    f32 temp_f1;
-
-    temp_f1 = fn_8000ED40(value);
-    {
-        s8 *lbl_8040A758_p = (s8 *)lbl_8040A758;
-        (*(f32 *)(lbl_8040A758_p + (0x30))) = (f32) -temp_f1;
-        (*(f32 *)(lbl_8040A758_p + (0x2C))) = temp_f1;
-        (*(f32 *)(lbl_8040A758_p + (0x34))) = temp_f1;
-    }
-}
-
-void fn_800AFF58(char *);
-extern char MenuHeader[];
-extern u8 *lbl_8040A774;
-extern f32 lbl_8040AFA0;
-extern s32 lbl_8040B25C;
-
-void fn_8011E968(void) {
-    if (lbl_8040A774 != NULL) {
-        *(u32 *)(lbl_8040A774 + 0x88) &= ~0x40000000u;
-        lbl_8040AFAC = 0;
-        lbl_8040B25C = -1;
-        lbl_8040AFA0 = 0.0f;
-        fn_800AFF58(MenuHeader);
-    }
-}
-
-void *fn_8011C3A8(void *, const char *, s32);
-extern void *lbl_80409414;
-extern s32 str_Assert_CUT_FindCharacters[];
-
-typedef struct CutCharacter {
-    u8 unk0[0x40];
-    const char *name;
-    u8 unk44[0xC];
-    void *instance;
-    union {
-        s32 index;
-        struct CutCharacter *record;
-        u8 bytes[4];
-    } link;
-    u8 unk58[4];
-    u8 flags;
-    u8 unk5D;
-    u8 hasLink;
-    u8 unk5F;
-    u8 linkByte;
-    u8 unk61[3];
-} CutCharacter;
-
-typedef struct CutCharacters {
-    CutCharacter *entries;
-    u16 count;
-} CutCharacters;
-
-typedef struct CutSceneCharacters {
-    u8 unk0[0x18];
-    CutCharacters *characters;
-    CutCharacters *linkedCharacters;
-} CutSceneCharacters;
-
-void CUT_FindCharacters(CutSceneCharacters *scene)
-{
-    s32 i;
-    CutCharacters *characters = scene->characters;
-
-    for (i = 0; i < characters->count; ++i) {
-        CutCharacters *linkedCharacters = scene->linkedCharacters;
-        CutCharacter *character = &characters->entries[i];
-        u8 flags = (character->flags |= 2);
-
-        if ((character->instance = fn_8011C3A8(lbl_80409414, character->name, flags & 2)) == NULL) {
-            fn_80009970(str_SourceFile_Cut, 0x651)(str_Assert_CUT_FindCharacters, character->name);
-        }
-        if (character->hasLink && character->link.index <= 254) {
-            character->linkByte = character->link.bytes[3];
-            character->link.record = &linkedCharacters->entries[character->link.index];
-        } else {
-            character->linkByte = 255;
+                    mtx._31 = floorY - (mtx._31 - floorY);
+                    mtx._01 = -mtx._01;
+                    mtx._11 = -mtx._11;
+                    mtx._21 = -mtx._21;
+                    do {
+                        if (((CutReflectState *)lbl_80409410)->specials[i + 40].active != 0 &&
+                            NuStrICmp(NuSpecialGetInstAnim(arg1), lbl_801D5AA0[i].name) == 0) {
+                            special = &((CutReflectState *)lbl_80409410)->specials[i + 40];
+                        } else {
+                            i++;
+                        }
+                        if (special != NULL) {
+                            break;
+                        }
+                    } while (i < 42);
+                    if (special == NULL) {
+                        special = arg1;
+                    }
+                    fn_8001AF60(0);
+                    NuSpecialFindMultiWC(special, &mtx);
+                    fn_8001AF70();
+                }
+            }
         }
     }
 }
 
-void fn_8006497C(s32);
-extern void *lbl_8040AFB0;
-extern s32 lbl_8040AFE0;
-extern s32 lbl_8040AFEC;
-extern s32 lbl_8040B264;
-extern s32 lbl_8040B268;
-extern s32 lbl_8040B26C;
-extern s32 lbl_8040B270;
-extern s32 lbl_8040B274;
-
-static inline u8 *CutSceneGetHeader(u8 *scene)
-{
-    return *(u8 **)(scene + 8);
-}
-
-static inline s32 CutSceneGetFlags(u8 *scene)
-{
-    return *(s32 *)(CutSceneGetHeader(scene) + 0x3C);
-}
-
-static inline s32 CutSceneReadFlag(u8 *scene, s32 mask)
-{
-    s32 flag = CutSceneGetFlags(scene) & mask;
-
-    if (flag != 0) {
-        flag = 1;
-    }
-    return flag;
-}
-
-void fn_8011D6A4(u8 *scene)
-{
-    s32 flag2;
-    u8 *header;
-
-    header = CutSceneGetHeader(scene);
-    lbl_8040AFAC = 1;
-    flag2 = *(s32 *)(header + 0x3C) & 2;
-    lbl_8040AFB0 = scene;
-    if (flag2 != 0) {
-        lbl_8040AFE0 = 1;
-    } else {
-        lbl_8040AFE0 = 0;
-    }
-    lbl_8040AFEC = CutSceneReadFlag(scene, 4);
-    lbl_8040B264 = CutSceneReadFlag(scene, 8);
-    lbl_8040B268 = CutSceneReadFlag(scene, 0x20);
-    lbl_8040B26C = CutSceneReadFlag(scene, 0x40);
-    header = CutSceneGetHeader(scene);
-    lbl_8040B270 = *(s8 *)(header + 0x10);
-    fn_8006497C(*(s8 *)(scene + 0x10));
-    if (*(s16 *)(CutSceneGetHeader(scene) + 4) != -1) {
-        lbl_8040B274 = 1;
-    } else {
-        lbl_8040B274 = 0;
-    }
-}
-
-extern s32 gDebugLevelStreamingEnabled;
-extern f32 lbl_801ACAFC[];
-extern f32 lbl_80408F00;
-extern s32 lbl_80408FE0;
-extern s32 lbl_8040A770;
-extern s32 lbl_8040AFB4;
-
-/* Keep the separate zero returns for the retail guard branches. */
-s32 fn_8011EAA8(void *scene)
-{
-    if (lbl_80408F00 != lbl_801ACAFC[0]) {
-        return 0;
-    }
-    if (scene == NULL || (lbl_8040AFB0 == scene && lbl_8040AFB4 != 0 && lbl_8040A770 != 0)) {
-        return 0;
-    }
-    if (lbl_80408FE0 != 0) {
-        return 0;
-    }
-    if (gDebugLevelStreamingEnabled != 0) {
-        return 0;
-    }
-    return 0;
-}
-
-s32 fn_8011E308(s32);
-extern u8 lbl_803EACC4[];
-extern s32 lbl_80408EEC;
-extern s32 lbl_80408EF0;
-extern s32 lbl_80409158;
-extern s32 lbl_80409940;
-extern s32 lbl_80409944;
-extern s32 lbl_8040B260;
-
-typedef struct CutSceneFixupEntry {
-    union {
-        u32 marker;
-        void *instance;
-    } value;
-    u8 unk4[0x10];
-    u8 flags;
-    u8 unk15[3];
-} CutSceneFixupEntry;
-
-typedef struct CutSceneFixups {
-    CutSceneFixupEntry *entries;
-} CutSceneFixups;
-
-typedef struct CutSceneFixupOwner {
-    u8 unk0[0x98];
-    f32 unk98;
-    u8 unk9C[0x8];
-    CutSceneFixups *fixups;
-} CutSceneFixupOwner;
-
-typedef struct CutSceneSlot {
-    CutSceneCharacters *scene;
-    CutSceneFixupOwner *owner;
-    void *pathEntry;
-    f32 unkC;
-    u8 unk10;
-    u8 unk11;
-    u8 unk12[6];
-} CutSceneSlot;
-
-typedef struct CutSceneState {
-    u8 unk0[0x184];
-    s32 unk184;
-    s32 unk188;
-    u8 unk18C[0xC];
-    s32 unk198;
-    u8 unk19C[0xC];
-    u8 *entry;
-    u8 unk1AC[0x440];
-    s8 indices[96];
-    CutSceneSlot slots[8];
-    s32 instanceCount;
-} CutSceneState;
+/* Retail .rodata 0x801ACA30..0x801ACA38 (4/8B pool gap). */
+static inline const char *unk_801ACA30_stub(void) { return "~p00002"; }
 
 void fn_8011D4F8(void)
 {
@@ -1456,614 +2416,66 @@ void fn_8011D4F8(void)
     lbl_80409944 = 0;
 }
 
-typedef struct CutSceneFlagRecord {
-    u32 key;
-    u8 unk4[4];
-    u16 flags;
-    u8 unkA[0x36];
-} CutSceneFlagRecord;
-
-extern CutSceneFlagRecord *lbl_8040A760;
-
-void fn_8011B428(void)
+void fn_8011D6A4(u8 *scene)
 {
-    CutSceneFlagRecord *record = lbl_8040A760;
+    s32 flag2;
+    u8 *header;
 
-    if (record != NULL) {
-        for (; record->key != 0; ++record) {
-            record->flags |= 8;
-        }
-    }
-}
-
-s32 fn_8011E9C4(s32 index)
-{
-    if ((u32)index < 96 && ((CutSceneState *)lbl_80409410)->indices[index] != -1) {
-        lbl_80409940 = index;
-        return 1;
-    }
-    return 0;
-}
-
-void __fini_cpp_exceptions(void)
-{
-    s32 index = lbl_80409940;
-
-    if (index != -1) {
-        fn_8011E308(index);
-        lbl_80409940 = -1;
-    }
-}
-
-typedef struct CutSceneController {
-    u8 unk0[0x20];
-    f32 value20;
-    f32 value24;
-    f32 value28;
-    u8 unk2C[0x10];
-    u32 flags;
-} CutSceneController;
-
-void fn_8011C028(f32 value)
-{
-    f32 magnitude = fn_8000ED40(value);
-    CutSceneController *controller = (CutSceneController *)lbl_8040A768;
-
-    controller->value24 = magnitude;
-    controller->flags |= 0x800;
-}
-
-void fn_8011BFF4(f32 value)
-{
-    f32 magnitude = fn_8000ED40(value);
-    CutSceneController *controller = (CutSceneController *)lbl_8040A768;
-
-    controller->value20 = magnitude;
-    controller->flags |= 0x800;
-}
-
-void fn_8011C05C(f32 value)
-{
-    f32 magnitude = fn_8000ED40(value);
-    CutSceneController *controller = (CutSceneController *)lbl_8040A768;
-
-    controller->value28 = magnitude;
-    controller->flags |= 0x800;
-}
-
-typedef struct gcut_instance_view gcut_instance_view;
-void fn_8003AD00(gcut_instance_view *);
-
-typedef struct CutSceneInstanceSlot {
-    gcut_instance_view *instance;
-    u8 pad04[9];
-    s8 sceneIndex;
-    u8 pad0E[0xA];
-} CutSceneInstanceSlot;
-
-void fn_8011EC3C(u8 *scene) {
-    CutSceneInstanceSlot *slot = (CutSceneInstanceSlot *)(scene + 0x650);
-    s32 remaining = 8;
-
-    do {
-        gcut_instance_view *instance = slot->instance;
-        slot++;
-        if (instance != NULL) {
-            fn_8003AD00(instance);
-        }
-    } while (--remaining != 0);
-}
-
-s32 NuStrICmp(char *, char *);
-char *NuStrIStr(char *, char *);
-
-typedef struct CutScenePathEntry {
-    char *path;
-    u8 pad04[0x8];
-    f32 unk0C;
-    u8 pad10[0x2C];
-    s32 unk3C;
-} CutScenePathEntry;
-
-extern CutScenePathEntry lbl_801DF4E0[];
-extern char str_Path_CutDir[];
-
-s32 FindCutScene(char *name) {
-    CutScenePathEntry *entry = lbl_801DF4E0;
-    s32 index;
-
-    for (index = 0; index < 96; index++) {
-        char *path = entry->path;
-        char *cutName;
-        entry++;
-        cutName = NuStrIStr(path, str_Path_CutDir);
-        if (cutName != NULL && NuStrICmp(cutName + 4, name) == 0) {
-            return index;
-        }
-    }
-    return -1;
-}
-
-void fn_8011B45C(void)
-{
-    CutSceneFlagRecord *record = lbl_8040A760;
-
-    if (record != NULL) {
-        for (; record->key != 0; ++record) {
-            /* Preserve the retail ori/xori pair for clearing bit 3. */
-            record->flags = (record->flags | 8) ^ 8;
-        }
-    }
-}
-
-gcut_instance_view *fn_8011EBF4(CutSceneState *state, s32 index)
-{
-    s32 i;
-
-    for (i = 0; i < state->instanceCount; ++i) {
-        CutSceneInstanceSlot *slots = (CutSceneInstanceSlot *)((u8 *)state + 0x650);
-        if (slots[i].sceneIndex == index) {
-            return slots[i].instance;
-        }
-    }
-    return NULL;
-}
-
-typedef struct CutCharacterName {
-    u8 pad00[0xC];
-    char *name;
-} CutCharacterName;
-
-typedef struct CutCharacterType {
-    CutCharacterName named;
-    u8 pad10[0x38];
-} CutCharacterType;
-
-typedef struct CutCharacterInstance {
-    u8 pad00[0x54];
-} CutCharacterInstance;
-
-typedef struct CutCharacterTable {
-    u8 pad00[0x18];
-    CutCharacterInstance *instances;
-    u8 pad1C[4];
-    CutCharacterType *types;
-} CutCharacterTable;
-
-typedef struct CutScenePlayer {
-    u8 pad00[0x64];
-    CutCharacterName *named;
-    u8 pad68[0x1A4];
-    s32 state;
-} CutScenePlayer;
-
-typedef struct CutCharacterIndex {
-    u8 type;
-    u8 unknown;
-} CutCharacterIndex;
-
-extern CutCharacterTable *lbl_80408DF0;
-extern CutCharacterIndex *lbl_804093E8;
-extern CutScenePlayer *gPlayer1Pointer[8];
-
-void *fn_8011C3A8(void *scene, const char *name, s32 useCharacterTable)
-{
-    if (useCharacterTable) {
-        /* Integer address arithmetic preserves the retail index-first byte load. */
-        u32 indices = (u32)lbl_804093E8;
-        if (indices != 0) {
-            s32 i = 0;
-            while (*(u8 *)(i * sizeof(CutCharacterIndex) + indices) != 255 && i < 64) {
-                u8 type = *(u8 *)(i * sizeof(CutCharacterIndex) + indices);
-                if (NuStrICmp((char *)name, lbl_80408DF0->types[type].named.name) == 0) {
-                    return &lbl_80408DF0->instances[i];
-                }
-                ++i;
-                indices = (u32)lbl_804093E8;
-            }
-        }
+    header = CutSceneGetHeader(scene);
+    lbl_8040AFAC = 1;
+    flag2 = *(s32 *)(header + 0x3C) & 2;
+    lbl_8040AFB0 = scene;
+    if (flag2 != 0) {
+        lbl_8040AFE0 = 1;
     } else {
-        s32 offset = 0;
-        CutScenePlayer **playerSlot = gPlayer1Pointer;
-        CutScenePlayer **base = playerSlot;
-        CutScenePlayer **last = playerSlot + 7;
-        do {
-            CutScenePlayer *player = *playerSlot++;
-            if (player != NULL && player->state < 0 &&
-                NuStrICmp(player->named->name, (char *)name) == 0) {
-                return *(CutScenePlayer **)((u8 *)base + offset);
-            }
-            offset += sizeof(*base);
-        } while ((s32)playerSlot <= (s32)last);
+        lbl_8040AFE0 = 0;
     }
-    return NULL;
-}
-
-void NuGCutSceneDestroy(s32 *);
-void fn_8003AA94(gcut_instance_view *);
-
-void fn_8011EB70(CutSceneState *scene)
-{
-    CutSceneInstanceSlot *slot = (CutSceneInstanceSlot *)((u8 *)scene + 0x650);
-    gcut_instance_view *emptyInstance = NULL;
-    s32 remaining = 8;
-    s32 offset;
-    u32 sceneSlots;
-    s32 *emptyScene;
-
-    /* The do/while (0) wraps keep each slot pointer in the call argument register. */
-    do {
-        do {
-            gcut_instance_view *instance = slot->instance;
-            do {
-                if (instance != NULL) {
-                    fn_8003AA94(instance);
-                    slot->instance = emptyInstance;
-                }
-            } while (0);
-            slot++;
-        } while (--remaining != 0);
-        sceneSlots = (u32)scene->slots;
-    } while (0);
-
-    emptyScene = NULL;
-    offset = 0;
-    remaining = 8;
-    do {
-        s32 **entry = (s32 **)(offset + sceneSlots);
-        s32 *cutscene = *entry;
-        do {
-            if (cutscene != NULL) {
-                NuGCutSceneDestroy(cutscene);
-                *entry = emptyScene;
-            }
-        } while (0);
-        offset += sizeof(CutSceneSlot);
-    } while (--remaining != 0);
-}
-
-void fn_8011B294(f32 value)
-{
-    if (lbl_8040A764 != 0) {
-        *(f32 *)lbl_8040A75C = fn_8000ED40(value);
+    lbl_8040AFEC = CutSceneReadFlag(scene, 4);
+    lbl_8040B264 = CutSceneReadFlag(scene, 8);
+    lbl_8040B268 = CutSceneReadFlag(scene, 0x20);
+    lbl_8040B26C = CutSceneReadFlag(scene, 0x40);
+    header = CutSceneGetHeader(scene);
+    lbl_8040B270 = *(s8 *)(header + 0x10);
+    fn_8006497C(*(s8 *)(scene + 0x10));
+    if (*(s16 *)(CutSceneGetHeader(scene) + 4) != -1) {
+        lbl_8040B274 = 1;
+    } else {
+        lbl_8040B274 = 0;
     }
 }
 
-typedef struct CutSceneCommandList {
-    u8 unknown[0x30];
-    s8 *commands;
-} CutSceneCommandList;
+void fn_8011E134(void) {
+    f32 temp_f0;
+    f32 temp_f0_2;
+    f32 var_f12;
 
-void fn_8011C168(CutSceneState *, s32);
-
-void fn_8011E8D4(CutSceneState *scene)
-{
-    s32 remaining = 96;
-    s8 *slot = (s8 *)scene + 0x64B;
-    CutSceneCommandList *list;
-
-    do {
-        *slot-- = -1;
-    } while (--remaining != 0);
-
-    list = (CutSceneCommandList *)scene->entry;
-    scene->instanceCount = 0;
-    if (list->commands != NULL) {
-        s32 index = 0;
-        while (list->commands[index] != -1) {
-            /* The retail loop reloads the command pointer for the dispatch. */
-            s8 *commands = *(s8 *volatile *)&list->commands;
-            s32 command = commands[index++];
-            fn_8011C168(scene, command);
-            list = (CutSceneCommandList *)scene->entry;
+    if ((((s32) lbl_8040AFAC != 0) && !((*(s32 *)((s8 *)((*(void **)((s8 *)(lbl_80409410) + (0x1A8)))) + (4))) & 0x4000)) || (((s32) (*(s32 *)((s8 *)(lbl_80409410) + (0x19C))) != 3) && (((s8) lbl_803E028C[0] == 5) || (((s8) lbl_803E028C[0] == 2) && ((s32) lbl_8040B08C != 0))))) {
+        var_f12 = lbl_801ACAAC[0];
+    } else {
+        var_f12 = lbl_801ACAB0[0];
+    }
+    if (lbl_8040993C > var_f12) {
+        temp_f0 = lbl_8040993C - (2.0f * lbl_80408E9C);
+        lbl_8040993C = temp_f0;
+        if (temp_f0 < var_f12) {
+            lbl_8040993C = var_f12;
+        }
+    } else if (lbl_8040993C < var_f12) {
+        temp_f0_2 = lbl_8040993C + (2.0f * lbl_80408E9C);
+        lbl_8040993C = temp_f0_2;
+        if (temp_f0_2 > var_f12) {
+            lbl_8040993C = var_f12;
         }
     }
 }
 
-typedef struct CutSceneLocator {
-    struct numtx_s matrix;
-    struct nuvec_s translation;
-    f32 scale;
-    struct nuanimdata2_s *animation;
-    u32 axis;
-    u8 flags;
-} CutSceneLocator;
-
-void NuAnimData2CalcTime(struct nuanimdata2_s *, struct nuanimtime_s *, f32);
-s32 instNuGCutSceneClipTest(CutSceneLocator *, struct nuanimtime_s *, f32 *);
-void fn_8003CEE0(CutSceneLocator *, struct numtx_s *, struct nuanimtime_s *, f32);
-void fn_8000D134(struct numtx_s *, struct numtx_s *, struct numtx_s *);
-s32 fn_800BA014(s32, struct numtx_s *);
-
-void fn_8011EDD8(s32 unused0, s32 unused1, s32 unused2, CutSceneLocator *locator,
-                 struct numtx_s *transform, f32 frame)
-{
-    struct numtx_s matrix;
-    struct nuanimtime_s time;
-    struct nuanimtime_s *animationTime = &time;
-
-    NuAnimData2CalcTime(locator->animation, animationTime, frame);
-    /* Keep frame in f1 at both retail call sites. */
-    if (((s32 (*)(CutSceneLocator *, f32, struct nuanimtime_s *, f32 *))instNuGCutSceneClipTest)(
-            locator, frame, animationTime, NULL)) {
-        ((void (*)(f32, CutSceneLocator *, struct numtx_s *, struct nuanimtime_s *))fn_8003CEE0)(
-            frame, locator, &matrix, animationTime);
-        if (locator->flags & 4) {
-            NuMtxPreTranslate(&matrix, &locator->translation);
-        }
-        if (transform != NULL) {
-            fn_8000D134(&matrix, &matrix, transform);
-        }
-        fn_800BA014(10, &matrix);
-        fn_800BA014(11, &matrix);
-    }
-}
-
-f32 NuSinApprox(s32);
-s32 fn_800274BC(s32);
-void fn_80025C38(s32, s32, s32, s32, u32, void *);
-void fn_80027564(void);
-extern f32 lbl_80409968;
-extern f32 lbl_8040996C;
-extern void *lbl_8040AF70;
-
-void fn_8011EC88(CutSceneState *scene)
-{
-    if (lbl_8040993C > 0.0f && fn_800274BC(-1) != 0) {
-        f32 scale;
-        f32 sine;
-        s32 height;
-        s32 fullHeight = 0xE00;
-
-        if (scene != NULL && (scene->unk198 == 0x77 || lbl_8040B25C == 0x5F)) {
-            scale = lbl_8040996C;
-        } else {
-            scale = lbl_80409968;
-        }
-        sine = NuSinApprox((s32)(lbl_8040993C * 16384.0f));
-        height = (s32)((f32)(s32)(fullHeight * scale) * sine);
-        fn_80025C38(0, 0, 0x2800, height, 0x80000000u, lbl_8040AF70);
-        fn_80025C38(0, fullHeight - height, 0x2800, height, 0x80000000u, lbl_8040AF70);
-        fn_80027564();
-    }
-}
-
-typedef struct {
-    u8 pad0[0x64];
-    f32 unk64;
-    u8 pad68[0x10];
-    f32 unk78;
-    u8 pad7C[0x10];
-    f32 unk8C;
-    f32 unk90;
-    f32 unk94;
-} CutLightState;
-
-typedef struct {
-    u8 pad0[0x6C];
-    f32 unk6C;
-    u8 pad70[0x20];
-    f32 unk90;
-    u8 pad94[0x5C];
-    f32 unkF0;
-    f32 unkF4;
-    f32 unkF8;
-    u8 padFC[0x8];
-} CutLightEntry;
-
-typedef struct {
-    CutLightEntry *entries;
-} CutLightList;
-
-typedef struct {
-    u8 pad0[0x2DC];
-    CutLightList *list;
-} CutLightHolder;
-
-void fn_8011AA30(f32 farg0)
-{
-    s32 i;
-
-    ((CutLightState *)lbl_8040B250)->unk64 = farg0;
-    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
-        for (i = 0; i < 0x20; i++) {
-            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unk6C = ((CutLightState *)lbl_8040B250)->unk64;
-        }
-    }
-}
-
-void fn_8011AC98(f32 farg0)
-{
-    s32 i;
-
-    ((CutLightState *)lbl_8040B250)->unk78 = fn_8000ED40(farg0);
-    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
-        for (i = 0; i < 0x20; i++) {
-            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unk90 = ((CutLightState *)lbl_8040B250)->unk78;
-        }
-    }
-}
-
-void fn_8011ADF4(f32 farg0)
-{
-    s32 i;
-
-    ((CutLightState *)lbl_8040B250)->unk8C = fn_8000ED40(farg0);
-    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
-        for (i = 0; i < 0x20; i++) {
-            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unkF0 = ((CutLightState *)lbl_8040B250)->unk8C;
-        }
-    }
-}
-
-void fn_8011AE5C(f32 farg0)
-{
-    s32 i;
-
-    ((CutLightState *)lbl_8040B250)->unk90 = fn_8000ED40(farg0);
-    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
-        for (i = 0; i < 0x20; i++) {
-            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unkF4 = ((CutLightState *)lbl_8040B250)->unk90;
-        }
-    }
-}
-
-void fn_8011AEC4(f32 farg0)
-{
-    s32 i;
-
-    ((CutLightState *)lbl_8040B250)->unk94 = fn_8000ED40(farg0);
-    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
-        for (i = 0; i < 0x20; i++) {
-            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unkF8 = ((CutLightState *)lbl_8040B250)->unk94;
-        }
-    }
-}
-
-void fn_8011EF88(void *arg0)
-{
-    s32 i;
-    s8 *entry;
-    s8 *sub = *(s8 **)(*(s8 **)((s8 *)arg0 + 0x58) + 0x18);
-    s32 **arr = *(s32 ***)((s8 *)arg0 + 0xA4);
-
-    for (i = 0; i < *(u16 *)(sub + 4); i++) {
-        entry = (s8 *)(*arr) + i * 0x18;
-        *(f32 *)(entry + 4) = 0.0f;
-        *(u8 *)(entry + 0x14) = 0;
-        *(u8 *)(entry + 0x15) = 0xFF;
-    }
-}
-
-s32 fn_8003E9B8(void *, struct numtx_s *, s32 *, s32, s32, s32, s32, s32);
-
-void fn_8011EFE4(void *arg0, s32 arg1, void **arg2, void *arg3)
-{
-    struct numtx_s mtx;
-    s32 sp48;
-    void *target = NULL;
-
-    if (!(*(u8 *)((s8 *)arg3 + 0x5C) & 2)) {
-        target = *arg2;
-    }
-    fn_8003E9B8(arg3, &mtx, &sp48, 0, 0, 0, 0, 0);
-    if (*(s32 *)((s8 *)arg0 + 0x88) & 0x01000000) {
-        fn_8000D134(&mtx, &mtx, (struct numtx_s *)((s8 *)arg0 + 0x18));
-    }
-    if (target != NULL) {
-        *(struct numtx_s *)((s8 *)target + 0xC8) = mtx;
-        *(struct nuvec_s *)((s8 *)target + 0x6C) = *(struct nuvec_s *)&mtx._30;
-    }
-}
-
-s32 NuSpecialFindMultiWC(void *, struct numtx_s *);
-char *NuSpecialGetInstAnim(void *);
-f32 fn_8000CD08(struct nuvec_s *, void *, s32);
-s32 fn_8001AF60(s32);
-u32 fn_8001AF70(void);
-f32 fn_8005A470(struct nuvec_s *, s32, f32, f32);
-u32 fn_8005A5B0(void);
-typedef struct CutSpecialNameEntry {
-    s32 unk0;
-    char *name;
-} CutSpecialNameEntry;
-
-typedef struct CutFloorMatEntry {
-    u8 pad0[6];
-    u16 unk6_0 : 14;
-    u16 reflect : 1;
-    u16 unk6_15 : 1;
-} CutFloorMatEntry;
-
-typedef struct CutReflectSpecial {
-    u8 unk0[8];
-    s32 active;
-    u8 unkC[4];
-} CutReflectSpecial;
-
-typedef struct CutReflectState {
-    u8 pad0[0x76C];
-    CutReflectSpecial specials[82];
-} CutReflectState;
-
-extern CutSpecialNameEntry lbl_801D5AA0[];
-extern CutFloorMatEntry lbl_801DCA34[];
-extern s32 lbl_803E0188[];
-extern f32 lbl_8040A790;
-
-void fn_8011D30C(void *arg0, void *arg1, struct numtx_s *arg2)
-{
-    if (*(u8 *)((s8 *)arg0 + 0x58) & 0x10) {
-        struct nuvec_s *pos = (struct nuvec_s *)&arg2->_30;
-        if (fn_8000CD08(pos, lbl_803E0188, 0) < lbl_8040A790) {
-            f32 floorY = fn_8005A470(pos, -1, 0.0f, 5.0f);
-            if (floorY != 2000000.0f) {
-                u32 mat = fn_8005A5B0();
-                if (mat <= 0x1EU && lbl_801DCA34[mat].reflect) {
-                    struct numtx_s mtx = *arg2;
-                    void *special = NULL;
-                    s32 i = 2;
-
-                    mtx._31 = floorY - (mtx._31 - floorY);
-                    mtx._01 = -mtx._01;
-                    mtx._11 = -mtx._11;
-                    mtx._21 = -mtx._21;
-                    do {
-                        if (((CutReflectState *)lbl_80409410)->specials[i + 40].active != 0 &&
-                            NuStrICmp(NuSpecialGetInstAnim(arg1), lbl_801D5AA0[i].name) == 0) {
-                            special = &((CutReflectState *)lbl_80409410)->specials[i + 40];
-                        } else {
-                            i++;
-                        }
-                        if (special != NULL) {
-                            break;
-                        }
-                    } while (i < 42);
-                    if (special == NULL) {
-                        special = arg1;
-                    }
-                    fn_8001AF60(0);
-                    NuSpecialFindMultiWC(special, &mtx);
-                    fn_8001AF70();
-                }
-            }
-        }
-    }
-}
-
-void fn_8000DDD0(struct numtx_s *, u16);
-void NuMtxTranslate(struct numtx_s *, struct nuvec_s *);
-s32 fn_800130F4(s32 *);
-void fn_80013200(s32 *, s32);
-void fn_8003ABC4(void *);
-void fn_8003AEA4(void *);
-void fn_8006CF50(s32, s32, void *);
-void fn_8006DCD4(char *, s32);
-void fn_8006DEE4(s32);
-void fn_8006E288(void *, s32);
-void fn_800D97BC(void);
-void fn_80108A34(s32, s32);
-void instNuGCutSceneEnd(void *, struct nuvec_s *);
-void instNuGCutSceneSetEndCallback(void *, struct numtx_s *);
-void instNuGCutSceneStart(void *, s32);
-
-extern struct nuvec_s lbl_801DF480[];
-extern struct nuvec_s lbl_801DF48C[];
-extern struct nuvec_s lbl_801DF498[];
-extern struct nuvec_s lbl_801DF4A4[];
-extern struct nuvec_s lbl_801DF4B0[];
-extern s32 lbl_803EAD24[];
-extern s32 lbl_803EAE20[];
-extern s32 lbl_803EAE44[];
-extern u8 lbl_803ED44C[];
-extern s32 lbl_80408EFC;
-extern s32 lbl_80409938;
-extern u16 lbl_80409950;
-extern u16 lbl_80409952;
-extern u16 lbl_80409954;
-extern u16 lbl_80409956;
-extern u16 lbl_80409958;
-extern s32 lbl_8040A76C;
+/* Retail .rodata 0x801ACA40..0x801ACAB4 (stripped/unmatched pool). */
+static const u32 unk_801ACA40[29] = {
+    0x4661635F, 0x5374616D, 0x70487964, 0x726F7300, 0x4661635F, 0x5374616D, 0x70496D70, 0x61637473,
+    0, 0x57697065, 0x53637265, 0x656E0000, 0, 0x44874000, 0x42880000, 0x43150000,
+    0x43A90000, 0x3F800000, 0x43300000, 0x80000000, 0x37800080, 0x3DCCCCCD, 0x3FA00000, 0x43C70000,
+    0x43878000, 0xBDCCCCCD, 0xBF800000, 0x3F800000, 0,
+};
 
 s32 fn_8011E308(s32 arg0)
 {
@@ -2220,88 +2632,300 @@ s32 fn_8011E308(s32 arg0)
     return result;
 }
 
-extern s32 NuStrCpy(char *, char *);
+void fn_8011E864(void) {
+    NuGCutSceneSysInit(lbl_801E0CE0);
+    fn_8003F178(fn_8011C4B8);
+    fn_8003F188(CUT_FindCharacters);
+    fn_8003F198(CUT_CreateCharacterInstance);
+    fn_8003F190((s32 *)fn_8011EF88);
+    fn_8003F180((s32 *)fn_8011EFE4);
+    fn_8003F1A0((s32 *)fn_8011D30C);
+}
 
-void fn_8011C090(u8 *text)
+void fn_8011E8D4(CutSceneState *scene)
 {
-    u8 name[16];
-    u8 *buffer;
-    s32 length;
-    u8 character;
+    s32 remaining = 96;
+    s8 *slot = (s8 *)scene + 0x64B;
+    CutSceneCommandList *list;
 
-    if (*text == '"') {
-        ++text;
-        length = 0;
-        /* Keep ProDG's initial indexed read ahead of the buffer address. */
-        asm("" : "+r"(length) : "r"(text));
-        character = text[length];
-        asm volatile("" : : "r"(character) : "r10");
-        buffer = name;
+    do {
+        *slot-- = -1;
+    } while (--remaining != 0);
 
-        if (character != '"') {
-            s32 limit = sizeof(name) - 1;
+    list = (CutSceneCommandList *)scene->entry;
+    scene->instanceCount = 0;
+    if (list->commands != NULL) {
+        s32 index = 0;
+        while (list->commands[index] != -1) {
+            /* The retail loop reloads the command pointer for the dispatch. */
+            s8 *commands = *(s8 *volatile *)&list->commands;
+            s32 command = commands[index++];
+            fn_8011C168(scene, command);
+            list = (CutSceneCommandList *)scene->entry;
+        }
+    }
+}
+
+/* Retail .rodata 0x801ACAD4..0x801ACAF8 (stripped/unmatched pool). */
+static const u32 unk_801ACAD4[9] = {
+    0x42474C6F, 0x61645374, 0x7265616D, 0x43757453, 0x63656E65, 0x20536572, 0x76696365, 0x64206174,
+    0x20256400,
+};
+
+void fn_8011E968(void) {
+    if (lbl_8040A774 != NULL) {
+        *(u32 *)(lbl_8040A774 + 0x88) &= ~0x40000000u;
+        lbl_8040AFAC = 0;
+        lbl_8040B25C = -1;
+        lbl_8040AFA0 = 0.0f;
+        fn_800AFF58(MenuHeader);
+    }
+}
+
+s32 fn_8011E9C4(s32 index)
+{
+    if ((u32)index < 96 && ((CutSceneState *)lbl_80409410)->indices[index] != -1) {
+        lbl_80409940 = index;
+        return 1;
+    }
+    return 0;
+}
+
+s32 FindCutScene(char *name) {
+    CutScenePathEntry *entry = lbl_801DF4E0;
+    s32 index;
+
+    for (index = 0; index < 96; index++) {
+        char *path = entry->path;
+        char *cutName;
+        entry++;
+        cutName = NuStrIStr(path, str_Path_CutDir);
+        if (cutName != NULL && NuStrICmp(cutName + 4, name) == 0) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+void __fini_cpp_exceptions(void)
+{
+    s32 index = lbl_80409940;
+
+    if (index != -1) {
+        fn_8011E308(index);
+        lbl_80409940 = -1;
+    }
+}
+
+/* Keep the separate zero returns for the retail guard branches. */
+s32 fn_8011EAA8(void *scene)
+{
+    if (lbl_80408F00 != lbl_801ACAFC[0]) {
+        return 0;
+    }
+    if (scene == NULL || (lbl_8040AFB0 == scene && lbl_8040AFB4 != 0 && lbl_8040A770 != 0)) {
+        return 0;
+    }
+    if (lbl_80408FE0 != 0) {
+        return 0;
+    }
+    if (gDebugLevelStreamingEnabled != 0) {
+        return 0;
+    }
+    return 0;
+}
+
+void fn_8011EB18(void) {
+    if (((s32) lbl_804081A8 != 0) && ((s32) lbl_80409970 == 0)) {
+        lbl_80409970 = 1;
+        fn_8009D160(fn_8011F124, fn_8011F118, 0, 0);
+    }
+}
+
+void fn_8011EB70(CutSceneState *scene)
+{
+    CutSceneInstanceSlot *slot = (CutSceneInstanceSlot *)((u8 *)scene + 0x650);
+    gcut_instance_view *emptyInstance = NULL;
+    s32 remaining = 8;
+    s32 offset;
+    u32 sceneSlots;
+    s32 *emptyScene;
+
+    /* The do/while (0) wraps keep each slot pointer in the call argument register. */
+    do {
+        do {
+            gcut_instance_view *instance = slot->instance;
             do {
-                if (!((u32)(character - 'a') <= 'z' - 'a' ||
-                      (u32)(character - 'A') <= 'Z' - 'A' ||
-                      (u32)(character - '0') <= '9' - '0' || character == '_')) {
-                    break;
+                if (instance != NULL) {
+                    fn_8003AA94(instance);
+                    slot->instance = emptyInstance;
                 }
-                buffer[length] = text[length];
-            } while (++length < limit && (character = text[length]) != '"');
+            } while (0);
+            slot++;
+        } while (--remaining != 0);
+        sceneSlots = (u32)scene->slots;
+    } while (0);
+
+    emptyScene = NULL;
+    offset = 0;
+    remaining = 8;
+    do {
+        s32 **entry = (s32 **)(offset + sceneSlots);
+        s32 *cutscene = *entry;
+        do {
+            if (cutscene != NULL) {
+                NuGCutSceneDestroy(cutscene);
+                *entry = emptyScene;
+            }
+        } while (0);
+        offset += sizeof(CutSceneSlot);
+    } while (--remaining != 0);
+}
+
+gcut_instance_view *fn_8011EBF4(CutSceneState *state, s32 index)
+{
+    s32 i;
+
+    for (i = 0; i < state->instanceCount; ++i) {
+        CutSceneInstanceSlot *slots = (CutSceneInstanceSlot *)((u8 *)state + 0x650);
+        if (slots[i].sceneIndex == index) {
+            return slots[i].instance;
         }
-        buffer[length] = '\0';
-        if (length > 0) {
-            NuStrCpy((char *)((CutSceneController *)lbl_8040A768)->unk2C, (char *)name);
+    }
+    return NULL;
+}
+
+void fn_8011EC3C(u8 *scene) {
+    CutSceneInstanceSlot *slot = (CutSceneInstanceSlot *)(scene + 0x650);
+    s32 remaining = 8;
+
+    do {
+        gcut_instance_view *instance = slot->instance;
+        slot++;
+        if (instance != NULL) {
+            fn_8003AD00(instance);
+        }
+    } while (--remaining != 0);
+}
+
+/* Retail .rodata 0x801ACAFC..0x801ACB04 (4/8B pool gap). */
+static inline const char *unk_801ACAFC_stub(void) { return "~p00005"; }
+
+void fn_8011EC88(CutSceneState *scene)
+{
+    if (lbl_8040993C > 0.0f && fn_800274BC(-1) != 0) {
+        f32 scale;
+        f32 sine;
+        s32 height;
+        s32 fullHeight = 0xE00;
+
+        if (scene != NULL && (scene->unk198 == 0x77 || lbl_8040B25C == 0x5F)) {
+            scale = lbl_8040996C;
+        } else {
+            scale = lbl_80409968;
+        }
+        sine = NuSinApprox((s32)(lbl_8040993C * 16384.0f));
+        height = (s32)((f32)(s32)(fullHeight * scale) * sine);
+        fn_80025C38(0, 0, 0x2800, height, 0x80000000u, lbl_8040AF70);
+        fn_80025C38(0, fullHeight - height, 0x2800, height, 0x80000000u, lbl_8040AF70);
+        fn_80027564();
+    }
+}
+
+void fn_8011EDD8(s32 unused0, s32 unused1, s32 unused2, CutSceneLocator *locator,
+                 struct numtx_s *transform, f32 frame)
+{
+    struct numtx_s matrix;
+    struct nuanimtime_s time;
+    struct nuanimtime_s *animationTime = &time;
+
+    NuAnimData2CalcTime(locator->animation, animationTime, frame);
+    /* Keep frame in f1 at both retail call sites. */
+    if (((s32 (*)(CutSceneLocator *, f32, struct nuanimtime_s *, f32 *))instNuGCutSceneClipTest)(
+            locator, frame, animationTime, NULL)) {
+        ((void (*)(f32, CutSceneLocator *, struct numtx_s *, struct nuanimtime_s *))fn_8003CEE0)(
+            frame, locator, &matrix, animationTime);
+        if (locator->flags & 4) {
+            NuMtxPreTranslate(&matrix, &locator->translation);
+        }
+        if (transform != NULL) {
+            fn_8000D134(&matrix, &matrix, transform);
+        }
+        fn_800BA014(10, &matrix);
+        fn_800BA014(11, &matrix);
+    }
+}
+
+void CUT_FindCharacters(CutSceneCharacters *scene)
+{
+    s32 i;
+    CutCharacters *characters = scene->characters;
+
+    for (i = 0; i < characters->count; ++i) {
+        CutCharacters *linkedCharacters = scene->linkedCharacters;
+        CutCharacter *character = &characters->entries[i];
+        u8 flags = (character->flags |= 2);
+
+        if ((character->instance = fn_8011C3A8(lbl_80409414, character->name, flags & 2)) == NULL) {
+            fn_80009970(str_SourceFile_Cut, 0x651)(str_Assert_CUT_FindCharacters, character->name);
+        }
+        if (character->hasLink && character->link.index <= 254) {
+            character->linkByte = character->link.bytes[3];
+            character->link.record = &linkedCharacters->entries[character->link.index];
+        } else {
+            character->linkByte = 255;
         }
     }
 }
 
-extern s32 PauseMenu_HandleEntry1(const char *);
-
-static inline void CutSetQuotedNameId(u8 *text, s16 *nameId)
+void fn_8011EF88(void *arg0)
 {
-    if (*text == '"') {
-        char name[32];
-        char *buffer;
-        s32 length;
-        u8 character;
+    s32 i;
+    s8 *entry;
+    s8 *sub = *(s8 **)(*(s8 **)((s8 *)arg0 + 0x58) + 0x18);
+    s32 **arr = *(s32 ***)((s8 *)arg0 + 0xA4);
 
-        ++text;
-        length = 0;
-        /* Keep ProDG's initial indexed read ahead of the buffer address. */
-        asm("" : "+r"(length) : "r"(text));
-        character = text[length];
-        asm volatile("" : : "r"(character) : "r10");
-        buffer = name;
-
-        if (character != '"') {
-            s32 limit = sizeof(name) - 1;
-            do {
-                if (!((u32)(character - 'a') <= 'z' - 'a' ||
-                      (u32)(character - 'A') <= 'Z' - 'A' ||
-                      (u32)(character - '0') <= '9' - '0' || character == '_')) {
-                    break;
-                }
-                buffer[length] = text[length];
-            } while (++length < limit && (character = text[length]) != '"');
-        }
-        buffer[length] = '\0';
-        if (length > 0) {
-            *nameId = PauseMenu_HandleEntry1(name);
-        }
+    for (i = 0; i < *(u16 *)(sub + 4); i++) {
+        entry = (s8 *)(*arr) + i * 0x18;
+        *(f32 *)(entry + 4) = 0.0f;
+        *(u8 *)(entry + 0x14) = 0;
+        *(u8 *)(entry + 0x15) = 0xFF;
     }
 }
 
-void fn_8011BCBC(u8 *text)
+void fn_8011EFE4(void *arg0, s32 arg1, void **arg2, void *arg3)
 {
-    if (lbl_8040A764 != 0) {
-        CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBC));
+    struct numtx_s mtx;
+    s32 sp48;
+    void *target = NULL;
+
+    if (!(*(u8 *)((s8 *)arg3 + 0x5C) & 2)) {
+        target = *arg2;
+    }
+    fn_8003E9B8(arg3, &mtx, &sp48, 0, 0, 0, 0, 0);
+    if (*(s32 *)((s8 *)arg0 + 0x88) & 0x01000000) {
+        fn_8000D134(&mtx, &mtx, (struct numtx_s *)((s8 *)arg0 + 0x18));
+    }
+    if (target != NULL) {
+        *(struct numtx_s *)((s8 *)target + 0xC8) = mtx;
+        *(struct nuvec_s *)((s8 *)target + 0x6C) = *(struct nuvec_s *)&mtx._30;
     }
 }
 
-void fn_8011BD80(u8 *text)
+void CUT_CreateCharacterInstance(void *arg0, s32 *arg1) {
+    if (((s32) (*(u8 *)((s8 *)(arg0) + (0x5F))) != 0xFF) && ((*(u8 *)((s8 *)(arg0) + (0x5C))) & 2)) {
+        *arg1 = (*(s32 *)((s8 *)(arg0) + (0x50)));
+    }
+}
+
+void fn_8011F118(void)
 {
-    if (lbl_8040A764 != 0) {
-        CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBE));
+    lbl_80409970 = 0;
+}
+
+void fn_8011F124(void) {
+    if ((s32) lbl_804081A8 != 0) {
+        fn_80009970(str_SourceFile_Cut, 0xE0E)(lbl_801ACAD4, lbl_8040AE04);
+        fn_8003B5F8();
     }
 }

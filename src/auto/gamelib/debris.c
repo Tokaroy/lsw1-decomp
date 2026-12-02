@@ -1,523 +1,131 @@
 #include "types.h"
+
 #include "numath/numath.h"
 
 extern u8 lbl_802B1504[];
+
 extern f32 lbl_80195760[];
+
 extern f32 lbl_80195764[];
+
 extern f32 lbl_80195768[];
+
 extern f32 lbl_804083AC;
+
 extern f32 lbl_804083C8;
+
 extern s32 lbl_804083DC;
+
 extern s32 lbl_8040840C;
+
 extern s32 lbl_80408410;
+
 extern s32 lbl_8040A5D0;
+
 extern f32 lbl_8040A600;
+
 extern s32 lbl_8040AE4C;
 
-void fn_8005A42C(s32 a)
-{
-    lbl_8040AE4C = a;
-}
-
-s32 fn_8005A434(void)
-{
-    return lbl_8040AE4C;
-}
-
-s32 fn_8005A82C(void)
-{
-    return lbl_8040A5D0;
-}
-
-void fn_8005A8D4(f32 x)
-{
-    lbl_8040A600 = x;
-}
-
-void fn_8005A8DC(f32 x)
-{
-    lbl_804083AC = x;
-}
-
-void fn_8006497C(s32 a)
-{
-    lbl_8040840C = a;
-}
-
-void fn_800649FC(f32 x)
-{
-    lbl_804083C8 = x;
-}
-
-void fn_80064A50(s32 a)
-{
-    lbl_804083DC = a;
-}
-
-void fn_80064BEC(s32 a)
-{
-    lbl_80408410 = a;
-}
-
-void fn_8005A834(u8* a)
-{
-    a[0] = lbl_802B1504[96];
-    a[1] = lbl_802B1504[97];
-    a[2] = lbl_802B1504[98];
-    a[3] = lbl_802B1504[99];
-}
-
-void GenDebMomAdjFromPosAll(s32 a, s32 b, f32* c)
-{
-    f32 k = lbl_80195760[0];
-    c[4] = c[0] * k;
-    c[5] = c[1] * k;
-    c[6] = c[2] * k;
-}
-
-void GenDebMomAdjFromSplash(s32 a, s32 b, f32* c)
-{
-    f32 k = lbl_80195764[0];
-    c[4] = c[0] * k;
-    c[6] = c[2] * k;
-}
-
-void GenDebMomAdjFromAshRock(s32 a, s32 b, f32* c)
-{
-    f32 k = lbl_80195768[0];
-    c[4] = c[0] * k;
-    c[6] = c[2] * k;
-}
-
-void AddChunkControlToStack(void *arg0, void **arg1) {
-    s32 temp_r0;
-    void **var_r4;
-    void *temp_r9;
-
-    var_r4 = arg1;
-    if ((void *) *var_r4 != NULL) {
-        do {
-            temp_r9 = *var_r4;
-            temp_r0 = (*(s32 *)((s8 *)(temp_r9) + (0x10)));
-            var_r4 = temp_r9 + 0x10;
-        } while (temp_r0 != 0);
-    }
-    *var_r4 = arg0;
-    (*(s32 *)((s8 *)(arg0) + (0x10))) = 0;
-}
-
-void FullReflect(void *arg0, void *arg1, void *arg2) {
-    f32 temp_f13;
-    f32 temp_f8;
-    f32 temp_f9;
-
-    temp_f8 = (*(f32 *)((s8 *)(arg1) + (0)));
-    temp_f13 = (*(f32 *)((s8 *)(arg0) + (0)));
-    temp_f9 = ((*(f32 *)((s8 *)(arg0) + (8))) * -(*(f32 *)((s8 *)(arg1) + (8)))) + ((temp_f13 * -temp_f8) + ((*(f32 *)((s8 *)(arg0) + (4))) * -(*(f32 *)((s8 *)(arg1) + (4)))));
-    (*(f32 *)((s8 *)(arg2) + (0))) = (f32) ((2.0f * (temp_f13 * temp_f9)) + temp_f8);
-    (*(f32 *)((s8 *)(arg2) + (4))) = (f32) ((2.0f * ((*(f32 *)((s8 *)(arg0) + (4))) * temp_f9)) + (*(f32 *)((s8 *)(arg1) + (4))));
-    (*(f32 *)((s8 *)(arg2) + (8))) = (f32) ((2.0f * ((*(f32 *)((s8 *)(arg0) + (8))) * temp_f9)) + (*(f32 *)((s8 *)(arg1) + (8))));
-}
-
-void fn_8005A6C4(s32 arg0, s32 arg1) {
-    if ((arg0 >= 0) && (arg0 < (s32) (*(s32 *)((s8 *)(lbl_8040AE4C) + (0xA59C))))) {
-        (*(s32 *)((s8 *)(((arg0 * 0x6C) + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))))) + (0x40))) = arg1;
-    }
-}
-
-void fn_8005A7F8(s32 arg0, s32 *arg1, s32 *arg2) {
-    s32 temp_r11;
-
-    if (arg0 >= 0) {
-        temp_r11 = arg0 * 0x6C;
-        *arg1 = (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))) + temp_r11;
-        *arg2 = (*(s32 *)((s8 *)((temp_r11 + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))))) + (0x40)));
-    }
-}
-
 extern s32 lbl_80408404;
-
-void fn_80063D78(s32 *arg0) {
-    s32 temp_r3;
-
-    temp_r3 = *arg0;
-    if (temp_r3 != -1) {
-        (*(s8 *)((s8 *)(((temp_r3 * 0x2EC) + lbl_80408404)) + (0x274))) = 0;
-    }
-}
 
 void fn_8005EF6C(s32, f32);
-extern s32 lbl_80408404;
-
-void fn_80064888(s32 arg0, f32 farg0) {
-    fn_8005EF6C(lbl_80408404 + (arg0 * 0x2EC), farg0);
-}
 
 extern s32 lbl_80408404;
 
-void fn_800648D8(s32 arg0, s16 arg1) {
-    if (arg0 != -1) {
-        (*(s16 *)((s8 *)(((arg0 * 0x2EC) + lbl_80408404)) + (0x270))) = arg1;
-    }
-}
+extern s32 lbl_80408404;
 
 void *fn_8005A8E4(void *, void *, f32);
 
-void fn_80064CD4(void *a, void *b, f32 c) {
-    fn_8005A8E4(a, b, c);
-}
-
 s32 NuScratchAlloc32(s32);
+
 s32 NuScratchRelease();
+
 extern s32 lbl_8040A588;
+
 extern s32 lbl_8040A5A4;
+
 extern s32 lbl_8040A5C4;
+
 extern s32 lbl_8040A5E4;
+
 extern s32 lbl_8040A5E8;
+
 extern s32 lbl_8040AE4C;
+
 extern s32 lbl_8040AE5C;
 
-void fn_8005A560(void)
-{
-  int new_var;
- do { lbl_8040A5E4 = 0; new_var = 0; lbl_8040A588 = new_var; lbl_8040A5E8 = new_var; lbl_8040A5A4 = 0; lbl_8040AE5C = NuScratchAlloc32(0x948); NuScratchRelease(); } while (0);
-  lbl_8040A5C4 = new_var;
-  lbl_8040AE4C = 0;
-}
-
-void fn_80064C54(void *arg0, void **arg1)
-{
-  void *temp_r9;
-  void *temp_r9_2;
-  void *temp_r11;
-  temp_r11 = *((void **) (((s8 *) arg0) + 0x14C));
-  if (temp_r11 == ((void *) 0))
-  {
-    temp_r9 = *((void **) (((s8 *) arg0) + 0x148));
-    *arg1 = temp_r9;
-    if (temp_r9 != ((void *) 0))
-    {
-      *((void **) (((s8 *) temp_r9) + 0x14C)) = temp_r11;
-    }
-  }
-  else
-  {
-    *((void **) (((s8 *) temp_r11) + 0x148)) = (void *) (*((void **) (((s8 *) arg0) + 0x148)));
-    temp_r9_2 = *((void **) (((s8 *) arg0) + 0x148));
-    if (temp_r9_2 != ((void *) 0))
-    {
-      *((void **) (((s8 *) temp_r9_2) + 0x14C)) = (void *) (*((void **) (((s8 *) arg0) + 0x14C)));
-    }
-  }
-  *((void **) (((s8 *) arg0) + 0x14C)) = (void *) 0;
-  *((void **) (((s8 *) arg0) + 0x148)) = (void *) 0;
-}
-
 extern f32 lbl_80195740[];
+
 extern s32 lbl_80408404;
 
-void fn_80064830(s32 arg0, f32 farg0, f32 farg1, f32 farg2)
-{
-  void *temp_r11;
-  if (arg0 != (-1))
-  {
- do { temp_r11 = (arg0 * 0x2EC) + lbl_80408404; *((f32 *) (((s8 *) temp_r11) + 0x280)) = (f32) lbl_80195740[0]; *((f32 *) (((s8 *) temp_r11) + 0x110)) = farg0; } while (0);
-    *((f32 *) (((s8 *) temp_r11) + 0x114)) = farg1;
-    *((f32 *) (((s8 *) temp_r11) + 0x118)) = farg2;
-  }
-}
-
-void GenDebMomAdjFromPos(s32 pad0, s32 pad1, void *arg2) {
-    (*(f32 *)((s8 *)(arg2) + (0x10))) = (f32) (2.0f * (*(f32 *)((s8 *)(arg2) + (0))));
-    (*(f32 *)((s8 *)(arg2) + (0x18))) = (f32) (2.0f * (*(f32 *)((s8 *)(arg2) + (8))));
-}
-
-void GenDebMomAdjFromPosRev(s32 pad0, s32 pad1, void *arg2) {
-    (*(f32 *)((s8 *)(arg2) + (0x10))) = (f32) -(*(f32 *)((s8 *)(arg2) + (0)));
-    (*(f32 *)((s8 *)(arg2) + (0x18))) = (f32) -(*(f32 *)((s8 *)(arg2) + (8)));
-}
-
 s32 fn_80027510(s32, s32, s32);
+
 s32 fn_800275E0(s32);
+
 s32 fn_80043F9C(s32);
+
 s32 fn_80060F58(s32, s32);
+
 extern s32 lbl_80408428;
+
 extern s32 lbl_8040AE94;
 
-void fn_80064984(void) {
-    s32 saved_reg_r31;
-    s32 var_r9;
-
-    if ((s32) lbl_80408428 != 0) {
-        fn_80027510(-1, -2, 1);
-        var_r9 = 0;
-        if ((s32) lbl_8040AE94 > 0) {
-            var_r9 = 1;
-        }
-        if (var_r9 != 0) {
-            fn_80060F58(0, 2);
-        }
-        fn_80043F9C(saved_reg_r31);
-        fn_800275E0(0);
-    }
-}
-
 extern s16 lbl_8040A5D4;
-#define lbl_8040AE4C (*(s32 *(*))&lbl_8040AE4C)
-
-s16 fn_8005A43C(void) {
-    void *temp_r11;
-
-    if ((s16) lbl_8040A5D4 != -1) {
-        temp_r11 = (lbl_8040A5D4 * 0x38) + *lbl_8040AE4C;
-        if ((s32) (*(s32 *)((s8 *)(temp_r11) + (0x2C))) == 1) {
-            return (*(s16 *)((s8 *)(temp_r11) + (0x30)));
-        }
-    }
-    return -1;
-}
-#undef lbl_8040AE4C
 
 void fn_8005FF74(s32, void *, s32, s16, s16, void *);
 
-void fn_80063E40(s32 arg0, void *arg1, s32 arg2, s16 arg3, s16 arg4) {
-    fn_8005FF74(arg0, arg1, arg2, arg3, arg4, 0);
-}
-
 s32 fn_800631DC(char *, s8, s32);
 
-void fn_80064A04(char *arg0, s8 arg1) {
-    fn_800631DC(arg0, arg1, 0);
-}
-
 s32 fn_800631DC(char *, s8, s32);
-
-s32 fn_80064A28(char *arg0) {
-    return fn_800631DC(arg0, 0, 0);
-}
 
 s32 fn_8005F114(void *, s32, void *, void *, void *, s32);
 
-void fn_80063E14(void *arg0, s32 arg1, void *arg2, s32 arg3) {
-    fn_8005F114(arg0, arg1, arg2, 0, 0, arg3);
-}
-
 s32 TerrainInitEx(s32, void *, void *, s32, void *, void *, s32, s32, s32, s32);
-
-void fn_8005A3F8(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6) {
-    s32 sp8;
-    s32 spC;
-
-    TerrainInitEx(arg0, arg1, arg2, arg3, arg4, arg5, arg6, 0x1000, 0xC00, 0x100);
-}
-
-void fn_80064860(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1) {
-    void *temp_r9;
-
-    if (arg0 != -1) {
-        temp_r9 = (arg0 * 0x2EC) + lbl_80408404;
-        (*(s16 *)((s8 *)(temp_r9) + (0x25C))) = arg1;
-        (*(s16 *)((s8 *)(temp_r9) + (0x25E))) = arg2;
-        (*(f32 *)((s8 *)(temp_r9) + (0x260))) = farg0;
-        (*(f32 *)((s8 *)(temp_r9) + (0x264))) = farg1;
-    }
-}
-
-void fn_800648B4(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
-    void *temp_r9;
-
-    if (arg0 != -1) {
-        temp_r9 = (arg0 * 0x2EC) + lbl_80408404;
-        (*(s32 *)((s8 *)(temp_r9) + (0x250))) = arg1;
-        (*(s32 *)((s8 *)(temp_r9) + (0x254))) = arg2;
-        (*(f32 *)((s8 *)(temp_r9) + (0x258))) = farg0;
-    }
-}
 
 struct DebBits_8005A6F4 { u32 flag : 1; u32 rest : 31; };
 
-void fn_8005A6F4(s32 arg0, s32 arg1) {
-    if ((arg0 >= 0) && (arg0 < (*(s32 *)((s8 *)(lbl_8040AE4C) + (0xA59C))))) {
-        ((struct DebBits_8005A6F4 *)((s8 *)((arg0 * 0x6C) + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68)))) + 0x4C))->flag = arg1;
-    }
-}
-
 extern s32 lbl_804083F0;
-s32 fn_8005EB80(s32 *);
-void fn_80063D9C(void) {
-    s32 sp8;
-    s32 i;
 
-    for (i = 0; i < lbl_804083F0; i++) {
-        s8 *p = (s8 *)(i * 0x2EC + lbl_80408404);
-        if (*(s16 *)(p + 0x102) != 0 && *(u8 *)(p + 0x279) != 0) {
-            sp8 = i;
-            fn_8005EB80(&sp8);
-        }
-    }
-}
+s32 fn_8005EB80(s32 *);
 
 extern const f32 lbl_80195420[];
 
-void fn_8005A72C(s32 arg0, f32 farg0, f32 farg1, f32 farg2) {
-    if (arg0 >= 0 && arg0 < *(s32 *)((s8 *)lbl_8040AE4C + 0xA59C)) {
-        s8 *g = (s8 *)lbl_8040AE4C;
-        if (*(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x54) == lbl_80195420[0]) {
-            *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x58) = lbl_80195420[0];
-            *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x5C) = lbl_80195420[0];
-        }
-        g = (s8 *)lbl_8040AE4C;
-        *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x54) = farg0;
-        *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x60) = farg1;
-        *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x64) = farg2;
-    }
-}
-
 s32 NuAnimCurveSetApplyToJointBasic(s32, s32, f32, f32, s32);
+
 extern s32 lbl_8040AEA0;
+
 extern s32 lbl_8040AEA4;
 
-s32 fn_80064A94(s32 arg0, f32 farg0, f32 farg1) {
-    s32 var_r30;
-    s32 var_r31;
-
-    var_r30 = 0;
-    if (var_r30 < (s32) lbl_8040AEA4) {
-        var_r31 = 0;
-loop_2:
-        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AEA0)) + (4))) & 3) && (NuAnimCurveSetApplyToJointBasic(*(s32 *)(var_r31 + lbl_8040AEA0), arg0, farg0, farg1, 3) != 0)) {
-            return *(s32 *)(var_r31 + lbl_8040AEA0);
-        }
-        var_r30 += 1;
-        var_r31 += 8;
-        if (var_r30 >= (s32) lbl_8040AEA4) {
-            goto block_6;
-        }
-        goto loop_2;
-    }
-block_6:
-    return -1;
-}
-
 s32 fn_80063834(s32, void *, f32, f32, u8);
+
 extern s32 lbl_8040AE9C;
+
 extern s32 lbl_8040AEA8;
 
-s32 fn_80064B40(s32 arg0, f32 farg0, f32 farg1) {
-    s32 var_r30;
-    s32 var_r31;
-
-    var_r30 = 0;
-    if (var_r30 < (s32) lbl_8040AEA8) {
-        var_r31 = 0;
-loop_2:
-        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AE9C)) + (4))) & 3) && (fn_80063834(*(s32 *)(var_r31 + lbl_8040AE9C), arg0, farg0, farg1, 3) != 0)) {
-            return *(s32 *)(var_r31 + lbl_8040AE9C);
-        }
-        var_r30 += 1;
-        var_r31 += 8;
-        if (var_r30 >= (s32) lbl_8040AEA8) {
-            goto block_6;
-        }
-        goto loop_2;
-    }
-block_6:
-    return -1;
-}
-
 s32 fn_80027348();
+
 s32 fn_8005F254(s32, s32, s32, s32, s32, s32, s32, s32, f32);
+
 extern f32 lbl_8019570C[];
+
 extern f32 lbl_80195710[];
+
 extern s32 lbl_804083FC;
-
-void fn_80063F80(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
-    s32 var_r31;
-    u8 temp_r0;
-    void *temp_r9;
-
-    if ((arg0 >= 0) && (temp_r9 = *(s32 *)((arg0 * 4) + lbl_804083FC), ((temp_r9 == NULL) == 0))) {
-        temp_r0 = (*(u8 *)((s8 *)(temp_r9) + (0x2E)));
-        switch ((s8) temp_r0) {                     /* irregular */
-        case 2:
-            var_r31 = 0xC350;
-            break;
-        case 3:
-            var_r31 = 0x9C40;
-            break;
-        case 7:
-            var_r31 = 0x4E20;
-            break;
-        case 0:
-        default:
-            var_r31 = 0x7530;
-            break;
-        }
-        if (fn_80027348() == 0) {
-            fn_8005F254(arg0, arg1, arg2, arg3 * 0x32, arg4, arg5, var_r31, 0, lbl_8019570C[0]);
-            return;
-        }
-        fn_8005F254(arg0, arg1, arg2, arg3 * 0x3C, arg4, arg5, var_r31, 0, lbl_80195710[0]);
-    }
-}
 
 extern s32 lbl_8040A5AC;
 
-s32 fn_8005A5C8(void) {
-    if (lbl_8040A5AC != NULL) {
-        return *(u8 *)((s8 *)lbl_8040A5AC + 0x60);
-    }
-    return -1;
-}
-
 extern s32 lbl_8040A5A8;
-
-s32 fn_8005A5E0(void) {
-    if (lbl_8040A5A8 != NULL) {
-        return *(u8 *)((s8 *)lbl_8040A5A8 + 0x61);
-    }
-    return -1;
-}
-
-s32 fn_8005A5B0(void) {
-    if (lbl_8040A5A4 != NULL) {
-        return *(u8 *)((s8 *)lbl_8040A5A4 + 0x60);
-    }
-    return -1;
-}
-
-s32 fn_8005A5F8(s32 arg0) {
-    s32 i;
-    s32 r;
-    s8 *g;
-    s8 *p;
-
-    if (arg0 == -1) {
-        return -1;
-    }
-    r = -1;
-    i = 0;
-    g = (s8 *)lbl_8040AE4C;
-    goto check;
-next:
-    i++;
-check:
-    if (i < *(s32 *)(g + 0xA59C)) {
-        p = (s8 *)(i * 0x6C + *(s32 *)(g + 0x68));
-        if (*(s32 *)(p + 0x40) == 0 || *(s16 *)(p + 0x4A) != arg0) {
-            goto next;
-        }
-        r = i;
-    }
-    return r;
-}
 
 extern f32 lbl_80195744[];
 
 extern s32 rand(void);
+
 extern const f32 lbl_8019576C[];
+
 extern const f32 lbl_80195770[];
+
 extern const f32 lbl_80195780[];
+
 extern const f32 lbl_80195784[];
 
 struct deb_lifetime_params {
@@ -532,101 +140,13 @@ struct deb_particle_motion {
     f32 inverseLifetime;
 };
 
-void GenDebMomAdjFromPosRevTree(void *key, struct deb_lifetime_params *effect,
-                               struct deb_particle_motion *particle)
-{
-    f32 x;
-    f32 z;
-    f32 distance;
-    f32 random;
-    f32 lifetime;
-
-    x = particle->position.x;
-    particle->momentum.x += x * lbl_8019576C[0];
-    z = particle->position.z;
-    particle->momentum.z += z * lbl_8019576C[0];
-    distance = NuFsqrt(x * x + z * z);
-    particle->position.y -= distance * lbl_80195770[0];
-    random = (f32)rand();
-    lifetime = effect->lifetime;
-    particle->inverseLifetime = lbl_80195784[0] / (lifetime + lifetime * random / lbl_80195780[0]);
-}
-
-f32 fn_80064A58(struct nuvec_s *arg0) {
-    f32 d;
-
-    if (lbl_804083DC != 0) {
-        d = NuVecDist(arg0, (struct nuvec_s *)lbl_804083DC, NULL);
-    } else {
-        d = lbl_80195744[0];
-    }
-    return d;
-}
-
 s32 NuPortalWhichRoom(s32, s32);
 
-void fn_800648F4(s32 arg0, s32 arg1) {
-    s32 room;
-    s32 off;
-    s8 *p;
-    s8 *q;
-
-    if (arg1 != 0) {
-        off = arg0 * 0x2EC;
-        room = NuPortalWhichRoom(arg1, lbl_80408404 + off + 0x110);
-        p = (s8 *)(off + lbl_80408404);
-        *(s16 *)(p + 0x272) = room;
-        if ((s16)room == -1) {
-            *(s32 *)(p + 0x27C) = 0;
-            return;
-        }
-        *(s32 *)(p + 0x27C) = arg1;
-        return;
-    }
-    q = (s8 *)(arg0 * 0x2EC + lbl_80408404);
-    *(s16 *)(q + 0x272) = -1;
-    *(s32 *)(q + 0x27C) = arg1;
-}
-
 extern f32 lbl_80195700[];
+
 extern f32 lbl_80195704[];
+
 extern f32 lbl_80195708[];
-
-void fn_80063E64(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    f32 v[3];
-    f32 *pv;
-    s32 var_r31;
-    u8 temp_r0;
-    void *temp_r9;
-
-    pv = v;
-    v[2] = lbl_80195700[0];
-    v[1] = lbl_80195700[0];
-    v[0] = lbl_80195700[0];
-    if ((arg0 >= 0) && (temp_r9 = *(s32 *)((arg0 * 4) + lbl_804083FC), ((temp_r9 == NULL) == 0))) {
-        temp_r0 = (*(u8 *)((s8 *)(temp_r9) + (0x2E)));
-        switch ((s8) temp_r0) {
-        case 2:
-            var_r31 = 0xC350;
-            break;
-        case 3:
-            var_r31 = 0x9C40;
-            break;
-        case 7:
-            var_r31 = 0x4E20;
-            break;
-        case 0:
-        default:
-            var_r31 = 0x7530;
-            break;
-        }
-        if (fn_80027348() == 0) {
-            fn_8005F254(arg0, arg1, (s32)pv, arg2 * 0x32, arg3, arg4, var_r31, 0, lbl_80195704[0]);
-            return;
-        }
-        fn_8005F254(arg0, arg1, (s32)pv, arg2 * 0x3C, arg3, arg4, var_r31, 0, lbl_80195708[0]);
-    }
-}
 
 extern const f32 lbl_80195724[];
 
@@ -635,116 +155,28 @@ struct deb_effect_kind {
     s8 kind;
 };
 
-void fn_8006436C(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value)
-{
-    struct nuvec_s offset;
-    struct nuvec_s *offsetPtr = &offset;
-    struct deb_effect_kind *definition;
-    s32 amount;
-
-    offset.z = lbl_80195724[0];
-    offset.y = lbl_80195724[0];
-    offset.x = lbl_80195724[0];
-    if (effect >= 0 && (definition = ((struct deb_effect_kind **)lbl_804083FC)[effect]) != NULL) {
-        switch (definition->kind) {
-        case 2:
-            amount = 50000;
-            break;
-        case 3:
-            amount = 40000;
-            break;
-        case 7:
-            amount = 20000;
-            break;
-        case 0:
-        default:
-            amount = 30000;
-            break;
-        }
-        fn_8005F254(effect, arg1, (s32)offsetPtr, arg2, arg3, arg4, amount, 0, value);
-    }
-}
-
 s32 fn_8005DA6C(void *);
 
-void fn_80064424(s8 *arg0, s32 arg1) {
-    s8 *t;
-
-    t = *(s8 **)(*(s16 *)(arg0 + 0x102) * 4 + lbl_804083FC);
-    *(u16 *)(arg0 + 0x10E) = arg1;
-    if (*(u8 *)(t + 0x2E) == 7) {
-        *(s16 *)(arg0 + 0x10C) = (arg1 + 0xB) / 12;
-    } else {
-        *(s16 *)(arg0 + 0x10C) = (arg1 + 0x1F) / 32;
-    }
-    if (*(s16 *)(arg0 + 0x10C) > 0x20) {
-        *(s16 *)(arg0 + 0x10C) = 0x20;
-        if (*(u8 *)(t + 0x2E) == 7) {
-            *(u16 *)(arg0 + 0x10E) = 0x180;
-        } else {
-            *(u16 *)(arg0 + 0x10E) = 0x400;
-        }
-    }
-    if (*(s16 *)(arg0 + 0x10C) == *(s16 *)(arg0 + 0x100)) {
-        *(u16 *)(arg0 + 0x106) = *(u16 *)(arg0 + 0x10E);
-    } else {
-        fn_8005DA6C(arg0);
-    }
-}
-
 extern s32 lbl_8038E714[];
-void **fn_80064BF4(s32 arg0) {
-    s32 i;
-    void **pp;
-
-    for (i = 0; i < 32; i++) {
-        pp = (void **)&lbl_8038E714[i];
-        while (*pp != NULL) {
-            if ((s32)*pp == arg0) {
-                return (void **)&lbl_8038E714[i];
-            }
-            pp = (void **)((s8 *)*pp + 0x148);
-        }
-    }
-    return NULL;
-}
 
 extern s32 lbl_8040A5C8;
+
 struct V3_8005A7A4 { s32 x, y, z; };
+
 extern struct V3_8005A7A4 lbl_802B1568;
+
 extern u8 lbl_802B1574[];
 
-s32 fn_8005A7A4(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2) {
-    s32 r;
-
-    if (lbl_8040A5C8 != -1) {
-        *arg0 = lbl_802B1568;
-        *arg1 = lbl_802B1574[0x60];
-        *arg2 = lbl_802B1574[0x61];
-    }
-    r = lbl_8040A5C8;
-    lbl_8040A5C8 = -1;
-    return r;
-}
-
-void fn_8005A65C(s32 arg0, s32 arg1) {
-    s8 *g;
-
-    g = (s8 *)lbl_8040AE4C;
-    if (g != NULL && arg0 >= 0 && arg0 < *(s32 *)(g + 0xA59C)) {
-        if (arg1 != 0) {
-            *(s32 *)(*(s16 *)(arg0 * 0x6C + *(s32 *)(g + 0x68) + 0x48) * 0x38 + *(s32 *)g + 0x2C) = 1;
-        } else {
-            *(s32 *)(*(s16 *)(arg0 * 0x6C + *(s32 *)(g + 0x68) + 0x48) * 0x38 + *(s32 *)g + 0x2C) = -1;
-        }
-    }
-}
-
 void fn_8000E540(struct numtx_s *, s32);
+
 void fn_8000E3C0(struct numtx_s *, s32);
+
 extern struct numtx_s lbl_801B0F08[];
+
 extern f32 lbl_80195640[];
+
 extern f32 lbl_80195644[];
+
 extern f32 lbl_80195648[];
 
 extern const f32 lbl_80195720[];
@@ -752,46 +184,6 @@ extern const f32 lbl_80195720[];
 static inline void DebInitDispatchTransform(struct numtx_s *transform)
 {
     *transform = lbl_801B0F08[0];
-}
-
-void fn_800641F8(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5)
-{
-    typedef s32 (*DebDispatch)(s32, s32, s32, s32, f32, s32, s32, s32, s32);
-    struct numtx_s transform;
-    struct nuvec_s offset;
-    struct numtx_s *transformPtr;
-    struct nuvec_s *offsetPtr;
-    struct deb_effect_kind *definition;
-    s32 amount;
-
-    DebInitDispatchTransform(&transform);
-    fn_8000E540(&transform, angleZ);
-    fn_8000E3C0(&transform, angleY);
-    transformPtr = &transform;
-    offsetPtr = &offset;
-    offset.z = lbl_80195720[0];
-    offset.y = lbl_80195720[0];
-    offset.x = lbl_80195720[0];
-    if (effect >= 0 && (definition = ((struct deb_effect_kind **)lbl_804083FC)[effect]) != NULL) {
-        switch (definition->kind) {
-        case 2:
-            amount = 50000;
-            break;
-        case 3:
-            amount = 40000;
-            break;
-        case 7:
-            amount = 20000;
-            break;
-        case 0:
-        default:
-            amount = 30000;
-            break;
-        }
-        /* The float occupies f1 independently of the integer arguments. */
-        ((DebDispatch)fn_8005F254)(effect, arg1, (s32)offsetPtr, arg2, value,
-                                  (s32)transformPtr, arg5, amount, 0);
-    }
 }
 
 extern const f32 lbl_8019572C[];
@@ -824,28 +216,8 @@ static inline void DebInitTransform80(s32 slot)
     ((struct deb_transform_slot *)lbl_80408404)[slot].transform80 = lbl_801B0F08[0];
 }
 
-void fn_800644E4(s32 slot, s16 angleZ, s16 angleY)
-{
-    struct deb_transform_slot *effects;
-    struct deb_transform_slot *effect;
-    s32 base;
-
-    if (slot != -1) {
-        DebInitTransform80(slot);
-        base = lbl_80408404;
-        effects = (struct deb_transform_slot *)base;
-        effect = &effects[slot];
-        fn_8000E540(&effect->transform80, angleZ);
-        base = lbl_80408404;
-        effects = (struct deb_transform_slot *)base;
-        effect = &effects[slot];
-        fn_8000E3C0(&effect->transform80, angleY);
-        effects = (struct deb_transform_slot *)lbl_80408404;
-        effects[slot].unk280 = lbl_8019572C[0];
-    }
-}
-
 extern const f32 lbl_80195730[];
+
 extern const f32 lbl_80195734[];
 
 static inline void DebCopyTransform80(s32 slot, const struct numtx_s *source)
@@ -853,72 +225,13 @@ static inline void DebCopyTransform80(s32 slot, const struct numtx_s *source)
     ((struct deb_transform_slot *)lbl_80408404)[slot].transform80 = *source;
 }
 
-void fn_800645CC(s32 slot, struct numtx_s *source)
-{
-    if (slot != -1) {
-        struct deb_transform_slot *effect;
-        u32 offset;
-
-        DebCopyTransform80(slot, source);
-        offset = slot * sizeof(struct deb_transform_slot);
-        effect = (struct deb_transform_slot *)(offset + (u32)lbl_80408404);
-        effect->transform80._30 = lbl_80195730[0];
-        effect->transform80._31 = lbl_80195730[0];
-        effect->transform80._32 = lbl_80195730[0];
-        effect->unk280 = lbl_80195730[0];
-    }
-}
-
-void fn_80064670(s32 slot, struct numtx_s *source)
-{
-    if (slot != -1) {
-        struct deb_transform_slot *effect;
-        u32 offset;
-
-        DebCopyTransform80(slot, source);
-        offset = slot * sizeof(struct deb_transform_slot);
-        effect = (struct deb_transform_slot *)(offset + (u32)lbl_80408404);
-        effect->pos.x = source->_30;
-        effect->pos.y = source->_31;
-        effect->pos.z = source->_32;
-        effect->transform80._30 = lbl_80195734[0];
-        effect->transform80._31 = lbl_80195734[0];
-        effect->transform80._32 = lbl_80195734[0];
-        effect->unk280 = lbl_80195734[0];
-    }
-}
-
 void fn_8000E250(struct numtx_s *, s32);
+
 extern const f32 lbl_80195738[];
 
 static inline void DebInitTransformC0(s32 slot)
 {
     ((struct deb_transform_slot *)lbl_80408404)[slot].transformC0 = lbl_801B0F08[0];
-}
-
-void fn_80064730(s32 slot, s16 angleZ, s16 angleY, s16 angleX)
-{
-    struct deb_transform_slot *effects;
-    struct deb_transform_slot *effect;
-    s32 base;
-
-    if (slot != -1) {
-        DebInitTransformC0(slot);
-        base = lbl_80408404;
-        effects = (struct deb_transform_slot *)base;
-        effect = &effects[slot];
-        fn_8000E540(&effect->transformC0, angleZ);
-        base = lbl_80408404;
-        effects = (struct deb_transform_slot *)base;
-        effect = &effects[slot];
-        fn_8000E3C0(&effect->transformC0, angleY);
-        base = lbl_80408404;
-        effects = (struct deb_transform_slot *)base;
-        effect = &effects[slot];
-        fn_8000E250(&effect->transformC0, angleX);
-        effects = (struct deb_transform_slot *)lbl_80408404;
-        effects[slot].unk280 = lbl_80195738[0];
-    }
 }
 
 extern f32 lbl_801956E8[];
@@ -954,78 +267,6 @@ static inline void DebAppendScan(s32 table, s32 *count, s32 i)
     *count = index + 1;
 }
 
-s32 fn_80063A58(void *query, f32 value)
-{
-    s32 i;
-    s32 slot;
-    u16 id;
-    struct deb_transform_slot *slots;
-
-    lbl_8040AEA8 = 0;
-    lbl_8040AEA4 = 0;
-    for (i = 0; i < lbl_804083F0; i++) {
-        slots = (struct deb_transform_slot *)lbl_80408404;
-        id = (u16)slots[i].definition;
-        if ((u16)(id + 1) > 1U) {
-            if (DebSlotIsMissing((s16)id)) {
-                slot = i;
-                fn_8005EB80(&slot);
-            } else {
-                if (fn_80063834(i, query, value, lbl_801956E8[0], 3) != 0) {
-                    DebAppendScan(lbl_8040AE9C, &lbl_8040AEA8, i);
-                }
-                if (NuAnimCurveSetApplyToJointBasic(i, (s32)query, value, lbl_801956E8[0], 3) != 0) {
-                    DebAppendScan(lbl_8040AEA0, &lbl_8040AEA4, i);
-                }
-            }
-        }
-    }
-    return lbl_8040AEA8 + lbl_8040AEA4;
-}
-
-void fn_8005FF74(s32 effect, void *arg1, s32 arg2, s16 angleZ, s16 angleY, void *arg5)
-{
-    struct numtx_s matrix = lbl_801B0F08[0];
-    struct nuvec_s zero;
-    struct numtx_s *transform;
-    struct nuvec_s *offset;
-    s8 *definition;
-    s32 duration;
-
-    fn_8000E540(&matrix, angleZ);
-    fn_8000E3C0(&matrix, angleY);
-    offset = &zero;
-    transform = &matrix;
-    zero.z = lbl_80195640[0];
-    zero.y = lbl_80195640[0];
-    zero.x = lbl_80195640[0];
-
-    if (effect >= 0 && (definition = ((s8 **)lbl_804083FC)[effect]) != NULL) {
-        switch (definition[0x2E]) {
-        case 2:
-            duration = 50000;
-            break;
-        case 3:
-            duration = 40000;
-            break;
-        case 7:
-            duration = 20000;
-            break;
-        case 0:
-        default:
-            duration = 30000;
-            break;
-        }
-        if (fn_80027348() == 0) {
-            fn_8005F254(effect, (s32)arg1, (s32)offset, arg2 * 50, (s32)transform, (s32)arg5,
-                        duration, 0, lbl_80195644[0]);
-        } else {
-            fn_8005F254(effect, (s32)arg1, (s32)offset, arg2 * 60, (s32)transform, (s32)arg5,
-                        duration, 0, lbl_80195648[0]);
-        }
-    }
-}
-
 typedef struct debrisnode_s {
     s32 unk00;
     void *obj;
@@ -1038,39 +279,15 @@ typedef struct debrisnode_s {
 } debrisnode_s;
 
 extern debrisnode_s *lbl_8038E6D8[];
+
 extern s32 lbl_80408414;
+
 extern s32 lbl_80408418;
 
-void fn_8005D8BC(void) {
-    s32 start = lbl_80408418;
-    debrisnode_s *node;
-    while (lbl_8038E6D8[lbl_80408418] == NULL) {
-        lbl_80408418++;
-        if (lbl_80408418 > 4) {
-            lbl_80408418 = 0;
-        }
-        if (lbl_80408418 == start) {
-            break;
-        }
-    }
-    if (lbl_8038E6D8[lbl_80408418] != NULL) {
-        node = lbl_8038E6D8[lbl_80408414];
-        while (node != NULL) {
-            s8 *deb = node->deb;
-            if (deb != NULL && *(u8 *)(deb + 0x278) != 0) {
-                f32 v = *(f32 *)(deb + 0x2dc) * 500.0f + (f32)(s32)*(u16 *)(deb + 0x2e8);
-                if (v > 65535.0f) {
-                    v = 65535.0f;
-                }
-                node->unk60 = (s16)v;
-            }
-            node = node->next;
-        }
-    }
-}
-
 void fn_8005E80C(s32 *);
+
 extern s16 *lbl_804083E0;
+
 extern s32 lbl_8040AEB4;
 
 typedef struct debris_eb80_s {
@@ -1084,39 +301,8 @@ typedef struct debrisinfo_s {
     s16 unk3c8[8];
 } debrisinfo_s;
 
-s32 fn_8005EB80(s32 *arg0) {
-    s32 i;
-    s16 type;
-    if (*arg0 != -1) {
-        for (i = lbl_8040AEB4; i < lbl_804083F0; i++) {
-            if (lbl_804083E0[i] == *arg0) {
-                *arg0 = -1;
-                return;
-            }
-        }
-        type = *(s16 *)((s8 *)lbl_80408404 + (*arg0) * 0x2ec + 0x102);
-        if (type != 0) {
-            debrisinfo_s *info = ((debrisinfo_s **)lbl_804083FC)[type];
-            void **p;
-            fn_8005E80C(arg0);
-            p = fn_80064BF4(lbl_80408404 + (*arg0) * 0x2ec);
-            if (p != NULL) {
-                fn_80064C54((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
-            }
-            for (i = 0; i < 8; i++) {
-                if (info->unk3c8[i] == *arg0) {
-                    info->unk3c8[i] = -1;
-                }
-            }
-            ((debris_eb80_s *)lbl_80408404)[*arg0].unk102 = 0;
-            lbl_8040AEB4--;
-            lbl_804083E0[lbl_8040AEB4] = *arg0;
-            *arg0 = -1;
-        }
-    }
-}
-
 s32 fn_80060120(void *, s32, f32, f32, f32);
+
 extern f32 lbl_804083BC;
 
 typedef struct debris_f114_s {
@@ -1141,48 +327,8 @@ typedef struct debris_f114_s {
     u8 pad2e8[4];
 } debris_f114_s;
 
-s32 fn_8005F114(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5) {
-    s32 *handle = (s32 *)arg0;
-    f32 *pos = (f32 *)arg2;
-    f32 *v3 = (f32 *)arg3;
-    f32 *v4 = (f32 *)arg4;
-    fn_80060120(handle, arg1, pos[0], pos[1], pos[2]);
-    if (*handle != -1) {
-        f32 diff;
-        ((debris_f114_s *)lbl_80408404)[*handle].unk154 = arg5;
-        ((debris_f114_s *)lbl_80408404)[*handle].unk158 = 0;
-        diff = ((debris_f114_s *)lbl_80408404)[*handle].unk160 - lbl_804083BC;
-        ((debris_f114_s *)lbl_80408404)[*handle].unk160 -= diff;
-        ((debris_f114_s *)lbl_80408404)[*handle].unk164 -= diff;
-        ((debris_f114_s *)lbl_80408404)[*handle].unk2e4 = ((debris_f114_s *)lbl_80408404)[*handle].unk2e0;
-        ((debris_f114_s *)lbl_80408404)[*handle].unk104 = 1;
-        if (v3 != NULL) {
-            f32 x = v3[0];
-            f32 y = v3[1];
-            f32 z = v3[2];
-            s32 idx = *handle;
-            if (idx != -1) {
-                ((debris_f114_s *)lbl_80408404)[idx].unk134 = x;
-                ((debris_f114_s *)lbl_80408404)[idx].unk138 = y;
-                ((debris_f114_s *)lbl_80408404)[idx].unk13c = z;
-            }
-        }
-        if (v4 != NULL) {
-            f32 x = v4[0];
-            f32 y = v4[1];
-            f32 z = v4[2];
-            s32 idx = *handle;
-            if (idx != -1) {
-                ((debris_f114_s *)lbl_80408404)[idx].unk128 = x;
-                ((debris_f114_s *)lbl_80408404)[idx].unk12c = y;
-                ((debris_f114_s *)lbl_80408404)[idx].unk130 = z;
-            }
-            return idx;
-        }
-    }
-}
-
 f32 NuRandIntSeeded(s32 *);
+
 extern f32 lbl_804083C0;
 
 typedef struct debrisdef_ef6c_s {
@@ -1211,38 +357,6 @@ typedef struct debris_ef6c_s {
     f32 unk164;
 } debris_ef6c_s;
 
-void fn_8005EF6C(s32 arg0, f32 farg0) {
-    debris_ef6c_s *deb = (debris_ef6c_s *)arg0;
-    s32 frames = (s32)(farg0 * 60.0f);
-    if (deb != NULL) {
-        debrisdef_ef6c_s *def = ((debrisdef_ef6c_s **)lbl_804083FC)[deb->unk102];
-        f32 t;
-        if (def->unk2ed == 4) {
-            t = lbl_804083C0;
-        } else {
-            t = lbl_804083BC;
-        }
-        if (def->unk20 != 0.0f || def->unk28 != 0.0f) {
-            deb->unk160 = t;
-        } else {
-            f32 period = def->unk1c + def->unk24;
-            f32 base = period * (f32)(s32)(t / period);
-            if (def->unk2c == 7 && def->unk24 == 0.0f) {
-                deb->unk150 = (s16)((f32)frames * def->unk50);
-                deb->unk152 = (s16)((f32)frames * def->unk54);
-                deb->unk160 = base + period;
-            } else {
-                deb->unk160 = base + farg0 + period;
-            }
-            while (deb->unk160 > t) {
-                deb->unk160 -= period;
-            }
-        }
-        deb->unk164 = NuRandIntSeeded(&lbl_80408410) * def->unk20 + (deb->unk160 + def->unk1c);
-        deb->unk15c = -10.0f;
-    }
-}
-
 typedef struct debriscmd_s {
     void *obj;
     s32 unk04;
@@ -1270,11 +384,17 @@ typedef struct debristrash2_s {
 } debristrash2_s;
 
 extern debriscmd_s *lbl_8038E5D8[2][32];
+
 extern s32 lbl_804083CC;
+
 extern s32 lbl_804083D0;
+
 extern s32 lbl_8040AE74;
+
 extern debriscmd_s **lbl_8040AE78;
+
 extern s32 lbl_8040AE7C[2];
+
 extern debristrash2_s *lbl_8040AE90;
 
 static inline void cmd_unlink(debriscmd_s **head, debriscmd_s *node) {
@@ -1296,69 +416,6 @@ static inline void cmd_append(debriscmd_s **head, debriscmd_s *node) {
     node->next = NULL;
 }
 
-void fn_8005ECC8(void *arg0) {
-    s32 i;
-    for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
-        if (lbl_8040AE90[i].state == 0 && lbl_8040AE90[i].owner == arg0) {
-            s32 q, slot;
-            debriscmd_s *cmd;
-            s32 qidx, bidx;
-            debristrash2_s *tr;
-            s32 list_idx;
-            void *obj = lbl_8040AE90[i].obj;
-
-            for (q = 0; q < 2; q++) {
-                for (slot = 0; slot < 32; slot++) {
-                    debriscmd_s *cur = lbl_8038E5D8[q][slot];
-                    while (cur != NULL) {
-                        debriscmd_s *nxt = cur->next;
-                        if (cur->obj == obj) {
-                            cmd_unlink(&lbl_8038E5D8[q][slot], cur);
-                            lbl_8040AE78[--lbl_8040AE74] = cur;
-                            cur->obj = NULL;
-                        }
-                        cur = nxt;
-                    }
-                }
-            }
-
-            lbl_8040AE78[lbl_8040AE74]->obj = lbl_8040AE90[i].obj;
-            lbl_8040AE78[lbl_8040AE74]->unk04 = 0;
-            if (*(u8 *)((s8 *)arg0 + 0x2e) == 7) {
-                lbl_8040AE78[lbl_8040AE74]->unk08 = 9;
-            } else {
-                lbl_8040AE78[lbl_8040AE74]->unk08 = 2;
-            }
-            lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
-
-            cmd = lbl_8040AE78[lbl_8040AE74];
-            qidx = (*(u8 *)((s8 *)arg0 + 0x2ed) == 4);
-            bidx = (lbl_8040AE7C[qidx] + 4) & 31;
-            cmd_append(&lbl_8038E5D8[qidx][bidx], cmd);
-            lbl_8040AE74++;
-
-            tr = (debristrash2_s *)(i * 0x64 + (u32)lbl_8040AE90);
-            list_idx = *(s8 *)((s8 *)arg0 + 0x2ed);
-            if ((debristrash2_s *)lbl_8038E6D8[list_idx] == tr) {
-                debristrash2_s *nxt = tr->next;
-                lbl_8038E6D8[list_idx] = (debrisnode_s *)nxt;
-                if (nxt != NULL) {
-                    nxt->prev = NULL;
-                }
-            } else if (tr->prev != NULL) {
-                tr->prev->next = tr->next;
-                if (tr->next != NULL) {
-                    tr->next->prev = tr->prev;
-                }
-            }
-            tr->prev = NULL;
-            tr->next = NULL;
-            lbl_8040AE90[i].obj = NULL;
-            lbl_8040AE90[i].owner = NULL;
-        }
-    }
-}
-
 typedef struct debris_e80c_s {
     void *objs[0x20];
     u8 pad80[0x80];
@@ -1370,92 +427,6 @@ typedef struct debris_e80c_s {
     u8 unk276;
     u8 pad277[0x75];
 } debris_e80c_s;
-
-void fn_8005E80C(s32 *arg0) {
-    debris_e80c_s *d = (debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404);
-    s16 type = d->type;
-    if (type != 0) {
-        s8 *def = ((s8 **)lbl_804083FC)[type];
-        if (d->count != 0) {
-            s32 i;
-            s32 total;
-            for (i = 0; i < ((debris_e80c_s *)lbl_80408404)[*arg0].count; i++) {
-                s32 q, slot;
-                debriscmd_s *cmd;
-                s32 qidx, bidx;
-                void *obj = ((debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404))->objs[i];
-
-                for (q = 0; q < 2; q++) {
-                    for (slot = 0; slot < 32; slot++) {
-                        debriscmd_s *cur = lbl_8038E5D8[q][slot];
-                        while (cur != NULL) {
-                            debriscmd_s *nxt = cur->next;
-                            if (cur->obj == obj) {
-                                cmd_unlink(&lbl_8038E5D8[q][slot], cur);
-                                lbl_8040AE78[--lbl_8040AE74] = cur;
-                                cur->obj = NULL;
-                            }
-                            cur = nxt;
-                        }
-                    }
-                }
-
-                lbl_8040AE78[lbl_8040AE74]->obj = ((debris_e80c_s *)lbl_80408404)[*arg0].objs[i];
-                lbl_8040AE78[lbl_8040AE74]->unk04 = 0;
-                if (*(u8 *)(def + 0x2e) == 7) {
-                    lbl_8040AE78[lbl_8040AE74]->unk08 = 9;
-                } else {
-                    lbl_8040AE78[lbl_8040AE74]->unk08 = 2;
-                }
-                lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
-
-                cmd = lbl_8040AE78[lbl_8040AE74];
-                qidx = (*(u8 *)(def + 0x2ed) == 4);
-                bidx = (lbl_8040AE7C[qidx] + 4) & 31;
-                cmd_append(&lbl_8038E5D8[qidx][bidx], cmd);
-                lbl_8040AE74++;
-            }
-
-            total = lbl_804083CC + lbl_804083D0;
-            {
-                s32 j;
-                for (j = 0; j < total; j++) {
-                    debristrash2_s *tr = &lbl_8040AE90[j];
-                    if (tr->obj == ((debris_e80c_s *)lbl_80408404)[*arg0].objs[0]) {
-                        if (((debris_e80c_s *)lbl_80408404)[*arg0].unk276 != 0) {
-                            s32 list_idx = *(s8 *)(def + 0x2ed);
-                            if ((debristrash2_s *)lbl_8038E6D8[list_idx] == tr) {
-                                debristrash2_s *nxt = tr->next;
-                                lbl_8038E6D8[list_idx] = (debrisnode_s *)nxt;
-                                if (nxt != NULL) {
-                                    nxt->prev = NULL;
-                                }
-                            } else if (tr->prev != NULL) {
-                                tr->prev->next = tr->next;
-                                if (tr->next != NULL) {
-                                    tr->next->prev = tr->prev;
-                                }
-                            }
-                            tr->prev = NULL;
-                            tr->next = NULL;
-                        }
-                        tr->obj = NULL;
-                        tr->owner = NULL;
-                    }
-                }
-            }
-
-            for (i = 0; i < ((debris_e80c_s *)lbl_80408404)[*arg0].count; i++) {
-                ((debris_e80c_s *)lbl_80408404)[*arg0].objs[i] = NULL;
-            }
-            {
-                debris_e80c_s *d2 = (debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404);
-                d2->unk106 = 0;
-                d2->count = 0;
-            }
-        }
-    }
-}
 
 void fn_8006E3E0(void *);
 
@@ -1525,6 +496,836 @@ typedef struct debdef_s {
     f32 ramp_time;
     f32 unk414;
 } debdef_s;
+
+s32 fn_8000AEC4(f32);
+
+f32 NuSinApprox(s32);
+
+char *strcpy(char *, const char *);
+
+struct DebSetVec_8038E840 { s32 a, b, c; };
+
+struct DebSet_8038E840 {
+    s32 unk0;
+    s32 count2;
+    s32 count1;
+    u8 pad0C[0x1C - 0x0C];
+    char names2[8][16];
+    s32 a2[8];
+    s32 b2[8];
+    s32 c2[8];
+    struct DebSetVec_8038E840 v2[8];
+    u8 pad15C[0x180 - 0x15C];
+    char names1[8][16];
+    s32 x1[8];
+    u8 pad220[0x240 - 0x220];
+    f32 f1[8];
+    struct DebSetVec_8038E840 v1[8];
+    u8 pad2C0[0x2D4 - 0x2C0];
+};
+
+extern struct DebSet_8038E840 lbl_8038E840[];
+
+int strcmp(const char *, const char *);
+
+extern s32 lbl_804083F4;
+
+extern s32 lbl_8038E820[8];
+
+struct deb_named_def {
+    char name[0x11];
+    s8 group;
+};
+
+extern const f32 lbl_8019571C[];
+
+struct DebSpecial { void *scene; void *special; void *display; };
+
+struct DebScene { u8 pad0[0x20]; s32 numspecial; };
+
+extern struct DebScene *lbl_80408488;
+
+extern s32 lbl_8040AEBC;
+
+extern s32 lbl_8040AEC8;
+
+extern struct nuvec_s lbl_80399D80;
+
+extern const f32 lbl_80195808[];
+
+void fn_80021738(struct DebSpecial *, struct DebScene *, s32);
+
+void *fn_800133E4(struct DebSpecial *);
+
+static inline f32 DebSetDistSq(s32 set)
+{
+    struct nuvec_s d;
+    struct DebSpecial special;
+    struct nuvec_s *pos;
+
+    fn_80021738(&special, lbl_80408488, lbl_8038E840[set].unk0);
+    fn_800133E4(&special);
+    NuVecSub(&d, &lbl_80399D80, pos);
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
+
+struct DebTexDesc {
+    s32 type;
+    s32 width;
+    s32 height;
+    s32 pad0C[3];
+};
+
+struct DebMtl {
+    u8 pad0[0xB8];
+    u8 alphaMode;
+    u8 unkB9;
+    u8 unkBA;
+    u8 unkBB;
+    u8 unkBC;
+    u8 unkBD;
+    u8 unkBE;
+    u8 unkBF;
+    u8 unkC0;
+    u8 padC1[0xD0 - 0xC1];
+    f32 diffuse[3];
+    u8 padDC[0xF0 - 0xDC];
+    f32 unkF0;
+    s32 unkF4;
+};
+
+s32 NuPower2(s32);
+
+struct DebMtl *fn_80024BF0(s32);
+
+void fn_80024CD4(struct DebMtl *);
+
+s32 fn_80024F10(struct DebTexDesc *);
+
+extern const f32 lbl_801956F8[];
+
+extern const f32 lbl_801956FC[];
+
+extern s32 lbl_80408408;
+
+extern struct DebMtl *lbl_80408424;
+
+extern f32 lbl_8040A60C;
+
+extern f32 lbl_8040A610;
+
+extern s32 lbl_8040AD4C;
+
+extern s32 lbl_8040AD50;
+
+extern const f32 lbl_801956E0[];
+
+extern const f32 lbl_801956E4[];
+
+extern struct nuvec_s lbl_8038E794;
+
+struct deb_emitter_point {
+    struct nuvec_s pos;
+    struct nuvec_s vel;
+    f32 time;
+};
+
+struct deb_emitter_slot {
+    u8 unk00[0x102];
+    s16 definition;
+    u8 unk104[0x168 - 0x104];
+    struct deb_emitter_point points[8];
+    u8 unk248[0x2EC - 0x248];
+};
+
+struct deb_size_key {
+    f32 t;
+    f32 size;
+};
+
+struct deb_emitter_def {
+    u8 unk00[0xA0];
+    f32 gravity;
+    f32 lifetime;
+    u8 unkA8[0x2AC - 0xA8];
+    struct deb_size_key sizes[8];
+    s8 count;
+    u8 unk2ED;
+    u8 flags;
+};
+
+static inline f32 DebSubF(f32 a, f32 b)
+{
+    return a - b;
+}
+
+typedef struct deb_ring_s {
+    u8 pad0[0x102];
+    s16 type;
+    u8 pad104[0x148 - 0x104];
+    struct deb_ring_s *next;
+    struct deb_ring_s *prev;
+    u8 pad150[0x158 - 0x150];
+    s16 delay;
+    u8 pad15a[0x268 - 0x15A];
+    s16 timers[4];
+    u8 pad270[0x275 - 0x270];
+    u8 has_timers;
+} deb_ring_s;
+
+extern s32 lbl_8040AEB0;
+
+static inline void DebRingUnlink(deb_ring_s **head, deb_ring_s *node) {
+    deb_ring_s *prev = node->prev;
+    if (prev == NULL) {
+        deb_ring_s *next = node->next;
+        *head = next;
+        if (next != NULL) {
+            next->prev = prev;
+        }
+    } else {
+        prev->next = node->next;
+        if (node->next != NULL) {
+            node->next->prev = node->prev;
+        }
+    }
+    node->prev = NULL;
+    node->next = NULL;
+}
+
+static inline void DebRingPush(deb_ring_s **head, deb_ring_s *node) {
+    if (*head != NULL) {
+        (*head)->prev = node;
+    }
+    node->next = *head;
+    *head = node;
+}
+
+typedef struct deb_trail_pt_s {
+    struct nuvec_s pos;
+    struct nuvec_s v;
+    f32 time;
+} deb_trail_pt_s;
+
+typedef struct deb_trail_src_s {
+    struct nuvec_s pos;
+    u8 pad0c[4];
+    struct nuvec_s v;
+} deb_trail_src_s;
+
+typedef struct deb_trail_def_s {
+    u8 pad00[0x12];
+    s16 unk12;
+    s16 unk14;
+    u8 pad16[0x2E - 0x16];
+    u8 unk2e;
+    u8 pad2f[0xA4 - 0x2F];
+    f32 unka4;
+    u8 pada8[0x2EC - 0xA8];
+    s8 unk2ec;
+    u8 unk2ed;
+} deb_trail_def_s;
+
+typedef struct deb_trail_s {
+    u8 pad00[0x100];
+    s16 unk100;
+    s16 unk102;
+    s16 unk104;
+    u16 unk106;
+    u8 pad108[4];
+    s16 unk10c;
+    u16 unk10e;
+    struct nuvec_s pos;
+    u8 pad11c[0x140 - 0x11C];
+    deb_trail_src_s *(*callback)(struct deb_trail_s *, deb_trail_def_s *, f32);
+    u8 pad144[0x168 - 0x144];
+    deb_trail_pt_s pts[8];
+    s16 idx;
+    s16 skip;
+    f32 next_time;
+    u8 pad250[0x2E4 - 0x250];
+    f32 unk2e4;
+} deb_trail_s;
+
+extern f32 lbl_8019565C[];
+
+extern f32 lbl_80195668[];
+
+static inline void DebTrailSetCount(s8 *arg0, s32 arg1) {
+    s8 *t;
+
+    t = *(s8 **)(*(s16 *)(arg0 + 0x102) * 4 + lbl_804083FC);
+    *(u16 *)(arg0 + 0x10E) = arg1;
+    if (*(u8 *)(t + 0x2E) == 7) {
+        *(s16 *)(arg0 + 0x10C) = (arg1 + 0xB) / 12;
+    } else {
+        *(s16 *)(arg0 + 0x10C) = (arg1 + 0x1F) / 32;
+    }
+    if (*(s16 *)(arg0 + 0x10C) > 0x20) {
+        *(s16 *)(arg0 + 0x10C) = 0x20;
+        if (*(u8 *)(t + 0x2E) == 7) {
+            *(u16 *)(arg0 + 0x10E) = 0x180;
+        } else {
+            *(u16 *)(arg0 + 0x10E) = 0x400;
+        }
+    }
+    if (*(s16 *)(arg0 + 0x10C) == *(s16 *)(arg0 + 0x100)) {
+        *(u16 *)(arg0 + 0x106) = *(u16 *)(arg0 + 0x10E);
+    } else {
+        fn_8005DA6C(arg0);
+    }
+}
+
+f32 fn_8000ED40(f32);
+
+extern f32 lbl_80195670[];
+
+extern f32 lbl_80195674[];
+
+extern f32 lbl_80195678[];
+
+struct deb_bounds_def {
+    u8 unk00[0x1C];
+    f32 unk1C;
+    f32 unk20;
+    u8 unk24[0x24];
+    f32 unk48;
+    f32 unk4C;
+    f32 unk50;
+    f32 unk54;
+    struct nuvec_s offset;
+    struct nuvec_s angle;
+    u8 unk70[0x30];
+    f32 unkA0;
+    f32 unkA4;
+    u8 unkA8[0xA4];
+    f32 unk14C;
+};
+
+#define DEB_MAX(a, b) ((a) > (b) ? (a) : (b))
+
+void fn_80016660(s32, s32, s32 *);
+
+s32 fn_800166C4(s32, s32);
+
+s32 NuPortalClipTest(s32, struct nuvec_s *, s32, f32);
+
+void *NuCameraGetViewMtx(void);
+
+void fn_8000D134(struct numtx_s *, struct numtx_s *, struct numtx_s *);
+
+void NuAnimCurveSetEval(void *);
+
+s32 fn_80023628(struct nuvec_s *, struct nuvec_s *, struct numtx_s *, s32, f32);
+
+void fn_80026F0C(s32, s32, s32, struct numtx_s *, s32, f32, f32, f32, f32, f32);
+
+extern s32 lbl_8019567C[];
+
+extern const f32 lbl_80195680[];
+
+extern s32 lbl_8038E6EC[];
+
+extern s32 lbl_804084A4;
+
+struct deb_draw_obj {
+    u8 unk00[0x2C];
+    u8 unk2C;
+    u8 unk2D;
+    s8 unk2E;
+    u8 unk2F[9];
+    f32 unk38;
+    f32 unk3C;
+    u8 unk40[4];
+    f32 unk44;
+    u8 unk48[0xF8];
+    f32 unk140;
+    f32 unk144;
+    u8 unk148[0x160];
+    s32 unk2A8;
+    u8 unk2AC[0x43];
+    u8 unk2EF;
+    u8 unk2F0[0xD8];
+    s16 slots[8];
+};
+
+struct deb_slot_d9c0 {
+    s32 unk00[32];
+    u8 pad80[0x80];
+    s16 unk100;
+    s16 unk102;
+    s16 unk104;
+    s16 unk106;
+    s16 unk108;
+    s16 unk10A;
+    s16 unk10C;
+    s16 unk10E;
+    u8 pad110[0x162];
+    s16 unk272;
+    s8 unk274;
+    s8 unk275;
+    s8 unk276;
+    s8 unk277;
+    u8 pad278[4];
+    s32 unk27C;
+    u8 pad280[0x6C];
+};
+
+typedef union {
+    void *voidptr;
+    u32 intaddr;
+} deb_variptr_u;
+
+extern void (*fn_80009948(const char *, s32))(const char *, ...);
+
+extern void *fn_80039E78(void *, s32 *);
+
+extern void *fn_80039FAC(void *, s32 *);
+
+extern void *fn_8003A134(void *, s32 *);
+
+extern void *memset(void *, s32, u32);
+
+extern const char lbl_80195548[];
+
+extern const char lbl_80195578[];
+
+extern void **lbl_804083EC;
+
+extern s32 lbl_804083F8;
+
+extern debriscmd_s *lbl_8040AE84;
+
+extern void **lbl_8040AE88;
+
+extern void **lbl_8040AE8C;
+
+extern s32 lbl_8040AE98;
+
+/* Forward declarations for retail .text order */
+void fn_8005A3F8(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6);
+
+void fn_8005A42C(s32 a);
+
+s32 fn_8005A434(void);
+
+s16 fn_8005A43C(void);
+
+void fn_8005A560(void);
+
+s32 fn_8005A5B0(void);
+
+s32 fn_8005A5C8(void);
+
+s32 fn_8005A5E0(void);
+
+s32 fn_8005A5F8(s32 arg0);
+
+void fn_8005A65C(s32 arg0, s32 arg1);
+
+void fn_8005A6C4(s32 arg0, s32 arg1);
+
+void fn_8005A6F4(s32 arg0, s32 arg1);
+
+void fn_8005A72C(s32 arg0, f32 farg0, f32 farg1, f32 farg2);
+
+s32 fn_8005A7A4(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2);
+
+void fn_8005A7F8(s32 arg0, s32 *arg1, s32 *arg2);
+
+s32 fn_8005A82C(void);
+
+void fn_8005A834(u8* a);
+
+void FullReflect(void *arg0, void *arg1, void *arg2);
+
+void fn_8005A8D4(f32 x);
+
+void fn_8005A8DC(f32 x);
+
+debparticle_s *fn_8005ACFC(debinst_s *inst, debdef_s *def, f32 time);
+
+debparticle_s *fn_8005B0BC(debinst_s *inst, debdef_s *def, f32 time);
+
+debparticle_s *fn_8005B56C(debinst_s *inst, debdef_s *def, f32 time);
+
+debparticle_s *fn_8005B9DC(debinst_s *inst, debdef_s *def, f32 time);
+
+debparticle_s *fn_8005C29C(debinst_s *inst, debdef_s *def, f32 time);
+
+debparticle_s *fn_8005C6C8(debinst_s *inst, debdef_s *def, f32 time);
+
+void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2);
+
+void fn_8005D8BC(void);
+
+s16 fn_8005D9C0(void);
+
+void fn_8005ECC8(void *arg0);
+
+void fn_800608E0(s32 arg0, f32 farg0);
+
+void fn_80060BF8(struct deb_bounds_def *def, struct deb_transform_slot *slot);
+
+void fn_80062B38(void);
+
+s32 fn_800633A4(char *name, s8 group);
+
+s32 fn_80063A58(void *query, f32 value);
+
+void fn_80063BCC(void);
+
+void fn_80063D78(s32 *arg0);
+
+void fn_80063D9C(void);
+
+void fn_80063E14(void *arg0, s32 arg1, void *arg2, s32 arg3);
+
+void fn_80063E40(s32 arg0, void *arg1, s32 arg2, s16 arg3, s16 arg4);
+
+void fn_80063E64(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+
+void fn_80063F80(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+
+void fn_80064088(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY);
+
+void fn_800641F8(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5);
+
+void fn_8006436C(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value);
+
+void fn_80064424(s8 *arg0, s32 arg1);
+
+void fn_800644E4(s32 slot, s16 angleZ, s16 angleY);
+
+void fn_800645CC(s32 slot, struct numtx_s *source);
+
+void fn_80064670(s32 slot, struct numtx_s *source);
+
+void fn_80064730(s32 slot, s16 angleZ, s16 angleY, s16 angleX);
+
+void fn_80064830(s32 arg0, f32 farg0, f32 farg1, f32 farg2);
+
+void fn_80064860(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1);
+
+void fn_80064888(s32 arg0, f32 farg0);
+
+void fn_800648B4(s32 arg0, s32 arg1, s32 arg2, f32 farg0);
+
+void fn_800648D8(s32 arg0, s16 arg1);
+
+void fn_800648F4(s32 arg0, s32 arg1);
+
+void fn_8006497C(s32 a);
+
+void fn_80064984(void);
+
+void fn_800649FC(f32 x);
+
+void fn_80064A04(char *arg0, s8 arg1);
+
+s32 fn_80064A28(char *arg0);
+
+void fn_80064A50(s32 a);
+
+f32 fn_80064A58(struct nuvec_s *arg0);
+
+s32 fn_80064A94(s32 arg0, f32 farg0, f32 farg1);
+
+s32 fn_80064B40(s32 arg0, f32 farg0, f32 farg1);
+
+void fn_80064BEC(s32 a);
+
+void **fn_80064BF4(s32 arg0);
+
+void fn_80064C54(void *arg0, void **arg1);
+
+void AddChunkControlToStack(void *arg0, void **arg1);
+
+void fn_80064CD4(void *a, void *b, f32 c);
+
+void GenDebMomAdjFromPos(s32 pad0, s32 pad1, void *arg2);
+
+void GenDebMomAdjFromPosAll(s32 a, s32 b, f32* c);
+
+void GenDebMomAdjFromPosRev(s32 pad0, s32 pad1, void *arg2);
+
+void GenDebMomAdjFromSplash(s32 a, s32 b, f32* c);
+
+void GenDebMomAdjFromAshRock(s32 a, s32 b, f32* c);
+
+void GenDebMomAdjFromPosRevTree(void *key, struct deb_lifetime_params *effect, struct deb_particle_motion *particle);
+
+void fn_80065820(f32 minDist);
+
+void fn_800659B8(s32 set, s32 index);
+
+void fn_80065AE0(s32 set, s32 index);
+
+void fn_8005A3F8(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6) {
+    s32 sp8;
+    s32 spC;
+
+    TerrainInitEx(arg0, arg1, arg2, arg3, arg4, arg5, arg6, 0x1000, 0xC00, 0x100);
+}
+
+void fn_8005A42C(s32 a)
+{
+    lbl_8040AE4C = a;
+}
+
+s32 fn_8005A434(void)
+{
+    return lbl_8040AE4C;
+}
+
+s16 fn_8005A43C(void) {
+    void *temp_r11;
+
+    if ((s16) lbl_8040A5D4 != -1) {
+        temp_r11 = (lbl_8040A5D4 * 0x38) + *(s32 *)lbl_8040AE4C;
+        if ((s32) (*(s32 *)((s8 *)(temp_r11) + (0x2C))) == 1) {
+            return (*(s16 *)((s8 *)(temp_r11) + (0x30)));
+        }
+    }
+    return -1;
+}
+
+void fn_8005A560(void)
+{
+  int new_var;
+ do { lbl_8040A5E4 = 0; new_var = 0; lbl_8040A588 = new_var; lbl_8040A5E8 = new_var; lbl_8040A5A4 = 0; lbl_8040AE5C = NuScratchAlloc32(0x948); NuScratchRelease(); } while (0);
+  lbl_8040A5C4 = new_var;
+  lbl_8040AE4C = 0;
+}
+
+s32 fn_8005A5B0(void) {
+    if (lbl_8040A5A4 != NULL) {
+        return *(u8 *)((s8 *)lbl_8040A5A4 + 0x60);
+    }
+    return -1;
+}
+
+s32 fn_8005A5C8(void) {
+    if (lbl_8040A5AC != NULL) {
+        return *(u8 *)((s8 *)lbl_8040A5AC + 0x60);
+    }
+    return -1;
+}
+
+s32 fn_8005A5E0(void) {
+    if (lbl_8040A5A8 != NULL) {
+        return *(u8 *)((s8 *)lbl_8040A5A8 + 0x61);
+    }
+    return -1;
+}
+
+s32 fn_8005A5F8(s32 arg0) {
+    s32 i;
+    s32 r;
+    s8 *g;
+    s8 *p;
+
+    if (arg0 == -1) {
+        return -1;
+    }
+    r = -1;
+    i = 0;
+    g = (s8 *)lbl_8040AE4C;
+    goto check;
+next:
+    i++;
+check:
+    if (i < *(s32 *)(g + 0xA59C)) {
+        p = (s8 *)(i * 0x6C + *(s32 *)(g + 0x68));
+        if (*(s32 *)(p + 0x40) == 0 || *(s16 *)(p + 0x4A) != arg0) {
+            goto next;
+        }
+        r = i;
+    }
+    return r;
+}
+
+void fn_8005A65C(s32 arg0, s32 arg1) {
+    s8 *g;
+
+    g = (s8 *)lbl_8040AE4C;
+    if (g != NULL && arg0 >= 0 && arg0 < *(s32 *)(g + 0xA59C)) {
+        if (arg1 != 0) {
+            *(s32 *)(*(s16 *)(arg0 * 0x6C + *(s32 *)(g + 0x68) + 0x48) * 0x38 + *(s32 *)g + 0x2C) = 1;
+        } else {
+            *(s32 *)(*(s16 *)(arg0 * 0x6C + *(s32 *)(g + 0x68) + 0x48) * 0x38 + *(s32 *)g + 0x2C) = -1;
+        }
+    }
+}
+
+void fn_8005A6C4(s32 arg0, s32 arg1) {
+    if ((arg0 >= 0) && (arg0 < (s32) (*(s32 *)((s8 *)(lbl_8040AE4C) + (0xA59C))))) {
+        (*(s32 *)((s8 *)(((arg0 * 0x6C) + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))))) + (0x40))) = arg1;
+    }
+}
+
+void fn_8005A6F4(s32 arg0, s32 arg1) {
+    if ((arg0 >= 0) && (arg0 < (*(s32 *)((s8 *)(lbl_8040AE4C) + (0xA59C))))) {
+        ((struct DebBits_8005A6F4 *)((s8 *)((arg0 * 0x6C) + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68)))) + 0x4C))->flag = arg1;
+    }
+}
+
+void fn_8005A72C(s32 arg0, f32 farg0, f32 farg1, f32 farg2) {
+    if (arg0 >= 0 && arg0 < *(s32 *)((s8 *)lbl_8040AE4C + 0xA59C)) {
+        s8 *g = (s8 *)lbl_8040AE4C;
+        if (*(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x54) == lbl_80195420[0]) {
+            *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x58) = lbl_80195420[0];
+            *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x5C) = lbl_80195420[0];
+        }
+        g = (s8 *)lbl_8040AE4C;
+        *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x54) = farg0;
+        *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x60) = farg1;
+        *(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x64) = farg2;
+    }
+}
+
+s32 fn_8005A7A4(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2) {
+    s32 r;
+
+    if (lbl_8040A5C8 != -1) {
+        *arg0 = lbl_802B1568;
+        *arg1 = lbl_802B1574[0x60];
+        *arg2 = lbl_802B1574[0x61];
+    }
+    r = lbl_8040A5C8;
+    lbl_8040A5C8 = -1;
+    return r;
+}
+
+void fn_8005A7F8(s32 arg0, s32 *arg1, s32 *arg2) {
+    s32 temp_r11;
+
+    if (arg0 >= 0) {
+        temp_r11 = arg0 * 0x6C;
+        *arg1 = (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))) + temp_r11;
+        *arg2 = (*(s32 *)((s8 *)((temp_r11 + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))))) + (0x40)));
+    }
+}
+
+s32 fn_8005A82C(void)
+{
+    return lbl_8040A5D0;
+}
+
+void fn_8005A834(u8* a)
+{
+    a[0] = lbl_802B1504[96];
+    a[1] = lbl_802B1504[97];
+    a[2] = lbl_802B1504[98];
+    a[3] = lbl_802B1504[99];
+}
+
+void FullReflect(void *arg0, void *arg1, void *arg2) {
+    f32 temp_f13;
+    f32 temp_f8;
+    f32 temp_f9;
+
+    temp_f8 = (*(f32 *)((s8 *)(arg1) + (0)));
+    temp_f13 = (*(f32 *)((s8 *)(arg0) + (0)));
+    temp_f9 = ((*(f32 *)((s8 *)(arg0) + (8))) * -(*(f32 *)((s8 *)(arg1) + (8)))) + ((temp_f13 * -temp_f8) + ((*(f32 *)((s8 *)(arg0) + (4))) * -(*(f32 *)((s8 *)(arg1) + (4)))));
+    (*(f32 *)((s8 *)(arg2) + (0))) = (f32) ((2.0f * (temp_f13 * temp_f9)) + temp_f8);
+    (*(f32 *)((s8 *)(arg2) + (4))) = (f32) ((2.0f * ((*(f32 *)((s8 *)(arg0) + (4))) * temp_f9)) + (*(f32 *)((s8 *)(arg1) + (4))));
+    (*(f32 *)((s8 *)(arg2) + (8))) = (f32) ((2.0f * ((*(f32 *)((s8 *)(arg0) + (8))) * temp_f9)) + (*(f32 *)((s8 *)(arg1) + (8))));
+}
+
+void fn_8005A8D4(f32 x)
+{
+    lbl_8040A600 = x;
+}
+
+void fn_8005A8DC(f32 x)
+{
+    lbl_804083AC = x;
+}
+
+/* Retail .rodata 0x80195408..0x801954A4 (stripped/unmatched pool). */
+static const u32 unk_80195408[39] = {
+    0x49F42400, 0x3F800000, 0x49F42400, 0x3F800000, 0, 0, 0, 0x399D4952,
+    0x3F800000, 0, 0x399D4952, 0x399D4952, 0, 0, 0x3F400000, 0x3E800000,
+    0, 0, 0, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
+    0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69,
+    0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
+void *fn_8005A8E4(void *arg0, void *arg1, f32 time) {
+    debinst_s *inst = (debinst_s *)arg0;
+    debdef_s *def = (debdef_s *)arg1;
+    struct nuvec_s v;
+    struct nuvec_s offset;
+    debparticle_s *p;
+    s32 i;
+
+    if (inst->unk10a >= inst->unk106) {
+        inst->unk10a = 0;
+    }
+    if (def->unk2e == 7) {
+        p = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
+        p += (s16)(inst->unk10a % 12);
+    } else {
+        p = inst->chunks[inst->unk10a / 32]->particles;
+        p += (s16)(inst->unk10a % 32);
+    }
+    inst->unk10a++;
+    p->time = time;
+    inst->last_time = time;
+    p->inv_life = 64.0f / def->life;
+
+    NuVecScale(&offset, &def->unk64, time - inst->unk160);
+
+    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk58 - def->unk58;
+    v.y = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk5c - def->unk5c;
+    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk60 - def->unk60;
+    NuVecMtxTransform(&v, &v, &inst->mtx);
+    p->pos.x = v.x + offset.x;
+    p->pos.y = v.y + offset.y;
+    p->pos.z = v.z + offset.z;
+
+    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk4c - def->unk4c;
+    v.y = (2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk50 - def->unk50) + def->unk48;
+    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk54 - def->unk54;
+    NuVecMtxTransform(&v, &v, &inst->mtx);
+    p->vel.x = v.x;
+    p->vel.y = v.y;
+    p->vel.z = v.z;
+
+    if (inst->cb != NULL) {
+        inst->cb(inst, def, p);
+    }
+
+    p->pos.x += inst->pos_off.x;
+    p->pos.y += inst->pos_off.y;
+    p->pos.z += inst->pos_off.z;
+    p->vel.x += inst->vel_off.x;
+    p->vel.y += inst->vel_off.y;
+    p->vel.z += inst->vel_off.z;
+
+    for (i = 0; i < def->repeat_count; i++) {
+        debparticle_s *p2;
+        if (inst->unk10a >= inst->unk106) {
+            inst->unk10a = 0;
+        }
+        if (def->unk2e == 7) {
+            p2 = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
+            p2 += (s16)(inst->unk10a % 12);
+        } else {
+            p2 = inst->chunks[inst->unk10a / 32]->particles;
+            p2 += (s16)(inst->unk10a % 32);
+        }
+        inst->unk10a++;
+        *p2 = *p;
+        p2->time += (f32)(i + 1) * def->repeat_dt;
+    }
+
+    if (def->unk2a8 == 0) {
+        fn_8006E3E0(def);
+    }
+    return p;
+}
 
 debparticle_s *fn_8005ACFC(debinst_s *inst, debdef_s *def, f32 time) {
     struct nuvec_s v;
@@ -1600,248 +1401,6 @@ debparticle_s *fn_8005ACFC(debinst_s *inst, debdef_s *def, f32 time) {
         }
         base = inst->chunks[inst->unk10a / 32]->particles;
         p2 = &base[(s16)(inst->unk10a % 32)];
-        inst->unk10a++;
-        *p2 = *p;
-        p2->time += (f32)(i + 1) * def->repeat_dt;
-    }
-
-    if (def->unk2a8 == 0) {
-        fn_8006E3E0(def);
-    }
-    return p;
-}
-
-s32 fn_8000AEC4(f32);
-
-debparticle_s *fn_8005B9DC(debinst_s *inst, debdef_s *def, f32 time) {
-    struct nuvec_s v;
-    struct numtx_s m;
-    debparticle_s *p;
-    s32 rot_y;
-    s32 i;
-
-    if (inst->unk10a >= inst->unk106) {
-        inst->unk10a = 0;
-    }
-    if (def->unk2e == 7) {
-        p = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
-        p += (s16)(inst->unk10a % 12);
-    } else {
-        p = inst->chunks[inst->unk10a / 32]->particles;
-        p += (s16)(inst->unk10a % 32);
-    }
-    inst->unk10a++;
-    p->time = time;
-    inst->last_time = time;
-    p->inv_life = 64.0f / def->life;
-
-    v.x = NuFsqrt(NuRandIntSeeded(&lbl_80408410));
-    v.z = 0.0f;
-    v.y = 0.0f;
-    rot_y = (s32)(NuRandIntSeeded(&lbl_80408410) * 65536.0f);
-    NuVecRotateZ(&v, &v, fn_8000AEC4(2.0f * NuRandIntSeeded(&lbl_80408410) - 1.0f));
-    NuVecRotateY(&v, &v, rot_y);
-    NuMtxSetIdentity(&m);
-    m._00 = def->unk58;
-    m._11 = def->unk5c;
-    m._22 = def->unk60;
-    NuVecMtxTransform(&v, &v, &m);
-    NuVecMtxTransform(&v, &v, &inst->mtx);
-    p->pos.x = v.x;
-    p->pos.y = v.y;
-    p->pos.z = v.z;
-
-    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk4c - def->unk4c;
-    v.y = (2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk50 - def->unk50) + def->unk48;
-    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk54 - def->unk54;
-    NuVecMtxTransform(&v, &v, &inst->mtx);
-    p->vel.x = v.x;
-    p->vel.y = v.y;
-    p->vel.z = v.z;
-
-    if (inst->cb != NULL) {
-        inst->cb(inst, def, p);
-    }
-
-    p->pos.x += inst->pos_off.x;
-    p->pos.y += inst->pos_off.y;
-    p->pos.z += inst->pos_off.z;
-    p->vel.x += inst->vel_off.x;
-    p->vel.y += inst->vel_off.y;
-    p->vel.z += inst->vel_off.z;
-
-    for (i = 0; i < def->repeat_count; i++) {
-        debparticle_s *p2;
-        if (inst->unk10a >= inst->unk106) {
-            inst->unk10a = 0;
-        }
-        if (def->unk2e == 7) {
-            p2 = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
-            p2 += (s16)(inst->unk10a % 12);
-        } else {
-            p2 = inst->chunks[inst->unk10a / 32]->particles;
-            p2 += (s16)(inst->unk10a % 32);
-        }
-        inst->unk10a++;
-        *p2 = *p;
-        p2->time += (f32)(i + 1) * def->repeat_dt;
-    }
-
-    if (def->unk2a8 == 0) {
-        fn_8006E3E0(def);
-    }
-    return p;
-}
-
-debparticle_s *fn_8005C29C(debinst_s *inst, debdef_s *def, f32 time) {
-    struct nuvec_s v;
-    struct nuvec_s dir = {1.0f, 0.0f, 0.0f};
-    struct nuvec_s plane_pt;
-    struct nuvec_s end_pos;
-    struct nuvec_s d0;
-    struct nuvec_s d1;
-    debchunk_s *chunk;
-    debparticle_s *p;
-    f32 dot0, dot1;
-
-    if (inst->unk10a >= inst->unk106) {
-        inst->unk10a = 0;
-    }
-    if (def->unk2e == 7) {
-        return NULL;
-    }
-    chunk = inst->chunks[inst->unk10a / 32];
-    p = &chunk->particles[(s16)(inst->unk10a % 32)];
-    p->time = time;
-    inst->last_time = time;
-    p->inv_life = 64.0f / def->life;
-
-    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk58 - def->unk58;
-    v.y = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk5c - def->unk5c;
-    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk60 - def->unk60;
-    NuVecMtxTransform(&v, &v, &inst->mtx);
-    p->pos.x = v.x;
-    p->pos.y = v.y;
-    p->pos.z = v.z;
-
-    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk4c - def->unk4c;
-    v.y = (2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk50 - def->unk50) + def->unk48;
-    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk54 - def->unk54;
-    NuVecMtxTransform(&v, &v, &inst->mtx);
-    p->vel.x = v.x;
-    p->vel.y = v.y;
-    p->vel.z = v.z;
-
-    NuVecRotateY(&dir, &dir, inst->unk25e);
-    NuVecScale(&plane_pt, &dir, inst->unk260);
-    end_pos.x = p->pos.x + def->life * p->vel.x;
-    end_pos.y = 0.0f;
-    end_pos.z = p->pos.z + def->life * p->vel.z;
-    NuVecSub(&d0, &plane_pt, &p->pos);
-    NuVecSub(&d1, &plane_pt, &end_pos);
-    dot0 = d0.x * dir.x + d0.z * dir.z;
-    dot1 = d1.x * dir.x + d1.z * dir.z;
-    if ((dot0 < 0.0f && dot1 > 0.0f) || (dot0 > 0.0f && dot1 < 0.0f)) {
-        f32 t = def->life * ((0.0f - dot0) / (dot1 - dot0));
-        if (lbl_8040AE74 < lbl_804083CC + lbl_804083D0) {
-            lbl_8040AE78[lbl_8040AE74]->obj = chunk;
-            lbl_8040AE78[lbl_8040AE74]->unk04 = (s32)(t * 60.0f);
-            lbl_8040AE78[lbl_8040AE74]->unk08 = 6;
-            lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
-            lbl_8040AE78[lbl_8040AE74]->unk1c = inst->unk102;
-            lbl_8040AE78[lbl_8040AE74]->unk20 = inst->unk25e;
-            lbl_8040AE78[lbl_8040AE74]->unk1e = 0;
-            lbl_8040AE78[lbl_8040AE74]->unk24 = inst->unk260;
-            lbl_8040AE78[lbl_8040AE74]->unk28 = inst->unk264;
-            lbl_8040AE78[lbl_8040AE74]->unk14 = (s16)(inst->unk10a % 32);
-            lbl_8040AE78[lbl_8040AE74]->unk18 = t;
-            AddChunkControlToStack(lbl_8040AE78[lbl_8040AE74], (void **)&lbl_8038E5D8[0][lbl_8040AE7C[0]]);
-            lbl_8040AE74++;
-        }
-    }
-
-    if (inst->cb != NULL) {
-        inst->cb(inst, def, p);
-    }
-    inst->unk10a++;
-
-    p->pos.x += inst->pos_off.x;
-    p->pos.y += inst->pos_off.y;
-    p->pos.z += inst->pos_off.z;
-    p->vel.x += inst->vel_off.x;
-    p->vel.y += inst->vel_off.y;
-    p->vel.z += inst->vel_off.z;
-
-    if (def->unk2a8 == 0) {
-        fn_8006E3E0(def);
-    }
-    return p;
-}
-
-void *fn_8005A8E4(void *arg0, void *arg1, f32 time) {
-    debinst_s *inst = (debinst_s *)arg0;
-    debdef_s *def = (debdef_s *)arg1;
-    struct nuvec_s v;
-    struct nuvec_s offset;
-    debparticle_s *p;
-    s32 i;
-
-    if (inst->unk10a >= inst->unk106) {
-        inst->unk10a = 0;
-    }
-    if (def->unk2e == 7) {
-        p = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
-        p += (s16)(inst->unk10a % 12);
-    } else {
-        p = inst->chunks[inst->unk10a / 32]->particles;
-        p += (s16)(inst->unk10a % 32);
-    }
-    inst->unk10a++;
-    p->time = time;
-    inst->last_time = time;
-    p->inv_life = 64.0f / def->life;
-
-    NuVecScale(&offset, &def->unk64, time - inst->unk160);
-
-    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk58 - def->unk58;
-    v.y = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk5c - def->unk5c;
-    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk60 - def->unk60;
-    NuVecMtxTransform(&v, &v, &inst->mtx);
-    p->pos.x = v.x + offset.x;
-    p->pos.y = v.y + offset.y;
-    p->pos.z = v.z + offset.z;
-
-    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk4c - def->unk4c;
-    v.y = (2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk50 - def->unk50) + def->unk48;
-    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk54 - def->unk54;
-    NuVecMtxTransform(&v, &v, &inst->mtx);
-    p->vel.x = v.x;
-    p->vel.y = v.y;
-    p->vel.z = v.z;
-
-    if (inst->cb != NULL) {
-        inst->cb(inst, def, p);
-    }
-
-    p->pos.x += inst->pos_off.x;
-    p->pos.y += inst->pos_off.y;
-    p->pos.z += inst->pos_off.z;
-    p->vel.x += inst->vel_off.x;
-    p->vel.y += inst->vel_off.y;
-    p->vel.z += inst->vel_off.z;
-
-    for (i = 0; i < def->repeat_count; i++) {
-        debparticle_s *p2;
-        if (inst->unk10a >= inst->unk106) {
-            inst->unk10a = 0;
-        }
-        if (def->unk2e == 7) {
-            p2 = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
-            p2 += (s16)(inst->unk10a % 12);
-        } else {
-            p2 = inst->chunks[inst->unk10a / 32]->particles;
-            p2 += (s16)(inst->unk10a % 32);
-        }
         inst->unk10a++;
         *p2 = *p;
         p2->time += (f32)(i + 1) * def->repeat_dt;
@@ -1941,7 +1500,9 @@ debparticle_s *fn_8005B0BC(debinst_s *inst, debdef_s *def, f32 time) {
     return p;
 }
 
-f32 NuSinApprox(s32);
+
+/* Retail .rodata 0x801954D0..0x801954D4 (4/8B pool gap). */
+static inline const char *unk_801954D0_stub(void) { return "001"; }
 
 debparticle_s *fn_8005B56C(debinst_s *inst, debdef_s *def, f32 time) {
     struct nuvec_s v;
@@ -2019,6 +1580,177 @@ debparticle_s *fn_8005B56C(debinst_s *inst, debdef_s *def, f32 time) {
         *p2 = *p;
         p2->time += (f32)(i + 1) * def->repeat_dt;
     }
+
+    if (def->unk2a8 == 0) {
+        fn_8006E3E0(def);
+    }
+    return p;
+}
+
+debparticle_s *fn_8005B9DC(debinst_s *inst, debdef_s *def, f32 time) {
+    struct nuvec_s v;
+    struct numtx_s m;
+    debparticle_s *p;
+    s32 rot_y;
+    s32 i;
+
+    if (inst->unk10a >= inst->unk106) {
+        inst->unk10a = 0;
+    }
+    if (def->unk2e == 7) {
+        p = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
+        p += (s16)(inst->unk10a % 12);
+    } else {
+        p = inst->chunks[inst->unk10a / 32]->particles;
+        p += (s16)(inst->unk10a % 32);
+    }
+    inst->unk10a++;
+    p->time = time;
+    inst->last_time = time;
+    p->inv_life = 64.0f / def->life;
+
+    v.x = NuFsqrt(NuRandIntSeeded(&lbl_80408410));
+    v.z = 0.0f;
+    v.y = 0.0f;
+    rot_y = (s32)(NuRandIntSeeded(&lbl_80408410) * 65536.0f);
+    NuVecRotateZ(&v, &v, fn_8000AEC4(2.0f * NuRandIntSeeded(&lbl_80408410) - 1.0f));
+    NuVecRotateY(&v, &v, rot_y);
+    NuMtxSetIdentity(&m);
+    m._00 = def->unk58;
+    m._11 = def->unk5c;
+    m._22 = def->unk60;
+    NuVecMtxTransform(&v, &v, &m);
+    NuVecMtxTransform(&v, &v, &inst->mtx);
+    p->pos.x = v.x;
+    p->pos.y = v.y;
+    p->pos.z = v.z;
+
+    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk4c - def->unk4c;
+    v.y = (2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk50 - def->unk50) + def->unk48;
+    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk54 - def->unk54;
+    NuVecMtxTransform(&v, &v, &inst->mtx);
+    p->vel.x = v.x;
+    p->vel.y = v.y;
+    p->vel.z = v.z;
+
+    if (inst->cb != NULL) {
+        inst->cb(inst, def, p);
+    }
+
+    p->pos.x += inst->pos_off.x;
+    p->pos.y += inst->pos_off.y;
+    p->pos.z += inst->pos_off.z;
+    p->vel.x += inst->vel_off.x;
+    p->vel.y += inst->vel_off.y;
+    p->vel.z += inst->vel_off.z;
+
+    for (i = 0; i < def->repeat_count; i++) {
+        debparticle_s *p2;
+        if (inst->unk10a >= inst->unk106) {
+            inst->unk10a = 0;
+        }
+        if (def->unk2e == 7) {
+            p2 = inst->chunks[(s16)(inst->unk10a / 12)]->particles;
+            p2 += (s16)(inst->unk10a % 12);
+        } else {
+            p2 = inst->chunks[inst->unk10a / 32]->particles;
+            p2 += (s16)(inst->unk10a % 32);
+        }
+        inst->unk10a++;
+        *p2 = *p;
+        p2->time += (f32)(i + 1) * def->repeat_dt;
+    }
+
+    if (def->unk2a8 == 0) {
+        fn_8006E3E0(def);
+    }
+    return p;
+}
+
+
+/* Retail .rodata 0x80195508..0x80195518 (stripped/unmatched pool). */
+static const u32 unk_80195508[4] = {
+    0x42800000, 0, 0x40800000, 0x42700000,
+};
+
+debparticle_s *fn_8005C29C(debinst_s *inst, debdef_s *def, f32 time) {
+    struct nuvec_s v;
+    struct nuvec_s dir = {1.0f, 0.0f, 0.0f};
+    struct nuvec_s plane_pt;
+    struct nuvec_s end_pos;
+    struct nuvec_s d0;
+    struct nuvec_s d1;
+    debchunk_s *chunk;
+    debparticle_s *p;
+    f32 dot0, dot1;
+
+    if (inst->unk10a >= inst->unk106) {
+        inst->unk10a = 0;
+    }
+    if (def->unk2e == 7) {
+        return NULL;
+    }
+    chunk = inst->chunks[inst->unk10a / 32];
+    p = &chunk->particles[(s16)(inst->unk10a % 32)];
+    p->time = time;
+    inst->last_time = time;
+    p->inv_life = 64.0f / def->life;
+
+    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk58 - def->unk58;
+    v.y = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk5c - def->unk5c;
+    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk60 - def->unk60;
+    NuVecMtxTransform(&v, &v, &inst->mtx);
+    p->pos.x = v.x;
+    p->pos.y = v.y;
+    p->pos.z = v.z;
+
+    v.x = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk4c - def->unk4c;
+    v.y = (2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk50 - def->unk50) + def->unk48;
+    v.z = 2.0f * NuRandIntSeeded(&lbl_80408410) * def->unk54 - def->unk54;
+    NuVecMtxTransform(&v, &v, &inst->mtx);
+    p->vel.x = v.x;
+    p->vel.y = v.y;
+    p->vel.z = v.z;
+
+    NuVecRotateY(&dir, &dir, inst->unk25e);
+    NuVecScale(&plane_pt, &dir, inst->unk260);
+    end_pos.x = p->pos.x + def->life * p->vel.x;
+    end_pos.y = 0.0f;
+    end_pos.z = p->pos.z + def->life * p->vel.z;
+    NuVecSub(&d0, &plane_pt, &p->pos);
+    NuVecSub(&d1, &plane_pt, &end_pos);
+    dot0 = d0.x * dir.x + d0.z * dir.z;
+    dot1 = d1.x * dir.x + d1.z * dir.z;
+    if ((dot0 < 0.0f && dot1 > 0.0f) || (dot0 > 0.0f && dot1 < 0.0f)) {
+        f32 t = def->life * ((0.0f - dot0) / (dot1 - dot0));
+        if (lbl_8040AE74 < lbl_804083CC + lbl_804083D0) {
+            lbl_8040AE78[lbl_8040AE74]->obj = chunk;
+            lbl_8040AE78[lbl_8040AE74]->unk04 = (s32)(t * 60.0f);
+            lbl_8040AE78[lbl_8040AE74]->unk08 = 6;
+            lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
+            lbl_8040AE78[lbl_8040AE74]->unk1c = inst->unk102;
+            lbl_8040AE78[lbl_8040AE74]->unk20 = inst->unk25e;
+            lbl_8040AE78[lbl_8040AE74]->unk1e = 0;
+            lbl_8040AE78[lbl_8040AE74]->unk24 = inst->unk260;
+            lbl_8040AE78[lbl_8040AE74]->unk28 = inst->unk264;
+            lbl_8040AE78[lbl_8040AE74]->unk14 = (s16)(inst->unk10a % 32);
+            lbl_8040AE78[lbl_8040AE74]->unk18 = t;
+            AddChunkControlToStack(lbl_8040AE78[lbl_8040AE74], (void **)&lbl_8038E5D8[0][lbl_8040AE7C[0]]);
+            lbl_8040AE74++;
+        }
+    }
+
+    if (inst->cb != NULL) {
+        inst->cb(inst, def, p);
+    }
+    inst->unk10a++;
+
+    p->pos.x += inst->pos_off.x;
+    p->pos.y += inst->pos_off.y;
+    p->pos.z += inst->pos_off.z;
+    p->vel.x += inst->vel_off.x;
+    p->vel.y += inst->vel_off.y;
+    p->vel.z += inst->vel_off.z;
 
     if (def->unk2a8 == 0) {
         fn_8006E3E0(def);
@@ -2111,556 +1843,448 @@ debparticle_s *fn_8005C6C8(debinst_s *inst, debdef_s *def, f32 time) {
     return p;
 }
 
-char *strcpy(char *, const char *);
-
-struct DebSetVec_8038E840 { s32 a, b, c; };
-
-struct DebSet_8038E840 {
-    s32 unk0;
-    s32 count2;
-    s32 count1;
-    u8 pad0C[0x1C - 0x0C];
-    char names2[8][16];
-    s32 a2[8];
-    s32 b2[8];
-    s32 c2[8];
-    struct DebSetVec_8038E840 v2[8];
-    u8 pad15C[0x180 - 0x15C];
-    char names1[8][16];
-    s32 x1[8];
-    u8 pad220[0x240 - 0x220];
-    f32 f1[8];
-    struct DebSetVec_8038E840 v1[8];
-    u8 pad2C0[0x2D4 - 0x2C0];
-};
-
-extern struct DebSet_8038E840 lbl_8038E840[];
-
-void fn_800659B8(s32 set, s32 index) {
+void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
+    s32 size;
     s32 i;
+    s32 rem;
+    u32 cur;
+    u32 end = arg1->intaddr;
 
-    for (i = index; i < lbl_8038E840[set].count1 - 1; i++) {
-        lbl_8038E840[set].x1[i] = lbl_8038E840[set].x1[i + 1];
-        lbl_8038E840[set].f1[i] = lbl_8038E840[set].f1[i + 1];
-        lbl_8038E840[set].v1[i] = lbl_8038E840[set].v1[i + 1];
-        strcpy(lbl_8038E840[set].names1[i], lbl_8038E840[set].names1[i + 1]);
+    lbl_804083CC = arg2;
+    memset(lbl_8040AE84, 0, (arg2 + lbl_804083D0) * 2 * sizeof(debriscmd_s));
+    memset(lbl_8040AE78, 0, (lbl_804083CC + lbl_804083D0) * 2 * sizeof(debriscmd_s *));
+    memset(lbl_8040AE88, 0, lbl_804083CC * sizeof(void *));
+    memset(lbl_8040AE8C, 0, lbl_804083D0 * sizeof(void *));
+    memset(lbl_8040AE90, 0, (lbl_804083CC + lbl_804083D0) * sizeof(debristrash2_s));
+
+    arg0->intaddr = (arg0->intaddr + 0xF) & ~0xF;
+    cur = arg0->intaddr;
+    rem = lbl_804083CC * 0x430;
+    for (i = 0; i < lbl_804083CC; i++) {
+        size = rem;
+        lbl_8040AE88[i] = fn_80039E78((void *)cur, &size);
+        cur += size;
+        rem -= size;
     }
-    lbl_8038E840[set].count1--;
+
+    rem = lbl_804083D0 * 0x1B0;
+    for (i = 0; i < lbl_804083D0; i++) {
+        size = rem;
+        lbl_8040AE8C[i] = fn_80039FAC((void *)cur, &size);
+        cur += size;
+        rem -= size;
+    }
+
+    lbl_8040AE98 = 0;
+    lbl_8040AE94 = 0;
+    for (i = 0; i < lbl_804083F8; i++) {
+        lbl_804083EC[i] = fn_8003A134((void *)cur, &size);
+        cur += size;
+    }
+
+    arg0->intaddr = cur;
+    if (cur > end) {
+        fn_80009948(lbl_80195548, 0x9D0)(lbl_80195578, arg0->intaddr - end);
+    }
+
+    for (i = 0; i < 32; i++) {
+        lbl_8038E5D8[0][i] = NULL;
+        lbl_8038E5D8[1][i] = NULL;
+    }
+    lbl_8040AE7C[0] = 0;
+    lbl_8040AE7C[1] = 0;
+
+    for (i = 0; i < (lbl_804083CC + lbl_804083D0) * 2; i++) {
+        lbl_8040AE78[i] = &lbl_8040AE84[i];
+    }
+    lbl_8040AE74 = 0;
+
+    for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
+        lbl_8040AE90[i].obj = NULL;
+        lbl_8040AE90[i].owner = NULL;
+        lbl_8040AE90[i].state = 0;
+        lbl_8040AE90[i].prev = NULL;
+        lbl_8040AE90[i].next = NULL;
+    }
+
+    for (i = 4; i >= 0; i--) {
+        lbl_8038E6D8[i] = NULL;
+    }
 }
 
-void fn_80065AE0(s32 set, s32 index) {
-    s32 i;
-
-    for (i = index; i < lbl_8038E840[set].count2 - 1; i++) {
-        lbl_8038E840[set].a2[i] = lbl_8038E840[set].a2[i + 1];
-        lbl_8038E840[set].b2[i] = lbl_8038E840[set].b2[i + 1];
-        lbl_8038E840[set].c2[i] = lbl_8038E840[set].c2[i + 1];
-        lbl_8038E840[set].v2[i] = lbl_8038E840[set].v2[i + 1];
-        strcpy(lbl_8038E840[set].names2[i], lbl_8038E840[set].names2[i + 1]);
-    }
-    lbl_8038E840[set].count2--;
-}
-
-int strcmp(const char *, const char *);
-extern s32 lbl_804083F4;
-extern s32 lbl_8038E820[8];
-
-struct deb_named_def {
-    char name[0x11];
-    s8 group;
+/* Retail .rodata 0x80195548..0x801955D4 (stripped/unmatched pool). */
+static const u32 unk_80195548[35] = {
+    0x2E2E2F67, 0x616D6561, 0x70692E6C, 0x65676F67, 0x632F6761, 0x6D656C69, 0x622F6E67, 0x635F6F62,
+    0x6A2F2E2E, 0x2F646562, 0x7269732E, 0x63000000, 0x44656272, 0x69735472, 0x61736861, 0x626C6553,
+    0x65747570, 0x202D2074, 0x72617368, 0x20627566, 0x66657220, 0x69732074, 0x6F6F2073, 0x6D616C6C,
+    0x20627920, 0x25642062, 0x79746573, 0, 0x3F800000, 0x3F7FBE77, 0x3E800000, 0,
+    0x43300000, 0x80000000, 0x49000000,
 };
 
-s32 fn_800633A4(char *name, s8 group) {
-    s32 i;
-    struct deb_named_def *def;
+void fn_8005D8BC(void) {
+    s32 start = lbl_80408418;
+    debrisnode_s *node;
+    while (lbl_8038E6D8[lbl_80408418] == NULL) {
+        lbl_80408418++;
+        if (lbl_80408418 > 4) {
+            lbl_80408418 = 0;
+        }
+        if (lbl_80408418 == start) {
+            break;
+        }
+    }
+    if (lbl_8038E6D8[lbl_80408418] != NULL) {
+        node = lbl_8038E6D8[lbl_80408414];
+        while (node != NULL) {
+            s8 *deb = node->deb;
+            if (deb != NULL && *(u8 *)(deb + 0x278) != 0) {
+                f32 v = *(f32 *)(deb + 0x2dc) * 500.0f + (f32)(s32)*(u16 *)(deb + 0x2e8);
+                if (v > 65535.0f) {
+                    v = 65535.0f;
+                }
+                node->unk60 = (s16)v;
+            }
+            node = node->next;
+        }
+    }
+}
 
-    if (group >= 0 && group < 8 && lbl_8038E820[group] != 0) {
-        for (i = 1; i < lbl_804083F4; i++) {
-            def = ((struct deb_named_def **)lbl_804083FC)[i];
-            if (def != NULL && def->group == group && strcmp(def->name, name) == 0) {
-                return i;
+s16 fn_8005D9C0(void) {
+    s16 slot;
+    s32 i;
+    struct deb_slot_d9c0 *p;
+
+    if (lbl_8040AEB4 >= lbl_804083F0) {
+        return -1;
+    }
+    slot = lbl_804083E0[lbl_8040AEB4];
+    lbl_8040AEB4++;
+    for (i = 31; i >= 0; i--) {
+        ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk00[i] = 0;
+    }
+    p = (struct deb_slot_d9c0 *)(slot * 0x2EC + lbl_80408404);
+    p->unk100 = 0;
+    p->unk10A = 0;
+    p->unk106 = 0;
+    p->unk10C = 0;
+    p->unk10E = 0;
+    p->unk108 = 0;
+    p->unk272 = -1;
+    p->unk27C = 0;
+    p->unk274 = 1;
+    ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk276 = 1;
+    ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk277 = 1;
+    return slot;
+}
+
+void fn_8005E80C(s32 *arg0) {
+    debris_e80c_s *d = (debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404);
+    s16 type = d->type;
+    if (type != 0) {
+        s8 *def = ((s8 **)lbl_804083FC)[type];
+        if (d->count != 0) {
+            s32 i;
+            s32 total;
+            for (i = 0; i < ((debris_e80c_s *)lbl_80408404)[*arg0].count; i++) {
+                s32 q, slot;
+                debriscmd_s *cmd;
+                s32 qidx, bidx;
+                void *obj = ((debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404))->objs[i];
+
+                for (q = 0; q < 2; q++) {
+                    for (slot = 0; slot < 32; slot++) {
+                        debriscmd_s *cur = lbl_8038E5D8[q][slot];
+                        while (cur != NULL) {
+                            debriscmd_s *nxt = cur->next;
+                            if (cur->obj == obj) {
+                                cmd_unlink(&lbl_8038E5D8[q][slot], cur);
+                                lbl_8040AE78[--lbl_8040AE74] = cur;
+                                cur->obj = NULL;
+                            }
+                            cur = nxt;
+                        }
+                    }
+                }
+
+                lbl_8040AE78[lbl_8040AE74]->obj = ((debris_e80c_s *)lbl_80408404)[*arg0].objs[i];
+                lbl_8040AE78[lbl_8040AE74]->unk04 = 0;
+                if (*(u8 *)(def + 0x2e) == 7) {
+                    lbl_8040AE78[lbl_8040AE74]->unk08 = 9;
+                } else {
+                    lbl_8040AE78[lbl_8040AE74]->unk08 = 2;
+                }
+                lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
+
+                cmd = lbl_8040AE78[lbl_8040AE74];
+                qidx = (*(u8 *)(def + 0x2ed) == 4);
+                bidx = (lbl_8040AE7C[qidx] + 4) & 31;
+                cmd_append(&lbl_8038E5D8[qidx][bidx], cmd);
+                lbl_8040AE74++;
+            }
+
+            total = lbl_804083CC + lbl_804083D0;
+            {
+                s32 j;
+                for (j = 0; j < total; j++) {
+                    debristrash2_s *tr = &lbl_8040AE90[j];
+                    if (tr->obj == ((debris_e80c_s *)lbl_80408404)[*arg0].objs[0]) {
+                        if (((debris_e80c_s *)lbl_80408404)[*arg0].unk276 != 0) {
+                            s32 list_idx = *(s8 *)(def + 0x2ed);
+                            if ((debristrash2_s *)lbl_8038E6D8[list_idx] == tr) {
+                                debristrash2_s *nxt = tr->next;
+                                lbl_8038E6D8[list_idx] = (debrisnode_s *)nxt;
+                                if (nxt != NULL) {
+                                    nxt->prev = NULL;
+                                }
+                            } else if (tr->prev != NULL) {
+                                tr->prev->next = tr->next;
+                                if (tr->next != NULL) {
+                                    tr->next->prev = tr->prev;
+                                }
+                            }
+                            tr->prev = NULL;
+                            tr->next = NULL;
+                        }
+                        tr->obj = NULL;
+                        tr->owner = NULL;
+                    }
+                }
+            }
+
+            for (i = 0; i < ((debris_e80c_s *)lbl_80408404)[*arg0].count; i++) {
+                ((debris_e80c_s *)lbl_80408404)[*arg0].objs[i] = NULL;
+            }
+            {
+                debris_e80c_s *d2 = (debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404);
+                d2->unk106 = 0;
+                d2->count = 0;
             }
         }
     }
-    for (i = 1; i < lbl_804083F4; i++) {
-        if (((struct deb_named_def **)lbl_804083FC)[i] != NULL
-            && ((((struct deb_named_def **)lbl_804083FC)[i]->group == 0 && lbl_8038E820[0] != 0)
-                || (((struct deb_named_def **)lbl_804083FC)[i]->group == 1 && lbl_8038E820[1] != 0))
-            && strcmp(((struct deb_named_def **)lbl_804083FC)[i]->name, name) == 0) {
-            return i;
-        }
-    }
-    return -1;
 }
 
-extern const f32 lbl_8019571C[];
+s32 fn_8005EB80(s32 *arg0) {
+    s32 i;
+    s16 type;
+    if (*arg0 != -1) {
+        for (i = lbl_8040AEB4; i < lbl_804083F0; i++) {
+            if (lbl_804083E0[i] == *arg0) {
+                *arg0 = -1;
+                return;
+            }
+        }
+        type = *(s16 *)((s8 *)lbl_80408404 + (*arg0) * 0x2ec + 0x102);
+        if (type != 0) {
+            debrisinfo_s *info = ((debrisinfo_s **)lbl_804083FC)[type];
+            void **p;
+            fn_8005E80C(arg0);
+            p = fn_80064BF4(lbl_80408404 + (*arg0) * 0x2ec);
+            if (p != NULL) {
+                fn_80064C54((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
+            }
+            for (i = 0; i < 8; i++) {
+                if (info->unk3c8[i] == *arg0) {
+                    info->unk3c8[i] = -1;
+                }
+            }
+            ((debris_eb80_s *)lbl_80408404)[*arg0].unk102 = 0;
+            lbl_8040AEB4--;
+            lbl_804083E0[lbl_8040AEB4] = *arg0;
+            *arg0 = -1;
+        }
+    }
+}
 
-void fn_80064088(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY)
+void fn_8005ECC8(void *arg0) {
+    s32 i;
+    for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
+        if (lbl_8040AE90[i].state == 0 && lbl_8040AE90[i].owner == arg0) {
+            s32 q, slot;
+            debriscmd_s *cmd;
+            s32 qidx, bidx;
+            debristrash2_s *tr;
+            s32 list_idx;
+            void *obj = lbl_8040AE90[i].obj;
+
+            for (q = 0; q < 2; q++) {
+                for (slot = 0; slot < 32; slot++) {
+                    debriscmd_s *cur = lbl_8038E5D8[q][slot];
+                    while (cur != NULL) {
+                        debriscmd_s *nxt = cur->next;
+                        if (cur->obj == obj) {
+                            cmd_unlink(&lbl_8038E5D8[q][slot], cur);
+                            lbl_8040AE78[--lbl_8040AE74] = cur;
+                            cur->obj = NULL;
+                        }
+                        cur = nxt;
+                    }
+                }
+            }
+
+            lbl_8040AE78[lbl_8040AE74]->obj = lbl_8040AE90[i].obj;
+            lbl_8040AE78[lbl_8040AE74]->unk04 = 0;
+            if (*(u8 *)((s8 *)arg0 + 0x2e) == 7) {
+                lbl_8040AE78[lbl_8040AE74]->unk08 = 9;
+            } else {
+                lbl_8040AE78[lbl_8040AE74]->unk08 = 2;
+            }
+            lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
+
+            cmd = lbl_8040AE78[lbl_8040AE74];
+            qidx = (*(u8 *)((s8 *)arg0 + 0x2ed) == 4);
+            bidx = (lbl_8040AE7C[qidx] + 4) & 31;
+            cmd_append(&lbl_8038E5D8[qidx][bidx], cmd);
+            lbl_8040AE74++;
+
+            tr = (debristrash2_s *)(i * 0x64 + (u32)lbl_8040AE90);
+            list_idx = *(s8 *)((s8 *)arg0 + 0x2ed);
+            if ((debristrash2_s *)lbl_8038E6D8[list_idx] == tr) {
+                debristrash2_s *nxt = tr->next;
+                lbl_8038E6D8[list_idx] = (debrisnode_s *)nxt;
+                if (nxt != NULL) {
+                    nxt->prev = NULL;
+                }
+            } else if (tr->prev != NULL) {
+                tr->prev->next = tr->next;
+                if (tr->next != NULL) {
+                    tr->next->prev = tr->prev;
+                }
+            }
+            tr->prev = NULL;
+            tr->next = NULL;
+            lbl_8040AE90[i].obj = NULL;
+            lbl_8040AE90[i].owner = NULL;
+        }
+    }
+}
+
+/* Retail .rodata 0x801955E4..0x8019560C (stripped/unmatched pool). */
+static const u32 unk_801955E4[10] = {
+    0, 0x47000000, 0, 0x43300000, 0x80000000, 0x42700000, 0, 0x43300000,
+    0x80000000, 0x42700000,
+};
+
+void fn_8005EF6C(s32 arg0, f32 farg0) {
+    debris_ef6c_s *deb = (debris_ef6c_s *)arg0;
+    s32 frames = (s32)(farg0 * 60.0f);
+    if (deb != NULL) {
+        debrisdef_ef6c_s *def = ((debrisdef_ef6c_s **)lbl_804083FC)[deb->unk102];
+        f32 t;
+        if (def->unk2ed == 4) {
+            t = lbl_804083C0;
+        } else {
+            t = lbl_804083BC;
+        }
+        if (def->unk20 != 0.0f || def->unk28 != 0.0f) {
+            deb->unk160 = t;
+        } else {
+            f32 period = def->unk1c + def->unk24;
+            f32 base = period * (f32)(s32)(t / period);
+            if (def->unk2c == 7 && def->unk24 == 0.0f) {
+                deb->unk150 = (s16)((f32)frames * def->unk50);
+                deb->unk152 = (s16)((f32)frames * def->unk54);
+                deb->unk160 = base + period;
+            } else {
+                deb->unk160 = base + farg0 + period;
+            }
+            while (deb->unk160 > t) {
+                deb->unk160 -= period;
+            }
+        }
+        deb->unk164 = NuRandIntSeeded(&lbl_80408410) * def->unk20 + (deb->unk160 + def->unk1c);
+        deb->unk15c = -10.0f;
+    }
+}
+
+s32 fn_8005F114(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5) {
+    s32 *handle = (s32 *)arg0;
+    f32 *pos = (f32 *)arg2;
+    f32 *v3 = (f32 *)arg3;
+    f32 *v4 = (f32 *)arg4;
+    fn_80060120(handle, arg1, pos[0], pos[1], pos[2]);
+    if (*handle != -1) {
+        f32 diff;
+        ((debris_f114_s *)lbl_80408404)[*handle].unk154 = arg5;
+        ((debris_f114_s *)lbl_80408404)[*handle].unk158 = 0;
+        diff = ((debris_f114_s *)lbl_80408404)[*handle].unk160 - lbl_804083BC;
+        ((debris_f114_s *)lbl_80408404)[*handle].unk160 -= diff;
+        ((debris_f114_s *)lbl_80408404)[*handle].unk164 -= diff;
+        ((debris_f114_s *)lbl_80408404)[*handle].unk2e4 = ((debris_f114_s *)lbl_80408404)[*handle].unk2e0;
+        ((debris_f114_s *)lbl_80408404)[*handle].unk104 = 1;
+        if (v3 != NULL) {
+            f32 x = v3[0];
+            f32 y = v3[1];
+            f32 z = v3[2];
+            s32 idx = *handle;
+            if (idx != -1) {
+                ((debris_f114_s *)lbl_80408404)[idx].unk134 = x;
+                ((debris_f114_s *)lbl_80408404)[idx].unk138 = y;
+                ((debris_f114_s *)lbl_80408404)[idx].unk13c = z;
+            }
+        }
+        if (v4 != NULL) {
+            f32 x = v4[0];
+            f32 y = v4[1];
+            f32 z = v4[2];
+            s32 idx = *handle;
+            if (idx != -1) {
+                ((debris_f114_s *)lbl_80408404)[idx].unk128 = x;
+                ((debris_f114_s *)lbl_80408404)[idx].unk12c = y;
+                ((debris_f114_s *)lbl_80408404)[idx].unk130 = z;
+            }
+            return idx;
+        }
+    }
+}
+
+void fn_8005FF74(s32 effect, void *arg1, s32 arg2, s16 angleZ, s16 angleY, void *arg5)
 {
-    typedef s32 (*DebDispatch)(s32, s32, s32, s32, f32, s32, s32, s32, s32);
-    struct numtx_s transform;
-    struct nuvec_s offset;
-    struct numtx_s *transformPtr;
-    struct nuvec_s *offsetPtr;
-    struct deb_effect_kind *definition;
-    s32 amount;
+    struct numtx_s matrix = lbl_801B0F08[0];
+    struct nuvec_s zero;
+    struct numtx_s *transform;
+    struct nuvec_s *offset;
+    s8 *definition;
+    s32 duration;
 
-    DebInitDispatchTransform(&transform);
-    fn_8000E540(&transform, angleZ);
-    fn_8000E3C0(&transform, angleY);
-    transformPtr = &transform;
-    offsetPtr = &offset;
-    offset.z = lbl_8019571C[0];
-    offset.y = lbl_8019571C[0];
-    offset.x = lbl_8019571C[0];
-    if (effect >= 0 && (definition = ((struct deb_effect_kind **)lbl_804083FC)[effect]) != NULL) {
-        switch (definition->kind) {
+    fn_8000E540(&matrix, angleZ);
+    fn_8000E3C0(&matrix, angleY);
+    offset = &zero;
+    transform = &matrix;
+    zero.z = lbl_80195640[0];
+    zero.y = lbl_80195640[0];
+    zero.x = lbl_80195640[0];
+
+    if (effect >= 0 && (definition = ((s8 **)lbl_804083FC)[effect]) != NULL) {
+        switch (definition[0x2E]) {
         case 2:
-            amount = 50000;
+            duration = 50000;
             break;
         case 3:
-            amount = 40000;
+            duration = 40000;
             break;
         case 7:
-            amount = 20000;
+            duration = 20000;
             break;
         case 0:
         default:
-            amount = 30000;
+            duration = 30000;
             break;
         }
-        ((DebDispatch)fn_8005F254)(effect, arg1, (s32)offsetPtr, arg2, value,
-                                  (s32)transformPtr, 0, amount, 0);
-    }
-}
-
-struct DebSpecial { void *scene; void *special; void *display; };
-struct DebScene { u8 pad0[0x20]; s32 numspecial; };
-extern struct DebScene *lbl_80408488;
-extern s32 lbl_8040AEBC;
-extern s32 lbl_8040AEC8;
-extern struct nuvec_s lbl_80399D80;
-extern const f32 lbl_80195808[];
-void fn_80021738(struct DebSpecial *, struct DebScene *, s32);
-void *fn_800133E4(struct DebSpecial *);
-
-static inline f32 DebSetDistSq(s32 set)
-{
-    struct nuvec_s d;
-    struct DebSpecial special;
-    struct nuvec_s *pos;
-
-    fn_80021738(&special, lbl_80408488, lbl_8038E840[set].unk0);
-    fn_800133E4(&special);
-    NuVecSub(&d, &lbl_80399D80, pos);
-    return d.x * d.x + d.y * d.y + d.z * d.z;
-}
-
-void fn_80065820(f32 minDist)
-{
-    s32 i;
-    f32 dist;
-
-    if (lbl_80408488 == NULL) {
-        return;
-    }
-    if (lbl_8040AEC8 != -1) {
-        dist = DebSetDistSq(lbl_8040AEC8);
-        if (dist == lbl_80195808[0]) {
-            return;
-        }
-    }
-    lbl_8040AEC8 = -1;
-    lbl_8040AEBC = -1;
-    for (i = 0; i < lbl_80408488->numspecial; i++) {
-        dist = DebSetDistSq(i);
-        if (minDist < lbl_80195808[0] || dist < minDist) {
-            lbl_8040AEC8 = i;
-            minDist = dist;
-        }
-    }
-    if (lbl_8040AEC8 != -1) {
-        for (i = 0; i < 64; i++) {
-            if (lbl_8038E840[i].unk0 == lbl_8040AEC8) {
-                lbl_8040AEBC = i;
-                break;
-            }
-        }
-    }
-}
-
-struct DebTexDesc {
-    s32 type;
-    s32 width;
-    s32 height;
-    s32 pad0C[3];
-};
-
-struct DebMtl {
-    u8 pad0[0xB8];
-    u8 alphaMode;
-    u8 unkB9;
-    u8 unkBA;
-    u8 unkBB;
-    u8 unkBC;
-    u8 unkBD;
-    u8 unkBE;
-    u8 unkBF;
-    u8 unkC0;
-    u8 padC1[0xD0 - 0xC1];
-    f32 diffuse[3];
-    u8 padDC[0xF0 - 0xDC];
-    f32 unkF0;
-    s32 unkF4;
-};
-
-s32 NuPower2(s32);
-struct DebMtl *fn_80024BF0(s32);
-void fn_80024CD4(struct DebMtl *);
-s32 fn_80024F10(struct DebTexDesc *);
-extern const f32 lbl_801956F8[];
-extern const f32 lbl_801956FC[];
-extern s32 lbl_80408408;
-extern struct DebMtl *lbl_80408424;
-extern f32 lbl_8040A60C;
-extern f32 lbl_8040A610;
-extern s32 lbl_8040AD4C;
-extern s32 lbl_8040AD50;
-
-void fn_80063BCC(void)
-{
-    struct DebTexDesc tex;
-    struct DebMtl *mtl;
-    f32 width;
-    f32 height;
-
-    if (lbl_80408428 != 0) {
-        return;
-    }
-    if (lbl_80408408 == 0) {
-        tex.type = 0xF;
-        tex.width = lbl_8040AD4C;
-        tex.height = lbl_8040AD50;
-        lbl_80408408 = fn_80024F10(&tex);
-    }
-    width = NuPower2(lbl_8040AD4C);
-    lbl_8040A60C = ((f32)lbl_8040AD4C - lbl_801956F8[0]) / width;
-    height = NuPower2(lbl_8040AD50);
-    lbl_8040A610 = ((f32)lbl_8040AD50 - lbl_801956F8[0]) / height;
-    if (lbl_80408424 == NULL) {
-        mtl = fn_80024BF0(1);
-        lbl_80408424 = mtl;
-        mtl->unkBB = 1;
-        mtl->diffuse[2] = mtl->diffuse[1] = mtl->diffuse[0] = lbl_801956F8[0];
-        lbl_80408424->unkBC = 1;
-        lbl_80408424->unkBD = 2;
-        lbl_80408424->unkBE = 3;
-        lbl_80408424->unkB9 = 0;
-        lbl_80408424->unkBF = 2;
-        lbl_80408424->unkC0 = 1;
-        lbl_80408424->unkF0 = lbl_801956FC[0];
-        lbl_80408424->alphaMode = 0;
-        lbl_80408424->unkF4 = -1;
-        fn_80024CD4(lbl_80408424);
-    }
-    lbl_80408428 = 1;
-}
-
-s32 fn_800631DC(char *name, s8 group, s32 skip) {
-    s32 i;
-    struct deb_named_def *def;
-
-    if (group >= 0 && group < 8 && lbl_8038E820[group] != 0) {
-        for (i = 1; i < lbl_804083F4; i++) {
-            if (i != skip) {
-                def = ((struct deb_named_def **)lbl_804083FC)[i];
-                if (def != NULL && def->group == group && strcmp(def->name, name) == 0) {
-                    return i;
-                }
-            }
-        }
-    }
-    for (i = 1; i < lbl_804083F4; i++) {
-        if (i != skip && ((struct deb_named_def **)lbl_804083FC)[i] != NULL
-            && ((((struct deb_named_def **)lbl_804083FC)[i]->group == 0 && lbl_8038E820[0] != 0)
-                || (((struct deb_named_def **)lbl_804083FC)[i]->group == 1 && lbl_8038E820[1] != 0))
-            && strcmp(((struct deb_named_def **)lbl_804083FC)[i]->name, name) == 0) {
-            return i;
-        }
-    }
-    for (i = 1; i < lbl_804083F4; i++) {
-        if (i != skip) {
-            def = ((struct deb_named_def **)lbl_804083FC)[i];
-            if (def != NULL && lbl_8038E820[def->group] != 0 && strcmp(def->name, name) == 0) {
-                return i;
-            }
-        }
-    }
-    return -1;
-}
-
-extern const f32 lbl_801956E0[];
-extern const f32 lbl_801956E4[];
-extern struct nuvec_s lbl_8038E794;
-
-struct deb_emitter_point {
-    struct nuvec_s pos;
-    struct nuvec_s vel;
-    f32 time;
-};
-
-struct deb_emitter_slot {
-    u8 unk00[0x102];
-    s16 definition;
-    u8 unk104[0x168 - 0x104];
-    struct deb_emitter_point points[8];
-    u8 unk248[0x2EC - 0x248];
-};
-
-struct deb_size_key {
-    f32 t;
-    f32 size;
-};
-
-struct deb_emitter_def {
-    u8 unk00[0xA0];
-    f32 gravity;
-    f32 lifetime;
-    u8 unkA8[0x2AC - 0xA8];
-    struct deb_size_key sizes[8];
-    s8 count;
-    u8 unk2ED;
-    u8 flags;
-};
-
-static inline f32 DebSubF(f32 a, f32 b)
-{
-    return a - b;
-}
-
-s32 fn_80063834(s32 slot, void *arg1, f32 radius, f32 yscale, u8 mask)
-{
-    struct nuvec_s *target = arg1;
-    struct deb_emitter_slot *s;
-    struct deb_emitter_def *def;
-    s32 i;
-    s32 j;
-    u16 id;
-    f32 t;
-    f32 size;
-    f32 frac;
-    f32 r;
-    f32 dx;
-    f32 dy;
-    f32 dz;
-
-    s = (struct deb_emitter_slot *)(slot * 0x2EC + lbl_80408404);
-    id = s->definition;
-    if ((u16)(id + 1) > 1U) {
-        def = ((struct deb_emitter_def **)lbl_804083FC)[(s16)id];
-        if (def != NULL && (def->flags & mask) && def->count != 0) {
-            for (i = 0; i < def->count; i++) {
-                size = lbl_801956E0[0];
-                t = lbl_804083BC - ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].time;
-                if (t >= size && t <= def->lifetime) {
-                    lbl_8038E794.x = ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].vel.x * t;
-                    lbl_8038E794.y = ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].vel.y * t;
-                    lbl_8038E794.z = ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].vel.z * t;
-                    lbl_8038E794.y += def->gravity * (t * t);
-                    lbl_8038E794.x += ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].pos.x;
-                    lbl_8038E794.y += ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].pos.y;
-                    lbl_8038E794.z += ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].pos.z;
-                    frac = t / def->lifetime;
-                    for (j = 0; j < 7; j++) {
-                        if (def->sizes[j].t <= frac && def->sizes[j + 1].t >= frac) {
-                            size = (frac - def->sizes[j].t) / DebSubF(def->sizes[j + 1].t, def->sizes[j].t)
-                                 * (def->sizes[j + 1].size - def->sizes[j].size) + def->sizes[j].size;
-                            break;
-                        }
-                    }
-                }
-                if (size <= lbl_801956E0[0]) {
-                    continue;
-                }
-                r = size + radius;
-                dx = DebSubF(target->x, lbl_8038E794.x);
-                dy = DebSubF(target->y, lbl_8038E794.y);
-                dz = DebSubF(target->z, lbl_8038E794.z);
-                if (yscale != lbl_801956E4[0]) {
-                    dy *= r / (radius * yscale + size);
-                }
-                if (dx * dx + dy * dy + dz * dz < r * r) {
-                    return 1;
-                }
-            }
-        }
-    }
-    return 0;
-}
-
-typedef struct deb_ring_s {
-    u8 pad0[0x102];
-    s16 type;
-    u8 pad104[0x148 - 0x104];
-    struct deb_ring_s *next;
-    struct deb_ring_s *prev;
-    u8 pad150[0x158 - 0x150];
-    s16 delay;
-    u8 pad15a[0x268 - 0x15A];
-    s16 timers[4];
-    u8 pad270[0x275 - 0x270];
-    u8 has_timers;
-} deb_ring_s;
-
-extern s32 lbl_8040AEB0;
-
-static inline void DebRingUnlink(deb_ring_s **head, deb_ring_s *node) {
-    deb_ring_s *prev = node->prev;
-    if (prev == NULL) {
-        deb_ring_s *next = node->next;
-        *head = next;
-        if (next != NULL) {
-            next->prev = prev;
-        }
-    } else {
-        prev->next = node->next;
-        if (node->next != NULL) {
-            node->next->prev = node->prev;
-        }
-    }
-    node->prev = NULL;
-    node->next = NULL;
-}
-
-static inline void DebRingPush(deb_ring_s **head, deb_ring_s *node) {
-    if (*head != NULL) {
-        (*head)->prev = node;
-    }
-    node->next = *head;
-    *head = node;
-}
-
-void fn_80062B38(void) {
-
-
-    deb_ring_s *node = ((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0];
-    if (node != NULL) {
-        do {
-            deb_ring_s *next = node->next;
-            if (((u8 *)((s32 *)lbl_804083FC)[node->type])[0x2EC] != 0) {
-                DebRingUnlink(&((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0], node);
-                DebRingPush(&((deb_ring_s **)lbl_8038E714)[(lbl_8040AEB0 + 1) & 0x1F], node);
-                node->delay--;
-                if (node->has_timers) {
-                    s32 i;
-                    for (i = 0; i < 4; i++) {
-                        if (node->timers[i] > 0 && node->timers[i] != 9999) {
-                            node->timers[i]--;
-                        }
-                    }
-                }
-            } else if (node->delay > 0x1F) {
-                node->delay -= 0x20;
-                if (node->has_timers) {
-                    s32 i;
-                    for (i = 0; i < 4; i++) {
-                        if (node->timers[i] > 0 && node->timers[i] != 9999) {
-                            node->timers[i] -= 0x20;
-                        }
-                    }
-                }
-            } else {
-                DebRingUnlink(&((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0], node);
-                DebRingPush(&((deb_ring_s **)lbl_8038E714)[(lbl_8040AEB0 + node->delay) & 0x1F], node);
-                if (node->has_timers) {
-                    s32 i;
-                    for (i = 0; i < 4; i++) {
-                        if (node->timers[i] > 0 && node->timers[i] != 9999) {
-                            node->timers[i] -= node->delay;
-                        }
-                    }
-                }
-                node->delay = 0;
-            }
-            node = next;
-        } while (node != NULL);
-    }
-    lbl_8040AEB0 = (lbl_8040AEB0 + 1) & 0x1F;
-}
-
-typedef struct deb_trail_pt_s {
-    struct nuvec_s pos;
-    struct nuvec_s v;
-    f32 time;
-} deb_trail_pt_s;
-
-typedef struct deb_trail_src_s {
-    struct nuvec_s pos;
-    u8 pad0c[4];
-    struct nuvec_s v;
-} deb_trail_src_s;
-
-typedef struct deb_trail_def_s {
-    u8 pad00[0x12];
-    s16 unk12;
-    s16 unk14;
-    u8 pad16[0x2E - 0x16];
-    u8 unk2e;
-    u8 pad2f[0xA4 - 0x2F];
-    f32 unka4;
-    u8 pada8[0x2EC - 0xA8];
-    s8 unk2ec;
-    u8 unk2ed;
-} deb_trail_def_s;
-
-typedef struct deb_trail_s {
-    u8 pad00[0x100];
-    s16 unk100;
-    s16 unk102;
-    s16 unk104;
-    u16 unk106;
-    u8 pad108[4];
-    s16 unk10c;
-    u16 unk10e;
-    struct nuvec_s pos;
-    u8 pad11c[0x140 - 0x11C];
-    deb_trail_src_s *(*callback)(struct deb_trail_s *, deb_trail_def_s *, f32);
-    u8 pad144[0x168 - 0x144];
-    deb_trail_pt_s pts[8];
-    s16 idx;
-    s16 skip;
-    f32 next_time;
-    u8 pad250[0x2E4 - 0x250];
-    f32 unk2e4;
-} deb_trail_s;
-
-extern f32 lbl_8019565C[];
-extern f32 lbl_80195668[];
-
-static inline void DebTrailSetCount(s8 *arg0, s32 arg1) {
-    s8 *t;
-
-    t = *(s8 **)(*(s16 *)(arg0 + 0x102) * 4 + lbl_804083FC);
-    *(u16 *)(arg0 + 0x10E) = arg1;
-    if (*(u8 *)(t + 0x2E) == 7) {
-        *(s16 *)(arg0 + 0x10C) = (arg1 + 0xB) / 12;
-    } else {
-        *(s16 *)(arg0 + 0x10C) = (arg1 + 0x1F) / 32;
-    }
-    if (*(s16 *)(arg0 + 0x10C) > 0x20) {
-        *(s16 *)(arg0 + 0x10C) = 0x20;
-        if (*(u8 *)(t + 0x2E) == 7) {
-            *(u16 *)(arg0 + 0x10E) = 0x180;
+        if (fn_80027348() == 0) {
+            fn_8005F254(effect, (s32)arg1, (s32)offset, arg2 * 50, (s32)transform, (s32)arg5,
+                        duration, 0, lbl_80195644[0]);
         } else {
-            *(u16 *)(arg0 + 0x10E) = 0x400;
+            fn_8005F254(effect, (s32)arg1, (s32)offset, arg2 * 60, (s32)transform, (s32)arg5,
+                        duration, 0, lbl_80195648[0]);
         }
     }
-    if (*(s16 *)(arg0 + 0x10C) == *(s16 *)(arg0 + 0x100)) {
-        *(u16 *)(arg0 + 0x106) = *(u16 *)(arg0 + 0x10E);
-    } else {
-        fn_8005DA6C(arg0);
-    }
 }
+
+/* Retail .rodata 0x80195624..0x8019565C (stripped/unmatched pool). */
+static const u32 unk_80195624[14] = {
+    0, 0x43300000, 0x80000000, 0x3F800000, 0, 0x47000000, 0x42700000, 0,
+    0x3CA3D70A, 0x3C888889, 0, 0xBF800000, 0x497423F0, 0x3F666666,
+};
 
 void fn_800608E0(s32 arg0, f32 farg0) {
     deb_trail_s *deb;
@@ -2730,31 +2354,6 @@ void fn_800608E0(s32 arg0, f32 farg0) {
     }
 }
 
-f32 fn_8000ED40(f32);
-extern f32 lbl_80195670[];
-extern f32 lbl_80195674[];
-extern f32 lbl_80195678[];
-
-struct deb_bounds_def {
-    u8 unk00[0x1C];
-    f32 unk1C;
-    f32 unk20;
-    u8 unk24[0x24];
-    f32 unk48;
-    f32 unk4C;
-    f32 unk50;
-    f32 unk54;
-    struct nuvec_s offset;
-    struct nuvec_s angle;
-    u8 unk70[0x30];
-    f32 unkA0;
-    f32 unkA4;
-    u8 unkA8[0xA4];
-    f32 unk14C;
-};
-
-#define DEB_MAX(a, b) ((a) > (b) ? (a) : (b))
-
 void fn_80060BF8(struct deb_bounds_def *def, struct deb_transform_slot *slot) {
     struct numtx_s mtx;
     struct nuvec_s min;
@@ -2797,40 +2396,6 @@ void fn_80060BF8(struct deb_bounds_def *def, struct deb_transform_slot *slot) {
     slot->boundsMax = max;
     slot->boundsMtx = mtx;
 }
-
-void fn_80016660(s32, s32, s32 *);
-s32 fn_800166C4(s32, s32);
-s32 NuPortalClipTest(s32, struct nuvec_s *, s32, f32);
-void *NuCameraGetViewMtx(void);
-void fn_8000D134(struct numtx_s *, struct numtx_s *, struct numtx_s *);
-void NuAnimCurveSetEval(void *);
-s32 fn_80023628(struct nuvec_s *, struct nuvec_s *, struct numtx_s *, s32, f32);
-void fn_80026F0C(s32, s32, s32, struct numtx_s *, s32, f32, f32, f32, f32, f32);
-extern s32 lbl_8019567C[];
-extern const f32 lbl_80195680[];
-extern s32 lbl_8038E6EC[];
-extern s32 lbl_804084A4;
-
-struct deb_draw_obj {
-    u8 unk00[0x2C];
-    u8 unk2C;
-    u8 unk2D;
-    s8 unk2E;
-    u8 unk2F[9];
-    f32 unk38;
-    f32 unk3C;
-    u8 unk40[4];
-    f32 unk44;
-    u8 unk48[0xF8];
-    f32 unk140;
-    f32 unk144;
-    u8 unk148[0x160];
-    s32 unk2A8;
-    u8 unk2AC[0x43];
-    u8 unk2EF;
-    u8 unk2F0[0xD8];
-    s16 slots[8];
-};
 
 s32 fn_80060F58(s32 arg0, s32 list) {
     struct numtx_s mtx;
@@ -2938,142 +2503,906 @@ next:
     return fn_800166C4(0, 0xC);
 }
 
-struct deb_slot_d9c0 {
-    s32 unk00[32];
-    u8 pad80[0x80];
-    s16 unk100;
-    s16 unk102;
-    s16 unk104;
-    s16 unk106;
-    s16 unk108;
-    s16 unk10A;
-    s16 unk10C;
-    s16 unk10E;
-    u8 pad110[0x162];
-    s16 unk272;
-    s8 unk274;
-    s8 unk275;
-    s8 unk276;
-    s8 unk277;
-    u8 pad278[4];
-    s32 unk27C;
-    u8 pad280[0x6C];
-};
+void fn_80062B38(void) {
 
-s16 fn_8005D9C0(void) {
-    s16 slot;
-    s32 i;
-    struct deb_slot_d9c0 *p;
 
-    if (lbl_8040AEB4 >= lbl_804083F0) {
-        return -1;
+    deb_ring_s *node = ((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0];
+    if (node != NULL) {
+        do {
+            deb_ring_s *next = node->next;
+            if (((u8 *)((s32 *)lbl_804083FC)[node->type])[0x2EC] != 0) {
+                DebRingUnlink(&((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0], node);
+                DebRingPush(&((deb_ring_s **)lbl_8038E714)[(lbl_8040AEB0 + 1) & 0x1F], node);
+                node->delay--;
+                if (node->has_timers) {
+                    s32 i;
+                    for (i = 0; i < 4; i++) {
+                        if (node->timers[i] > 0 && node->timers[i] != 9999) {
+                            node->timers[i]--;
+                        }
+                    }
+                }
+            } else if (node->delay > 0x1F) {
+                node->delay -= 0x20;
+                if (node->has_timers) {
+                    s32 i;
+                    for (i = 0; i < 4; i++) {
+                        if (node->timers[i] > 0 && node->timers[i] != 9999) {
+                            node->timers[i] -= 0x20;
+                        }
+                    }
+                }
+            } else {
+                DebRingUnlink(&((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0], node);
+                DebRingPush(&((deb_ring_s **)lbl_8038E714)[(lbl_8040AEB0 + node->delay) & 0x1F], node);
+                if (node->has_timers) {
+                    s32 i;
+                    for (i = 0; i < 4; i++) {
+                        if (node->timers[i] > 0 && node->timers[i] != 9999) {
+                            node->timers[i] -= node->delay;
+                        }
+                    }
+                }
+                node->delay = 0;
+            }
+            node = next;
+        } while (node != NULL);
     }
-    slot = lbl_804083E0[lbl_8040AEB4];
-    lbl_8040AEB4++;
-    for (i = 31; i >= 0; i--) {
-        ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk00[i] = 0;
-    }
-    p = (struct deb_slot_d9c0 *)(slot * 0x2EC + lbl_80408404);
-    p->unk100 = 0;
-    p->unk10A = 0;
-    p->unk106 = 0;
-    p->unk10C = 0;
-    p->unk10E = 0;
-    p->unk108 = 0;
-    p->unk272 = -1;
-    p->unk27C = 0;
-    p->unk274 = 1;
-    ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk276 = 1;
-    ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk277 = 1;
-    return slot;
+    lbl_8040AEB0 = (lbl_8040AEB0 + 1) & 0x1F;
 }
 
-typedef union {
-    void *voidptr;
-    u32 intaddr;
-} deb_variptr_u;
-
-extern void (*fn_80009948(const char *, s32))(const char *, ...);
-extern void *fn_80039E78(void *, s32 *);
-extern void *fn_80039FAC(void *, s32 *);
-extern void *fn_8003A134(void *, s32 *);
-extern void *memset(void *, s32, u32);
-extern const char lbl_80195548[];
-extern const char lbl_80195578[];
-extern void **lbl_804083EC;
-extern s32 lbl_804083F8;
-extern debriscmd_s *lbl_8040AE84;
-extern void **lbl_8040AE88;
-extern void **lbl_8040AE8C;
-extern s32 lbl_8040AE98;
-
-void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
-    s32 size;
+s32 fn_800631DC(char *name, s8 group, s32 skip) {
     s32 i;
-    s32 rem;
-    u32 cur;
-    u32 end = arg1->intaddr;
+    struct deb_named_def *def;
 
-    lbl_804083CC = arg2;
-    memset(lbl_8040AE84, 0, (arg2 + lbl_804083D0) * 2 * sizeof(debriscmd_s));
-    memset(lbl_8040AE78, 0, (lbl_804083CC + lbl_804083D0) * 2 * sizeof(debriscmd_s *));
-    memset(lbl_8040AE88, 0, lbl_804083CC * sizeof(void *));
-    memset(lbl_8040AE8C, 0, lbl_804083D0 * sizeof(void *));
-    memset(lbl_8040AE90, 0, (lbl_804083CC + lbl_804083D0) * sizeof(debristrash2_s));
-
-    arg0->intaddr = (arg0->intaddr + 0xF) & ~0xF;
-    cur = arg0->intaddr;
-    rem = lbl_804083CC * 0x430;
-    for (i = 0; i < lbl_804083CC; i++) {
-        size = rem;
-        lbl_8040AE88[i] = fn_80039E78((void *)cur, &size);
-        cur += size;
-        rem -= size;
+    if (group >= 0 && group < 8 && lbl_8038E820[group] != 0) {
+        for (i = 1; i < lbl_804083F4; i++) {
+            if (i != skip) {
+                def = ((struct deb_named_def **)lbl_804083FC)[i];
+                if (def != NULL && def->group == group && strcmp(def->name, name) == 0) {
+                    return i;
+                }
+            }
+        }
     }
-
-    rem = lbl_804083D0 * 0x1B0;
-    for (i = 0; i < lbl_804083D0; i++) {
-        size = rem;
-        lbl_8040AE8C[i] = fn_80039FAC((void *)cur, &size);
-        cur += size;
-        rem -= size;
+    for (i = 1; i < lbl_804083F4; i++) {
+        if (i != skip && ((struct deb_named_def **)lbl_804083FC)[i] != NULL
+            && ((((struct deb_named_def **)lbl_804083FC)[i]->group == 0 && lbl_8038E820[0] != 0)
+                || (((struct deb_named_def **)lbl_804083FC)[i]->group == 1 && lbl_8038E820[1] != 0))
+            && strcmp(((struct deb_named_def **)lbl_804083FC)[i]->name, name) == 0) {
+            return i;
+        }
     }
-
-    lbl_8040AE98 = 0;
-    lbl_8040AE94 = 0;
-    for (i = 0; i < lbl_804083F8; i++) {
-        lbl_804083EC[i] = fn_8003A134((void *)cur, &size);
-        cur += size;
+    for (i = 1; i < lbl_804083F4; i++) {
+        if (i != skip) {
+            def = ((struct deb_named_def **)lbl_804083FC)[i];
+            if (def != NULL && lbl_8038E820[def->group] != 0 && strcmp(def->name, name) == 0) {
+                return i;
+            }
+        }
     }
+    return -1;
+}
 
-    arg0->intaddr = cur;
-    if (cur > end) {
-        fn_80009948(lbl_80195548, 0x9D0)(lbl_80195578, arg0->intaddr - end);
+s32 fn_800633A4(char *name, s8 group) {
+    s32 i;
+    struct deb_named_def *def;
+
+    if (group >= 0 && group < 8 && lbl_8038E820[group] != 0) {
+        for (i = 1; i < lbl_804083F4; i++) {
+            def = ((struct deb_named_def **)lbl_804083FC)[i];
+            if (def != NULL && def->group == group && strcmp(def->name, name) == 0) {
+                return i;
+            }
+        }
     }
+    for (i = 1; i < lbl_804083F4; i++) {
+        if (((struct deb_named_def **)lbl_804083FC)[i] != NULL
+            && ((((struct deb_named_def **)lbl_804083FC)[i]->group == 0 && lbl_8038E820[0] != 0)
+                || (((struct deb_named_def **)lbl_804083FC)[i]->group == 1 && lbl_8038E820[1] != 0))
+            && strcmp(((struct deb_named_def **)lbl_804083FC)[i]->name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+s32 fn_80063834(s32 slot, void *arg1, f32 radius, f32 yscale, u8 mask)
+{
+    struct nuvec_s *target = arg1;
+    struct deb_emitter_slot *s;
+    struct deb_emitter_def *def;
+    s32 i;
+    s32 j;
+    u16 id;
+    f32 t;
+    f32 size;
+    f32 frac;
+    f32 r;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+
+    s = (struct deb_emitter_slot *)(slot * 0x2EC + lbl_80408404);
+    id = s->definition;
+    if ((u16)(id + 1) > 1U) {
+        def = ((struct deb_emitter_def **)lbl_804083FC)[(s16)id];
+        if (def != NULL && (def->flags & mask) && def->count != 0) {
+            for (i = 0; i < def->count; i++) {
+                size = lbl_801956E0[0];
+                t = lbl_804083BC - ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].time;
+                if (t >= size && t <= def->lifetime) {
+                    lbl_8038E794.x = ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].vel.x * t;
+                    lbl_8038E794.y = ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].vel.y * t;
+                    lbl_8038E794.z = ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].vel.z * t;
+                    lbl_8038E794.y += def->gravity * (t * t);
+                    lbl_8038E794.x += ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].pos.x;
+                    lbl_8038E794.y += ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].pos.y;
+                    lbl_8038E794.z += ((struct deb_emitter_slot *)lbl_80408404)[slot].points[i].pos.z;
+                    frac = t / def->lifetime;
+                    for (j = 0; j < 7; j++) {
+                        if (def->sizes[j].t <= frac && def->sizes[j + 1].t >= frac) {
+                            size = (frac - def->sizes[j].t) / DebSubF(def->sizes[j + 1].t, def->sizes[j].t)
+                                 * (def->sizes[j + 1].size - def->sizes[j].size) + def->sizes[j].size;
+                            break;
+                        }
+                    }
+                }
+                if (size <= lbl_801956E0[0]) {
+                    continue;
+                }
+                r = size + radius;
+                dx = DebSubF(target->x, lbl_8038E794.x);
+                dy = DebSubF(target->y, lbl_8038E794.y);
+                dz = DebSubF(target->z, lbl_8038E794.z);
+                if (yscale != lbl_801956E4[0]) {
+                    dy *= r / (radius * yscale + size);
+                }
+                if (dx * dx + dy * dy + dz * dz < r * r) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+s32 fn_80063A58(void *query, f32 value)
+{
+    s32 i;
+    s32 slot;
+    u16 id;
+    struct deb_transform_slot *slots;
+
+    lbl_8040AEA8 = 0;
+    lbl_8040AEA4 = 0;
+    for (i = 0; i < lbl_804083F0; i++) {
+        slots = (struct deb_transform_slot *)lbl_80408404;
+        id = (u16)slots[i].definition;
+        if ((u16)(id + 1) > 1U) {
+            if (DebSlotIsMissing((s16)id)) {
+                slot = i;
+                fn_8005EB80(&slot);
+            } else {
+                if (fn_80063834(i, query, value, lbl_801956E8[0], 3) != 0) {
+                    DebAppendScan(lbl_8040AE9C, &lbl_8040AEA8, i);
+                }
+                if (NuAnimCurveSetApplyToJointBasic(i, (s32)query, value, lbl_801956E8[0], 3) != 0) {
+                    DebAppendScan(lbl_8040AEA0, &lbl_8040AEA4, i);
+                }
+            }
+        }
+    }
+    return lbl_8040AEA8 + lbl_8040AEA4;
+}
+
+/* Retail .rodata 0x80195670..0x801956F0 (stripped/unmatched pool). */
+static const u32 unk_80195670[32] = {
+    0, 0x461C4000, 0x3E4CCCCD, 0x64656200, 0, 0, 0x40800000, 0x42700000,
+    0x3F800000, 0x501502F9, 0x43000000, 0, 0, 0x3F800000, 0x43300000, 0x80000000,
+    0x47C34F80, 0x44480000, 0x44610000, 0, 0, 0x3F800000, 0, 0x3F800000,
+    0x3F000000, 0x40333333, 0, 0x3F800000, 0, 0x3F800000, 0x3F800000, 0,
+};
+
+void fn_80063BCC(void)
+{
+    struct DebTexDesc tex;
+    struct DebMtl *mtl;
+    f32 width;
+    f32 height;
+
+    if (lbl_80408428 != 0) {
+        return;
+    }
+    if (lbl_80408408 == 0) {
+        tex.type = 0xF;
+        tex.width = lbl_8040AD4C;
+        tex.height = lbl_8040AD50;
+        lbl_80408408 = fn_80024F10(&tex);
+    }
+    width = NuPower2(lbl_8040AD4C);
+    lbl_8040A60C = ((f32)lbl_8040AD4C - lbl_801956F8[0]) / width;
+    height = NuPower2(lbl_8040AD50);
+    lbl_8040A610 = ((f32)lbl_8040AD50 - lbl_801956F8[0]) / height;
+    if (lbl_80408424 == NULL) {
+        mtl = fn_80024BF0(1);
+        lbl_80408424 = mtl;
+        mtl->unkBB = 1;
+        mtl->diffuse[2] = mtl->diffuse[1] = mtl->diffuse[0] = lbl_801956F8[0];
+        lbl_80408424->unkBC = 1;
+        lbl_80408424->unkBD = 2;
+        lbl_80408424->unkBE = 3;
+        lbl_80408424->unkB9 = 0;
+        lbl_80408424->unkBF = 2;
+        lbl_80408424->unkC0 = 1;
+        lbl_80408424->unkF0 = lbl_801956FC[0];
+        lbl_80408424->alphaMode = 0;
+        lbl_80408424->unkF4 = -1;
+        fn_80024CD4(lbl_80408424);
+    }
+    lbl_80408428 = 1;
+}
+
+void fn_80063D78(s32 *arg0) {
+    s32 temp_r3;
+
+    temp_r3 = *arg0;
+    if (temp_r3 != -1) {
+        (*(s8 *)((s8 *)(((temp_r3 * 0x2EC) + lbl_80408404)) + (0x274))) = 0;
+    }
+}
+
+void fn_80063D9C(void) {
+    s32 sp8;
+    s32 i;
+
+    for (i = 0; i < lbl_804083F0; i++) {
+        s8 *p = (s8 *)(i * 0x2EC + lbl_80408404);
+        if (*(s16 *)(p + 0x102) != 0 && *(u8 *)(p + 0x279) != 0) {
+            sp8 = i;
+            fn_8005EB80(&sp8);
+        }
+    }
+}
+
+void fn_80063E14(void *arg0, s32 arg1, void *arg2, s32 arg3) {
+    fn_8005F114(arg0, arg1, arg2, 0, 0, arg3);
+}
+
+void fn_80063E40(s32 arg0, void *arg1, s32 arg2, s16 arg3, s16 arg4) {
+    fn_8005FF74(arg0, arg1, arg2, arg3, arg4, 0);
+}
+
+void fn_80063E64(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+    f32 v[3];
+    f32 *pv;
+    s32 var_r31;
+    u8 temp_r0;
+    void *temp_r9;
+
+    pv = v;
+    v[2] = lbl_80195700[0];
+    v[1] = lbl_80195700[0];
+    v[0] = lbl_80195700[0];
+    if ((arg0 >= 0) && (temp_r9 = *(s32 *)((arg0 * 4) + lbl_804083FC), ((temp_r9 == NULL) == 0))) {
+        temp_r0 = (*(u8 *)((s8 *)(temp_r9) + (0x2E)));
+        switch ((s8) temp_r0) {
+        case 2:
+            var_r31 = 0xC350;
+            break;
+        case 3:
+            var_r31 = 0x9C40;
+            break;
+        case 7:
+            var_r31 = 0x4E20;
+            break;
+        case 0:
+        default:
+            var_r31 = 0x7530;
+            break;
+        }
+        if (fn_80027348() == 0) {
+            fn_8005F254(arg0, arg1, (s32)pv, arg2 * 0x32, arg3, arg4, var_r31, 0, lbl_80195704[0]);
+            return;
+        }
+        fn_8005F254(arg0, arg1, (s32)pv, arg2 * 0x3C, arg3, arg4, var_r31, 0, lbl_80195708[0]);
+    }
+}
+
+void fn_80063F80(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+    s32 var_r31;
+    u8 temp_r0;
+    void *temp_r9;
+
+    if ((arg0 >= 0) && (temp_r9 = *(s32 *)((arg0 * 4) + lbl_804083FC), ((temp_r9 == NULL) == 0))) {
+        temp_r0 = (*(u8 *)((s8 *)(temp_r9) + (0x2E)));
+        switch ((s8) temp_r0) {                     /* irregular */
+        case 2:
+            var_r31 = 0xC350;
+            break;
+        case 3:
+            var_r31 = 0x9C40;
+            break;
+        case 7:
+            var_r31 = 0x4E20;
+            break;
+        case 0:
+        default:
+            var_r31 = 0x7530;
+            break;
+        }
+        if (fn_80027348() == 0) {
+            fn_8005F254(arg0, arg1, arg2, arg3 * 0x32, arg4, arg5, var_r31, 0, lbl_8019570C[0]);
+            return;
+        }
+        fn_8005F254(arg0, arg1, arg2, arg3 * 0x3C, arg4, arg5, var_r31, 0, lbl_80195710[0]);
+    }
+}
+
+void fn_80064088(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY)
+{
+    typedef s32 (*DebDispatch)(s32, s32, s32, s32, f32, s32, s32, s32, s32);
+    struct numtx_s transform;
+    struct nuvec_s offset;
+    struct numtx_s *transformPtr;
+    struct nuvec_s *offsetPtr;
+    struct deb_effect_kind *definition;
+    s32 amount;
+
+    DebInitDispatchTransform(&transform);
+    fn_8000E540(&transform, angleZ);
+    fn_8000E3C0(&transform, angleY);
+    transformPtr = &transform;
+    offsetPtr = &offset;
+    offset.z = lbl_8019571C[0];
+    offset.y = lbl_8019571C[0];
+    offset.x = lbl_8019571C[0];
+    if (effect >= 0 && (definition = ((struct deb_effect_kind **)lbl_804083FC)[effect]) != NULL) {
+        switch (definition->kind) {
+        case 2:
+            amount = 50000;
+            break;
+        case 3:
+            amount = 40000;
+            break;
+        case 7:
+            amount = 20000;
+            break;
+        case 0:
+        default:
+            amount = 30000;
+            break;
+        }
+        ((DebDispatch)fn_8005F254)(effect, arg1, (s32)offsetPtr, arg2, value,
+                                  (s32)transformPtr, 0, amount, 0);
+    }
+}
+
+void fn_800641F8(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5)
+{
+    typedef s32 (*DebDispatch)(s32, s32, s32, s32, f32, s32, s32, s32, s32);
+    struct numtx_s transform;
+    struct nuvec_s offset;
+    struct numtx_s *transformPtr;
+    struct nuvec_s *offsetPtr;
+    struct deb_effect_kind *definition;
+    s32 amount;
+
+    DebInitDispatchTransform(&transform);
+    fn_8000E540(&transform, angleZ);
+    fn_8000E3C0(&transform, angleY);
+    transformPtr = &transform;
+    offsetPtr = &offset;
+    offset.z = lbl_80195720[0];
+    offset.y = lbl_80195720[0];
+    offset.x = lbl_80195720[0];
+    if (effect >= 0 && (definition = ((struct deb_effect_kind **)lbl_804083FC)[effect]) != NULL) {
+        switch (definition->kind) {
+        case 2:
+            amount = 50000;
+            break;
+        case 3:
+            amount = 40000;
+            break;
+        case 7:
+            amount = 20000;
+            break;
+        case 0:
+        default:
+            amount = 30000;
+            break;
+        }
+        /* The float occupies f1 independently of the integer arguments. */
+        ((DebDispatch)fn_8005F254)(effect, arg1, (s32)offsetPtr, arg2, value,
+                                  (s32)transformPtr, arg5, amount, 0);
+    }
+}
+
+void fn_8006436C(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value)
+{
+    struct nuvec_s offset;
+    struct nuvec_s *offsetPtr = &offset;
+    struct deb_effect_kind *definition;
+    s32 amount;
+
+    offset.z = lbl_80195724[0];
+    offset.y = lbl_80195724[0];
+    offset.x = lbl_80195724[0];
+    if (effect >= 0 && (definition = ((struct deb_effect_kind **)lbl_804083FC)[effect]) != NULL) {
+        switch (definition->kind) {
+        case 2:
+            amount = 50000;
+            break;
+        case 3:
+            amount = 40000;
+            break;
+        case 7:
+            amount = 20000;
+            break;
+        case 0:
+        default:
+            amount = 30000;
+            break;
+        }
+        fn_8005F254(effect, arg1, (s32)offsetPtr, arg2, arg3, arg4, amount, 0, value);
+    }
+}
+
+void fn_80064424(s8 *arg0, s32 arg1) {
+    s8 *t;
+
+    t = *(s8 **)(*(s16 *)(arg0 + 0x102) * 4 + lbl_804083FC);
+    *(u16 *)(arg0 + 0x10E) = arg1;
+    if (*(u8 *)(t + 0x2E) == 7) {
+        *(s16 *)(arg0 + 0x10C) = (arg1 + 0xB) / 12;
+    } else {
+        *(s16 *)(arg0 + 0x10C) = (arg1 + 0x1F) / 32;
+    }
+    if (*(s16 *)(arg0 + 0x10C) > 0x20) {
+        *(s16 *)(arg0 + 0x10C) = 0x20;
+        if (*(u8 *)(t + 0x2E) == 7) {
+            *(u16 *)(arg0 + 0x10E) = 0x180;
+        } else {
+            *(u16 *)(arg0 + 0x10E) = 0x400;
+        }
+    }
+    if (*(s16 *)(arg0 + 0x10C) == *(s16 *)(arg0 + 0x100)) {
+        *(u16 *)(arg0 + 0x106) = *(u16 *)(arg0 + 0x10E);
+    } else {
+        fn_8005DA6C(arg0);
+    }
+}
+
+void fn_800644E4(s32 slot, s16 angleZ, s16 angleY)
+{
+    struct deb_transform_slot *effects;
+    struct deb_transform_slot *effect;
+    s32 base;
+
+    if (slot != -1) {
+        DebInitTransform80(slot);
+        base = lbl_80408404;
+        effects = (struct deb_transform_slot *)base;
+        effect = &effects[slot];
+        fn_8000E540(&effect->transform80, angleZ);
+        base = lbl_80408404;
+        effects = (struct deb_transform_slot *)base;
+        effect = &effects[slot];
+        fn_8000E3C0(&effect->transform80, angleY);
+        effects = (struct deb_transform_slot *)lbl_80408404;
+        effects[slot].unk280 = lbl_8019572C[0];
+    }
+}
+
+void fn_800645CC(s32 slot, struct numtx_s *source)
+{
+    if (slot != -1) {
+        struct deb_transform_slot *effect;
+        u32 offset;
+
+        DebCopyTransform80(slot, source);
+        offset = slot * sizeof(struct deb_transform_slot);
+        effect = (struct deb_transform_slot *)(offset + (u32)lbl_80408404);
+        effect->transform80._30 = lbl_80195730[0];
+        effect->transform80._31 = lbl_80195730[0];
+        effect->transform80._32 = lbl_80195730[0];
+        effect->unk280 = lbl_80195730[0];
+    }
+}
+
+void fn_80064670(s32 slot, struct numtx_s *source)
+{
+    if (slot != -1) {
+        struct deb_transform_slot *effect;
+        u32 offset;
+
+        DebCopyTransform80(slot, source);
+        offset = slot * sizeof(struct deb_transform_slot);
+        effect = (struct deb_transform_slot *)(offset + (u32)lbl_80408404);
+        effect->pos.x = source->_30;
+        effect->pos.y = source->_31;
+        effect->pos.z = source->_32;
+        effect->transform80._30 = lbl_80195734[0];
+        effect->transform80._31 = lbl_80195734[0];
+        effect->transform80._32 = lbl_80195734[0];
+        effect->unk280 = lbl_80195734[0];
+    }
+}
+
+void fn_80064730(s32 slot, s16 angleZ, s16 angleY, s16 angleX)
+{
+    struct deb_transform_slot *effects;
+    struct deb_transform_slot *effect;
+    s32 base;
+
+    if (slot != -1) {
+        DebInitTransformC0(slot);
+        base = lbl_80408404;
+        effects = (struct deb_transform_slot *)base;
+        effect = &effects[slot];
+        fn_8000E540(&effect->transformC0, angleZ);
+        base = lbl_80408404;
+        effects = (struct deb_transform_slot *)base;
+        effect = &effects[slot];
+        fn_8000E3C0(&effect->transformC0, angleY);
+        base = lbl_80408404;
+        effects = (struct deb_transform_slot *)base;
+        effect = &effects[slot];
+        fn_8000E250(&effect->transformC0, angleX);
+        effects = (struct deb_transform_slot *)lbl_80408404;
+        effects[slot].unk280 = lbl_80195738[0];
+    }
+}
+
+void fn_80064830(s32 arg0, f32 farg0, f32 farg1, f32 farg2)
+{
+  void *temp_r11;
+  if (arg0 != (-1))
+  {
+ do { temp_r11 = (arg0 * 0x2EC) + lbl_80408404; *((f32 *) (((s8 *) temp_r11) + 0x280)) = (f32) lbl_80195740[0]; *((f32 *) (((s8 *) temp_r11) + 0x110)) = farg0; } while (0);
+    *((f32 *) (((s8 *) temp_r11) + 0x114)) = farg1;
+    *((f32 *) (((s8 *) temp_r11) + 0x118)) = farg2;
+  }
+}
+
+void fn_80064860(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1) {
+    void *temp_r9;
+
+    if (arg0 != -1) {
+        temp_r9 = (arg0 * 0x2EC) + lbl_80408404;
+        (*(s16 *)((s8 *)(temp_r9) + (0x25C))) = arg1;
+        (*(s16 *)((s8 *)(temp_r9) + (0x25E))) = arg2;
+        (*(f32 *)((s8 *)(temp_r9) + (0x260))) = farg0;
+        (*(f32 *)((s8 *)(temp_r9) + (0x264))) = farg1;
+    }
+}
+
+void fn_80064888(s32 arg0, f32 farg0) {
+    fn_8005EF6C(lbl_80408404 + (arg0 * 0x2EC), farg0);
+}
+
+void fn_800648B4(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
+    void *temp_r9;
+
+    if (arg0 != -1) {
+        temp_r9 = (arg0 * 0x2EC) + lbl_80408404;
+        (*(s32 *)((s8 *)(temp_r9) + (0x250))) = arg1;
+        (*(s32 *)((s8 *)(temp_r9) + (0x254))) = arg2;
+        (*(f32 *)((s8 *)(temp_r9) + (0x258))) = farg0;
+    }
+}
+
+void fn_800648D8(s32 arg0, s16 arg1) {
+    if (arg0 != -1) {
+        (*(s16 *)((s8 *)(((arg0 * 0x2EC) + lbl_80408404)) + (0x270))) = arg1;
+    }
+}
+
+void fn_800648F4(s32 arg0, s32 arg1) {
+    s32 room;
+    s32 off;
+    s8 *p;
+    s8 *q;
+
+    if (arg1 != 0) {
+        off = arg0 * 0x2EC;
+        room = NuPortalWhichRoom(arg1, lbl_80408404 + off + 0x110);
+        p = (s8 *)(off + lbl_80408404);
+        *(s16 *)(p + 0x272) = room;
+        if ((s16)room == -1) {
+            *(s32 *)(p + 0x27C) = 0;
+            return;
+        }
+        *(s32 *)(p + 0x27C) = arg1;
+        return;
+    }
+    q = (s8 *)(arg0 * 0x2EC + lbl_80408404);
+    *(s16 *)(q + 0x272) = -1;
+    *(s32 *)(q + 0x27C) = arg1;
+}
+
+void fn_8006497C(s32 a)
+{
+    lbl_8040840C = a;
+}
+
+void fn_80064984(void) {
+    s32 saved_reg_r31;
+    s32 var_r9;
+
+    if ((s32) lbl_80408428 != 0) {
+        fn_80027510(-1, -2, 1);
+        var_r9 = 0;
+        if ((s32) lbl_8040AE94 > 0) {
+            var_r9 = 1;
+        }
+        if (var_r9 != 0) {
+            fn_80060F58(0, 2);
+        }
+        fn_80043F9C(saved_reg_r31);
+        fn_800275E0(0);
+    }
+}
+
+void fn_800649FC(f32 x)
+{
+    lbl_804083C8 = x;
+}
+
+void fn_80064A04(char *arg0, s8 arg1) {
+    fn_800631DC(arg0, arg1, 0);
+}
+
+s32 fn_80064A28(char *arg0) {
+    return fn_800631DC(arg0, 0, 0);
+}
+
+void fn_80064A50(s32 a)
+{
+    lbl_804083DC = a;
+}
+
+f32 fn_80064A58(struct nuvec_s *arg0) {
+    f32 d;
+
+    if (lbl_804083DC != 0) {
+        d = NuVecDist(arg0, (struct nuvec_s *)lbl_804083DC, NULL);
+    } else {
+        d = lbl_80195744[0];
+    }
+    return d;
+}
+
+s32 fn_80064A94(s32 arg0, f32 farg0, f32 farg1) {
+    s32 var_r30;
+    s32 var_r31;
+
+    var_r30 = 0;
+    if (var_r30 < (s32) lbl_8040AEA4) {
+        var_r31 = 0;
+loop_2:
+        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AEA0)) + (4))) & 3) && (NuAnimCurveSetApplyToJointBasic(*(s32 *)(var_r31 + lbl_8040AEA0), arg0, farg0, farg1, 3) != 0)) {
+            return *(s32 *)(var_r31 + lbl_8040AEA0);
+        }
+        var_r30 += 1;
+        var_r31 += 8;
+        if (var_r30 >= (s32) lbl_8040AEA4) {
+            goto block_6;
+        }
+        goto loop_2;
+    }
+block_6:
+    return -1;
+}
+
+s32 fn_80064B40(s32 arg0, f32 farg0, f32 farg1) {
+    s32 var_r30;
+    s32 var_r31;
+
+    var_r30 = 0;
+    if (var_r30 < (s32) lbl_8040AEA8) {
+        var_r31 = 0;
+loop_2:
+        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AE9C)) + (4))) & 3) && (fn_80063834(*(s32 *)(var_r31 + lbl_8040AE9C), arg0, farg0, farg1, 3) != 0)) {
+            return *(s32 *)(var_r31 + lbl_8040AE9C);
+        }
+        var_r30 += 1;
+        var_r31 += 8;
+        if (var_r30 >= (s32) lbl_8040AEA8) {
+            goto block_6;
+        }
+        goto loop_2;
+    }
+block_6:
+    return -1;
+}
+
+void fn_80064BEC(s32 a)
+{
+    lbl_80408410 = a;
+}
+
+void **fn_80064BF4(s32 arg0) {
+    s32 i;
+    void **pp;
 
     for (i = 0; i < 32; i++) {
-        lbl_8038E5D8[0][i] = NULL;
-        lbl_8038E5D8[1][i] = NULL;
+        pp = (void **)&lbl_8038E714[i];
+        while (*pp != NULL) {
+            if ((s32)*pp == arg0) {
+                return (void **)&lbl_8038E714[i];
+            }
+            pp = (void **)((s8 *)*pp + 0x148);
+        }
     }
-    lbl_8040AE7C[0] = 0;
-    lbl_8040AE7C[1] = 0;
+    return NULL;
+}
 
-    for (i = 0; i < (lbl_804083CC + lbl_804083D0) * 2; i++) {
-        lbl_8040AE78[i] = &lbl_8040AE84[i];
+void fn_80064C54(void *arg0, void **arg1)
+{
+  void *temp_r9;
+  void *temp_r9_2;
+  void *temp_r11;
+  temp_r11 = *((void **) (((s8 *) arg0) + 0x14C));
+  if (temp_r11 == ((void *) 0))
+  {
+    temp_r9 = *((void **) (((s8 *) arg0) + 0x148));
+    *arg1 = temp_r9;
+    if (temp_r9 != ((void *) 0))
+    {
+      *((void **) (((s8 *) temp_r9) + 0x14C)) = temp_r11;
     }
-    lbl_8040AE74 = 0;
+  }
+  else
+  {
+    *((void **) (((s8 *) temp_r11) + 0x148)) = (void *) (*((void **) (((s8 *) arg0) + 0x148)));
+    temp_r9_2 = *((void **) (((s8 *) arg0) + 0x148));
+    if (temp_r9_2 != ((void *) 0))
+    {
+      *((void **) (((s8 *) temp_r9_2) + 0x14C)) = (void *) (*((void **) (((s8 *) arg0) + 0x14C)));
+    }
+  }
+  *((void **) (((s8 *) arg0) + 0x14C)) = (void *) 0;
+  *((void **) (((s8 *) arg0) + 0x148)) = (void *) 0;
+}
 
-    for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
-        lbl_8040AE90[i].obj = NULL;
-        lbl_8040AE90[i].owner = NULL;
-        lbl_8040AE90[i].state = 0;
-        lbl_8040AE90[i].prev = NULL;
-        lbl_8040AE90[i].next = NULL;
-    }
+void AddChunkControlToStack(void *arg0, void **arg1) {
+    s32 temp_r0;
+    void **var_r4;
+    void *temp_r9;
 
-    for (i = 4; i >= 0; i--) {
-        lbl_8038E6D8[i] = NULL;
+    var_r4 = arg1;
+    if ((void *) *var_r4 != NULL) {
+        do {
+            temp_r9 = *var_r4;
+            temp_r0 = (*(s32 *)((s8 *)(temp_r9) + (0x10)));
+            var_r4 = temp_r9 + 0x10;
+        } while (temp_r0 != 0);
     }
+    *var_r4 = arg0;
+    (*(s32 *)((s8 *)(arg0) + (0x10))) = 0;
+}
+
+void fn_80064CD4(void *a, void *b, f32 c) {
+    fn_8005A8E4(a, b, c);
+}
+
+void GenDebMomAdjFromPos(s32 pad0, s32 pad1, void *arg2) {
+    (*(f32 *)((s8 *)(arg2) + (0x10))) = (f32) (2.0f * (*(f32 *)((s8 *)(arg2) + (0))));
+    (*(f32 *)((s8 *)(arg2) + (0x18))) = (f32) (2.0f * (*(f32 *)((s8 *)(arg2) + (8))));
+}
+
+void GenDebMomAdjFromPosAll(s32 a, s32 b, f32* c)
+{
+    f32 k = lbl_80195760[0];
+    c[4] = c[0] * k;
+    c[5] = c[1] * k;
+    c[6] = c[2] * k;
+}
+
+void GenDebMomAdjFromPosRev(s32 pad0, s32 pad1, void *arg2) {
+    (*(f32 *)((s8 *)(arg2) + (0x10))) = (f32) -(*(f32 *)((s8 *)(arg2) + (0)));
+    (*(f32 *)((s8 *)(arg2) + (0x18))) = (f32) -(*(f32 *)((s8 *)(arg2) + (8)));
+}
+
+void GenDebMomAdjFromSplash(s32 a, s32 b, f32* c)
+{
+    f32 k = lbl_80195764[0];
+    c[4] = c[0] * k;
+    c[6] = c[2] * k;
+}
+
+void GenDebMomAdjFromAshRock(s32 a, s32 b, f32* c)
+{
+    f32 k = lbl_80195768[0];
+    c[4] = c[0] * k;
+    c[6] = c[2] * k;
+}
+
+/* Retail .rodata 0x801956F8..0x80195778 (stripped/unmatched pool). */
+static const u32 unk_801956F8[32] = {
+    0x3F800000, 0x3F7FBE77, 0, 0x3CA3D70A, 0x3C888889, 0x3CA3D70A, 0x3C888889, 0x3CA3D70A,
+    0x3C888889, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000,
+    0, 0x40800000, 0x40ACCCCD, 0x40800000, 0x41800000, 0xBF19999A, 0x3ECCCCCD, 0,
+};
+
+void GenDebMomAdjFromPosRevTree(void *key, struct deb_lifetime_params *effect,
+                               struct deb_particle_motion *particle)
+{
+    f32 x;
+    f32 z;
+    f32 distance;
+    f32 random;
+    f32 lifetime;
+
+    x = particle->position.x;
+    particle->momentum.x += x * lbl_8019576C[0];
+    z = particle->position.z;
+    particle->momentum.z += z * lbl_8019576C[0];
+    distance = NuFsqrt(x * x + z * z);
+    particle->position.y -= distance * lbl_80195770[0];
+    random = (f32)rand();
+    lifetime = effect->lifetime;
+    particle->inverseLifetime = lbl_80195784[0] / (lifetime + lifetime * random / lbl_80195780[0]);
+}
+
+void fn_80065820(f32 minDist)
+{
+    s32 i;
+    f32 dist;
+
+    if (lbl_80408488 == NULL) {
+        return;
+    }
+    if (lbl_8040AEC8 != -1) {
+        dist = DebSetDistSq(lbl_8040AEC8);
+        if (dist == lbl_80195808[0]) {
+            return;
+        }
+    }
+    lbl_8040AEC8 = -1;
+    lbl_8040AEBC = -1;
+    for (i = 0; i < lbl_80408488->numspecial; i++) {
+        dist = DebSetDistSq(i);
+        if (minDist < lbl_80195808[0] || dist < minDist) {
+            lbl_8040AEC8 = i;
+            minDist = dist;
+        }
+    }
+    if (lbl_8040AEC8 != -1) {
+        for (i = 0; i < 64; i++) {
+            if (lbl_8038E840[i].unk0 == lbl_8040AEC8) {
+                lbl_8040AEBC = i;
+                break;
+            }
+        }
+    }
+}
+
+void fn_800659B8(s32 set, s32 index) {
+    s32 i;
+
+    for (i = index; i < lbl_8038E840[set].count1 - 1; i++) {
+        lbl_8038E840[set].x1[i] = lbl_8038E840[set].x1[i + 1];
+        lbl_8038E840[set].f1[i] = lbl_8038E840[set].f1[i + 1];
+        lbl_8038E840[set].v1[i] = lbl_8038E840[set].v1[i + 1];
+        strcpy(lbl_8038E840[set].names1[i], lbl_8038E840[set].names1[i + 1]);
+    }
+    lbl_8038E840[set].count1--;
+}
+
+void fn_80065AE0(s32 set, s32 index) {
+    s32 i;
+
+    for (i = index; i < lbl_8038E840[set].count2 - 1; i++) {
+        lbl_8038E840[set].a2[i] = lbl_8038E840[set].a2[i + 1];
+        lbl_8038E840[set].b2[i] = lbl_8038E840[set].b2[i + 1];
+        lbl_8038E840[set].c2[i] = lbl_8038E840[set].c2[i + 1];
+        lbl_8038E840[set].v2[i] = lbl_8038E840[set].v2[i + 1];
+        strcpy(lbl_8038E840[set].names2[i], lbl_8038E840[set].names2[i + 1]);
+    }
+    lbl_8038E840[set].count2--;
 }
 
 typedef struct debris_e2ec_s {
