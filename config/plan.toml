@@ -2450,9 +2450,6 @@ reason = "best 214/324: frame -0x48 vs -0x50 (stmw r24 vs r23, missing mr r31,r0
 function = "fn_8005D9C0"
 reason = "best 40/43: 0 length diffs, only add r9,r6,r9 operand order and stw r8,0x27c vs sth r0,0x100 swap after 1271 candidates; next: test struct field typing or separate zero local for unk27c"
 
-[[parked]]
-function = "fn_8005D6E4"
-reason = "retried: historical best 114/118; recovered a 96/118 candidate with the scan and unlink blocks matching. Inlining the insertion, varying the index and base expression, and changing the null-link stores kept the insertion preheader and live register set different. Next: recover the earlier debris_insert seed or compare its preheader RTL with the sibling debris insertion routines, then keep the removal slot and insertion index in separate scopes"
 
 [[parked]]
 function = "fn_8005CB34"

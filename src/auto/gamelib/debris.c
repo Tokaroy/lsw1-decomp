@@ -1929,6 +1929,84 @@ static const u32 unk_80195548[35] = {
     0x43300000, 0x80000000, 0x49000000,
 };
 
+void fn_8005D6E4(void) {
+    debrisnode_s *null_next;
+    debrisnode_s *found = NULL;
+    s32 start = lbl_80408414;
+    debrisnode_s *node;
+    debrisnode_s **head;
+    debrisnode_s *cur;
+    debrisnode_s *next;
+
+    while (lbl_8038E6D8[lbl_80408414] == NULL) {
+        lbl_80408414++;
+        if (lbl_80408414 > 4) {
+            lbl_80408414 = 0;
+        }
+        if (lbl_80408414 == start) {
+            break;
+        }
+    }
+    if (lbl_8038E6D8[lbl_80408414] == NULL) {
+        return;
+    }
+
+    null_next = NULL;
+    node = lbl_8038E6D8[lbl_80408414];
+    while (node != NULL && node->next != NULL) {
+        if (node->unk60 < node->next->unk60) {
+            found = node->next;
+            break;
+        }
+        node = node->next;
+    }
+    if (found == NULL) {
+        return;
+    }
+
+    head = &lbl_8038E6D8[lbl_80408414];
+    if (*head == found) {
+        next = found->next;
+        *head = next;
+        if (next != NULL) {
+            next->prev = NULL;
+        }
+    } else if (found->prev != NULL) {
+        found->prev->next = found->next;
+        if (found->next != NULL) {
+            found->next->prev = found->prev;
+        }
+    }
+    found->prev = NULL;
+    found->next = null_next;
+
+    head = &lbl_8038E6D8[lbl_80408414];
+    /* Keep the address expression for ProDG's indexed operand order. */
+    if (*(&lbl_8038E6D8[lbl_80408414]) == NULL) {
+        *(&lbl_8038E6D8[lbl_80408414]) = found;
+        return;
+    }
+    cur = *head;
+    next = cur->next;
+    if (cur->unk60 < found->unk60) {
+        found->next = cur;
+        cur->prev = found;
+        *head = found;
+        return;
+    }
+    while (next != NULL && next->unk60 > found->unk60) {
+        cur = next;
+        next = next->next;
+    }
+
+    cur->next = found;
+    found->prev = cur;
+    if (next != NULL) {
+        found->next = next;
+        next->prev = found;
+    }
+}
+
 void fn_8005D8BC(void) {
     s32 start = lbl_80408418;
     debrisnode_s *node;
