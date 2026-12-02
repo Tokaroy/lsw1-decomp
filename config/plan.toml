@@ -3413,3 +3413,43 @@ reason = "best 1154/1604 (1604/1604 insns, exact -0x58 frame): r26-r29 cyclic re
 [[parked]]
 function = "fn_8005DA6C"
 reason = "best 515/544 (98.75% objdiff): s32 return + indexed lbl_8038E6D8 matches frame/regs/Occ2+3; only Occ1 while loop lacks header duplication (5 insns) + r8/r11 swap in Occ2; next: duplicate Occ1 while test or permuter burst"
+
+[[parked]]
+function = "fn_8007373C"
+reason = "best 637/782: the timer rollover block addresses the emitter from its start instead of the retail +0x28 cursor; 36 distinct candidates tested typed stack aggregates, emitter fields and branch shapes. Next: test a typed cursor anchored at periodEnd and a shared rollover constant at 0x80073788."
+
+[[parked]]
+function = "fn_80072410"
+reason = "best 434/576: frame is 0x90 versus retail 0xa8 and lacks the CR save; 33 distinct candidates tested typed spawn arguments, vector/matrix copies and ring-buffer/RNG changes. Next: recover the mode comparison live in cr4 across the operations at 0x80072A10\u20130x80072A44."
+
+[[parked]]
+function = "fn_80072D10"
+reason = "best 380/651: frame is 0x1a0 versus retail 0x1b0 and lacks the CR save; 50 distinct candidates tested typed spawn aggregates, audio positions and IDs, loop shapes and RNG order. Next: recover the invariant comparison against 99 in cr4 at 0x80072D48 and its later use at 0x80072F9C."
+
+[[parked]]
+function = "fn_8010980C"
+reason = "best 148/273: the typed matrix aliases translation at +0x30, but the 0xe8 frame is 0x10 larger than retail and saves one extra FPR; 36 distinct candidates tested vector copies, translation alias and branch shape. Next: recover the signed RNG conversion scratch at stack +0x90 in the second spawn loop."
+
+[[parked]]
+function = "fn_80109C50"
+reason = "best 109/290: typed vector pairs and transform compile and match the 0x108 frame, but the candidate saves f28 additionally and uses three fewer saved GPRs; 29 distinct candidates tested vector layouts, call types and branching. Next: recover the object +0x9c and +0x6c vector pointers whose lifetimes span the first loop into NuVecSub."
+
+[[parked]]
+function = "fn_8010A318"
+reason = "best 287/542: fixed byte offsets and typed active/free list insertion, but the candidate frame is 0xe8 against retail 0xf0; 116 distinct candidates tested vector extents, stride correction, locals and list typing. Next: test whole-vector copies of both arg0 vectors into the new point at the initial 0x8010A3E0 load group."
+
+[[parked]]
+function = "fn_8010ACC0"
+reason = "best 76/288: recovered the 256 by 0x24 vertex buffer, but the 0x2470 frame is 0x18 smaller than retail and the candidate omits part of the alpha conversion; 27 distinct candidates tested vertex typing, paired writes and alpha branch shape. Next: preserve the two independent unsigned alpha conversions at 0x8010AD68 and 0x8010ADA8 in the clamp."
+
+[[parked]]
+function = "fn_80060120"
+reason = "best 288/496: typed transform copies and a shared slot base recover part of initialization, but the candidate is 20 instructions longer. 32 distinct candidates tested allocation shape, matrix copies, table indexing and loop variants. Next: recover the definition and slot base lifetimes shared across the initialization at 0x8006020C through 0x800603DC."
+
+[[parked]]
+function = "fn_80061454"
+reason = "best 427/861: the candidate omits the condition-register save and is 15 instructions longer. 26 distinct candidates tested the stack vector copy, integer types and removal-loop comparisons. Next: keep the original removal index comparison live across the chunk shift from 0x80061D78 to 0x80061F40."
+
+[[parked]]
+function = "fn_800622F0"
+reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
