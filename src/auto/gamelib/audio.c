@@ -9,6 +9,7 @@ void fn_80068DE0(s32 index, s32 i);
 s32 fn_8006648C(const char *name);
 
 extern s16 lbl_801BB44C[];
+extern f32 lbl_801BB464[]; /* AudioStreamState fade; retail addresses it by its own label here */
 extern s16 lbl_801BB452[];
 extern s16 lbl_801BB456[];
 extern f32 lbl_801BB460[];
@@ -77,7 +78,7 @@ struct AudioNameEntry {
     u8 pad3C[4];
 };
 extern struct AudioNameEntry lbl_803B6E04[];
-extern char lbl_8019854C[], lbl_8019857C[];
+
 extern void (*fn_80009970(char*, s32))();
 
 
@@ -115,7 +116,6 @@ extern s32 lbl_803D45B8[];
 extern s32 lbl_803D461C[];
 
 
-extern f32 lbl_801986F0[];
 extern f32 lbl_801BB460[];
 
 
@@ -129,18 +129,13 @@ extern s16 *lbl_8040AEEC;
 
 
 extern void fn_8006B328(s32 id, void *pos, f32 a, f32 b);
-extern f32 lbl_801986C8[];
-extern f32 lbl_801986D4[];
-
-
-extern f32 lbl_801986CC[];
-
-
-extern f32 lbl_801986D0[];
 
 
 
-extern f32 lbl_801986D8[];
+
+
+
+
 
 
 extern void fn_80021738(struct nuhspecial_s *, struct nugscn_s *, s32);
@@ -338,7 +333,6 @@ extern s32 lbl_804086C8;
 extern void fn_80044B7C(s32);
 extern void fn_80044D20(void);
 extern void fn_80044D8C(void);
-extern f32 lbl_801986EC[];
 
 struct AudioStreamInit {
     s16 values[9];
@@ -667,6 +661,184 @@ extern struct numtx_s lbl_801B0F08;
 extern f32 lbl_804085D0;
 
 
+/* Prototypes: definitions follow in retail .text order. */
+void fn_80066524(f32 dt);
+void fn_80067114(struct AudioScene7114 *arg0);
+void fn_80067294(f32 bestDist);
+void fn_80066290(void);
+void fn_80066474(s32 a);
+void fn_8006647C(s32 a);
+void fn_80066484(s32 a);
+s32 fn_8006648C(const char *name);
+void fn_80066494(struct nuvec_s *pos, s32 id);
+void fn_800698B0(s32 a);
+void fn_8006DEB0(f32 x);
+void fn_8006DF18(void);
+s32 fn_8006DF50(void);
+s32 fn_8006DF5C(void);
+s32 fn_8006E2C0(void);
+void fn_8006E370(f32 x);
+s32 fn_80069900(const char* name);
+void fn_8006E00C(void);
+void fn_8006DF68(f32 volume);
+void fn_8006E094(void);
+s32 fn_8006DDC4(const char* name, s32 length);
+s32 fn_8006CECC(void);
+void fn_8006DC1C(s32* list, void (*callback)(s32));
+void fn_8006DBB8(s32 arg0);
+void fn_8006DEE4(void);
+void fn_8006E11C(void);
+void fn_8006E184(void);
+void fn_8006E3BC(void);
+void fn_8006DBE8(void);
+void fn_8006E328(void);
+void fn_8006DB8C(s32 *arg0);
+void fn_8006DB3C(s32 arg0, s32 arg1);
+void fn_8006DB64(void *arg0);
+s32 PauseMenu_HandleEntry1(const char *name);
+void fn_8006DCD4(const char *name, void *pos);
+void fn_8006DD1C(const char *name, void *pos, f32 a);
+void fn_8006DD70(const char *name, void *pos, f32 b);
+void fn_8006DE5C(s32 id, void *pos);
+void fn_8006DE88(s32 id, void *pos, f32 a);
+s32 fn_8006624C(s32 index, struct nugscn_s *scene);
+s32 fn_80066294(const char *name, struct nugscn_s *scene);
+void fn_8006638C(s32 index);
+void fn_800663D8(s32 index);
+void fn_80066328(void);
+void fn_800663F0(s32 index);
+s32 fn_80066498(const char *name, struct AudioInstOwner *owner);
+void fn_80068CB8(s32 index, s32 i);
+void fn_80068DE0(s32 index, s32 i);
+void fn_8006DF1C(struct AudioTrackEntry *entry);
+s32 fn_8006E37C(s32 index);
+s32 fn_8006E394(s32 index, s32 offset);
+void fn_8006E288(s32 value, s32 mode);
+s32 fn_8006E2CC(void);
+void fn_8006B1E0(void);
+void fn_8006C65C(char *name);
+s32 fn_8006DEB8(s32 id);
+void fn_8006E1EC(void);
+void fn_8006DAC8(u16 *table, s32 id);
+void fn_800698B8(void);
+void fn_80069810(void);
+void fn_8006998C(f32 bestDist);
+void fn_80069ACC(struct AudioEmitter *arg0);
+void fn_8006BA54(s32 arg0);
+void fn_8006AD0C(s32 arg0);
+void fn_8006AE9C(s32 arg0);
+void fn_8006B03C(s32 arg0);
+void fn_8006D4F0(s32 arg0);
+void fn_8006C9E0(s32 arg0);
+void fn_8006CC1C(s16 arg0, f32 fade);
+void fn_8006CF50(s16 arg0, s16 arg1, s32 arg2);
+void fn_8006D1BC(s32 arg0, s32 arg1);
+void fn_8006C748(u32 *arg0, u32 *arg1, char *arg2);
+void fn_8006D69C(f32 dt);
+void fn_8006DA58(s32 id);
+void fn_8006B328(s32 id, void *pos_arg, f32 a, f32 b);
+void fn_80069C40(struct ParticleDef *p, s32 version, s8 arg2);
+s32 fn_80068F14(const char *path);
+
+s32 fn_8006624C(s32 index, struct nugscn_s *scene)
+{
+    struct nuhspecial_s special;
+
+    fn_80021738(&special, scene, index);
+    if (fn_800130F4(&special))
+        return fn_800135B0(&special);
+    return -1;
+}
+void fn_80066290(void)
+{
+
+}
+s32 fn_80066294(const char *name, struct nugscn_s *scene)
+{
+    struct nuhspecial_s special;
+    s32 i;
+
+    if (scene != NULL) {
+        for (i = 0; i < fn_8002171C(scene); i++) {
+            fn_80021738(&special, scene, i);
+            if (fn_800130F4(&special) &&
+                fn_800076E4(NuSpecialGetInstAnim(&special), name, 0x13) == 0)
+                return i;
+        }
+    }
+    return -1;
+}
+void fn_80066328(void)
+{
+    s32 i;
+
+    for (i = 63; i >= 0; i--)
+        lbl_8038E840[i].id = -1;
+
+    lbl_8040AECC = 0;
+    lbl_8040846C = 0;
+    for (i = 0; i < 8; i++) {
+        lbl_80399D8C[i] = 0;
+        lbl_80399D40[i] = 0;
+    }
+}
+void fn_8006638C(s32 index)
+{
+    if (lbl_80399D8C[index] && lbl_80399D60[index] && !lbl_80399D40[index])
+        lbl_80399D40[index] = 1;
+}
+void fn_800663D8(s32 index)
+{
+    lbl_80399D40[index] = 0;
+}
+void fn_800663F0(s32 index)
+{
+    s32 i;
+
+    if (lbl_80399D40[index] != 0)
+        lbl_80399D40[index] = 0;
+    for (i = 0; i < 64; i++) {
+        if (lbl_8038E840[i].group == index) {
+            lbl_8038E840[i].id = -1;
+            lbl_8040846C--;
+        }
+    }
+    lbl_80399D8C[index] = 0;
+    lbl_80399D60[index] = 0;
+}
+void fn_80066474(s32 a)
+{
+    lbl_80408488 = a;
+}
+void fn_8006647C(s32 a)
+{
+    lbl_8040848C = a;
+}
+void fn_80066484(s32 a)
+{
+    lbl_80408490 = a;
+}
+s32 fn_8006648C(const char *name)
+{
+    return -1;
+}
+void fn_80066494(struct nuvec_s *pos, s32 id)
+{
+
+}
+s32 fn_80066498(const char *name, struct AudioInstOwner *owner)
+{
+    s32 i;
+    char pad[16];
+
+    if (owner != NULL) {
+        for (i = 0; i < owner->list->count; i++) {
+            if (fn_800076E4(owner->list->entries[i].name, name, 0x13) == 0)
+                return i;
+        }
+    }
+    return -1;
+}
 void fn_80066524(f32 dt)
 {
     struct nuvec_s vec;
@@ -991,346 +1163,6 @@ void fn_80067294(f32 bestDist)
         }
     }
 }
-void fn_80066290(void)
-{
-
-}
-void fn_80066474(s32 a)
-{
-    lbl_80408488 = a;
-}
-void fn_8006647C(s32 a)
-{
-    lbl_8040848C = a;
-}
-void fn_80066484(s32 a)
-{
-    lbl_80408490 = a;
-}
-s32 fn_8006648C(const char *name)
-{
-    return -1;
-}
-void fn_80066494(struct nuvec_s *pos, s32 id)
-{
-
-}
-void fn_800698B0(s32 a)
-{
-    lbl_804085C0 = a;
-}
-void fn_8006DEB0(f32 x)
-{
-    lbl_8040870C = x;
-}
-void fn_8006DF18(void)
-{
-
-}
-s32 fn_8006DF50(void)
-{
-    return lbl_801BB452[0];
-}
-s32 fn_8006DF5C(void)
-{
-    return lbl_801BB456[0];
-}
-s32 fn_8006E2C0(void)
-{
-    return lbl_801BB44C[0];
-}
-void fn_8006E370(f32 x)
-{
-    lbl_801BB460[0] = x;
-}
-s32 fn_80069900(const char* name)
-{
-    s32 i;
-    if (lbl_804085C0) {
-        for (i = 0; i < *(s32*)((u8*)lbl_804085C0 + 0x20); i++) {
-            u8* entries = *(u8**)((u8*)lbl_804085C0 + 0x24);
-            if (fn_800076E4(*(const char**)(entries + i * 0x50 + 0x44), name, 0x13) == 0)
-                return i;
-        }
-    }
-    return -1;
-}
-void fn_8006E00C(void)
-{
-    s32 minimum;
-    if (!lbl_804086EC && !lbl_804086E8 && lbl_80408298 != -1 &&
-        (u32)((u16)lbl_801BB44C[0] - 11) > 2) {
-        minimum = 5;
-        fn_80044BF4(lbl_801BB44C[2]);
-        if (lbl_801BB44C[0] > 10) return;
-        if (lbl_801BB44C[0] >= minimum)
-            fn_80044BF4(1 - lbl_801BB44C[2]);
-    }
-}
-void fn_8006DF68(f32 volume)
-{
-    if (!lbl_804086E8 && !lbl_804086EC) {
-        lbl_804086FC = volume;
-        if (lbl_801BB44C[0] == 4) {
-            s32 index = lbl_801BB44C[3];
-            s32* entries = (s32*)lbl_804086DC;
-            fn_80044C30(lbl_801BB44C[2], (s32)((f32)entries[index * 5 + 3] * volume));
-        }
-    }
-}
-void fn_8006E094(void)
-{
-    s32 minimum;
-    if ((!lbl_804086EC || !lbl_804086E8) && lbl_80408298 != -1 &&
-        (u32)((u16)lbl_801BB44C[0] - 11) > 2) {
-        minimum = 5;
-        fn_80044BB8(lbl_801BB44C[2]);
-        if (lbl_801BB44C[0] > 10) return;
-        if (lbl_801BB44C[0] >= minimum)
-            fn_80044BF4(1 - lbl_801BB44C[2]);
-    }
-}
-s32 fn_8006DDC4(const char* name, s32 length)
-{
-    struct AudioNameEntry* entry = lbl_803B6E04;
-    s32 i;
-    for (i = 0; i < 800; i++) {
-        if (fn_800076E4(name, (entry++)->name, length) == 0)
-            return i;
-    }
-    (*fn_80009970(lbl_8019854C, 0x3ef))(lbl_8019857C, name);
-    return -1;
-}
-s32 fn_8006CECC(void)
-{
-    s32 index = 1 - lbl_801BB44C[2];
-    u8* pending = (u8*)lbl_801BB44C + 0x12;
-    if (pending[index]) {
-        pending[index]--;
-        return 0;
-    }
-    if (lbl_804086E8 || lbl_804086EC)
-        return 0;
-    if (fn_80044C78(index) == 2) return 0;
-    return 1;
-}
-void fn_8006DC1C(s32* list, void (*callback)(s32))
-{
-    s32 value = *list++;
-    while (value != -1) {
-        if (value >= 0) {
-            s32 linked;
-            callback(value);
-            linked = lbl_803B6E04[value].linked;
-            if (linked != -1) {
-                s32 i;
-                s32 count = fn_8006E37C(linked);
-                for (i = 0; i < count; i++)
-                    callback(fn_8006E394(linked, i));
-            }
-        }
-        value = *list++;
-    }
-}
-void fn_8006DBB8(s32 arg0) {
-    fn_8000759C(lbl_803D45B8, arg0, 0x64);
-}
-void fn_8006DEE4(void) {
-    if ((s32) lbl_804086E8 == 0) {
-        fn_80044F04();
-        fn_80044F24(0);
-    }
-}
-void fn_8006E11C(void) {
-    if (((s32) lbl_804086EC == 0) && ((s32) lbl_804086E8 == 0) && ((s32) lbl_80408298 != -1) && (((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xB) || ((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xD))) {
-        fn_80044BF4(1 - (*(s16 *)((s8 *)(lbl_801BB44C) + (4))));
-    }
-}
-void fn_8006E184(void) {
-    if ((((s32) lbl_804086EC == 0) || ((s32) lbl_804086E8 == 0)) && ((s32) lbl_80408298 != -1) && (((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xB) || ((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xD))) {
-        fn_80044BB8(1 - (*(s16 *)((s8 *)(lbl_801BB44C) + (4))));
-    }
-}
-void fn_8006E3BC(void) {
-    /* Retail calls it without loading a parser argument. */
-    lbl_804086E4 = ((f32 (*)())NuFParGetFloat)();
-}
-void fn_8006DBE8(void) {
-    fn_8000759C(lbl_803D45B8, lbl_803D461C, 0x64);
-}
-void fn_8006E328(void)
-{
-  if (((s16) (*((s16 *) (((s8 *) lbl_801BB44C) + 0)))) == 0xB)
-  {
-    *((s16 *) (((s8 *) lbl_801BB44C) - -6)) = -1;
-  }
-  else
-  {
-    *((s16 *) (((s8 *) lbl_801BB44C) + 2)) = (*((s16 *) (((s8 *) lbl_801BB44C) + 0xA)) = -1);
-    *((s16 *) (((s8 *) lbl_801BB44C) + 0xC)) = 0;
-  }
-  lbl_801BB460[0] = lbl_801986F0[0];
-}
-void fn_8006DB8C(s32 *arg0) {
-    fn_8000759C(arg0, (s32) lbl_803D45B8, 0x64);
-}
-void fn_8006DB3C(s32 arg0, s32 arg1) {
-    s32 var_ctr;
-    s32 var_r11;
-
-    var_r11 = 0;
-    var_ctr = 0x32;
-    do {
-        *(s16 *)((var_r11 + arg0)) = *(u16 *)((var_r11 + arg0)) & *(u16 *)((var_r11 + arg1));
-        var_r11 += 2;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
-}
-void fn_8006DB64(void *arg0) {
-    memset(arg0, -1, 0x64);
-}
-/* Sound id for a name: upper-cased CRC32 (table lbl_803C3B24) whose low byte picks a bucket
- * of lbl_8040AEEC; entries of lbl_803B6E04 chain through `next`. -1 when absent. */
-s32 PauseMenu_HandleEntry1(const char *name) {
-    u32 hash = 0;
-    s32 i = 0;
-    s16 id;
-    s8 c;
-    u8 bucket;
-
-    while (name[i] != 0) {
-        u32 top = hash >> 24;
-        c = name[i++];
-        if ((u32)(c - 'a') <= 'z' - 'a') {
-            c -= 0x20;
-        }
-        top ^= c;
-        hash = (hash << 8) ^ lbl_803C3B24[top];
-    }
-    bucket = hash;
-    if (lbl_8040AEEC == NULL) {
-        return -1;
-    }
-    id = lbl_8040AEEC[bucket];
-    /* The do-while(0) scopes are what give retail its register allocation (r28 name,
-     * r29 table base). */
-next:
-    do {
-        if (id == -1) {
-            return -1;
-        }
-    } while (0);
-    do {
-        if (fn_800076E4(name, lbl_803B6E04[id].name, 0x20) != 0) {
-            id = lbl_803B6E04[id].next;
-            goto next;
-        }
-    } while (0);
-    return id;
-}
-/* Play the sound named `name` at `pos`. */
-void fn_8006DCD4(const char *name, void *pos) {
-    s32 id = PauseMenu_HandleEntry1(name);
-    if (id != -1) {
-        fn_8006B328(id, pos, lbl_801986C8[0], lbl_801986C8[0]);
-    }
-}
-void fn_8006DD1C(const char *name, void *pos, f32 a)
-{
-    s32 id = PauseMenu_HandleEntry1(name);
-
-    if (id != -1)
-        fn_8006B328(id, pos, a, lbl_801986CC[0]);
-}
-void fn_8006DD70(const char *name, void *pos, f32 b)
-{
-    s32 id = PauseMenu_HandleEntry1(name);
-
-    if (id != -1)
-        fn_8006B328(id, pos, lbl_801986D0[0], b);
-}
-void fn_8006DE5C(s32 id, void *pos) {
-    fn_8006B328(id, pos, lbl_801986D4[0], lbl_801986D4[0]);
-}
-void fn_8006DE88(s32 id, void *pos, f32 a)
-{
-    fn_8006B328(id, pos, a, lbl_801986D8[0]);
-}
-s32 fn_8006624C(s32 index, struct nugscn_s *scene)
-{
-    struct nuhspecial_s special;
-
-    fn_80021738(&special, scene, index);
-    if (fn_800130F4(&special))
-        return fn_800135B0(&special);
-    return -1;
-}
-s32 fn_80066294(const char *name, struct nugscn_s *scene)
-{
-    struct nuhspecial_s special;
-    s32 i;
-
-    if (scene != NULL) {
-        for (i = 0; i < fn_8002171C(scene); i++) {
-            fn_80021738(&special, scene, i);
-            if (fn_800130F4(&special) &&
-                fn_800076E4(NuSpecialGetInstAnim(&special), name, 0x13) == 0)
-                return i;
-        }
-    }
-    return -1;
-}
-void fn_8006638C(s32 index)
-{
-    if (lbl_80399D8C[index] && lbl_80399D60[index] && !lbl_80399D40[index])
-        lbl_80399D40[index] = 1;
-}
-void fn_800663D8(s32 index)
-{
-    lbl_80399D40[index] = 0;
-}
-void fn_80066328(void)
-{
-    s32 i;
-
-    for (i = 63; i >= 0; i--)
-        lbl_8038E840[i].id = -1;
-
-    lbl_8040AECC = 0;
-    lbl_8040846C = 0;
-    for (i = 0; i < 8; i++) {
-        lbl_80399D8C[i] = 0;
-        lbl_80399D40[i] = 0;
-    }
-}
-void fn_800663F0(s32 index)
-{
-    s32 i;
-
-    if (lbl_80399D40[index] != 0)
-        lbl_80399D40[index] = 0;
-    for (i = 0; i < 64; i++) {
-        if (lbl_8038E840[i].group == index) {
-            lbl_8038E840[i].id = -1;
-            lbl_8040846C--;
-        }
-    }
-    lbl_80399D8C[index] = 0;
-    lbl_80399D60[index] = 0;
-}
-s32 fn_80066498(const char *name, struct AudioInstOwner *owner)
-{
-    s32 i;
-    char pad[16];
-
-    if (owner != NULL) {
-        for (i = 0; i < owner->list->count; i++) {
-            if (fn_800076E4(owner->list->entries[i].name, name, 0x13) == 0)
-                return i;
-        }
-    }
-    return -1;
-}
 void fn_80068CB8(s32 index, s32 i)
 {
 
@@ -1356,157 +1188,322 @@ void fn_80068DE0(s32 index, s32 i)
     }
     --lbl_8039B1AC[index].unk1C;
 }
-void fn_8006DF1C(struct AudioTrackEntry *entry)
+/* Retail .rodata between fn_80067294's pool and fn_80068F14's: edobjConvertPathToAnim's
+ * pool and stripped editor strings (rodata_layout.py placeholders). */
+static const u32 unk_80196A60[19] = { 0, 0, 0, 0x3F800000, 0x43300000, 0x80000000, 0x7F7FFFFF, 0, 0x3F000000, 0x42480000, 0, 0x3E800000, 0x3C23D70A, 0, 0xBF800000, 0x3E800000, 0x43300000, 0x80000000, 0x3F000000 };
+static const char unk_80196AAC[] = "Info Box";
+static const char unk_80196AB8[] = "Curr Inst: <none>";
+static const char unk_80196ACC[] = "Curr Inst: %s";
+static const char unk_80196ADC[] = "Highlight: <none>";
+static const char unk_80196AF0[] = "Locked to: %s";
+static const char unk_80196B00[] = "Waypoints: %d (Max %d)";
+static const char unk_80196B18[] = "HiLite WP: <none>";
+static const char unk_80196B2C[] = "HiLite WP: %d";
+static const char unk_80196B3C[] = "Particles: %d (Max %d)";
+static const char unk_80196B54[] = "Select Type: <none>";
+static const char unk_80196B68[] = "Select Type: %s";
+static const char unk_80196B78[] = "Sounds: %d (Max %d)";
+static const char unk_80196B8C[] = "Highlight: %s";
+static const u32 unk_80196B9C[5] = { 0x25352E32, 0x66000000, 0x3F000000, 0, 0x3EC00000 };
+
+s32 fn_80068F14(const char *path)
 {
+    char nameBuf[0x14];
+    struct nuvec_s vecBuf;
+    char slotBuf[0x10];
+    s32 version;
     s32 count;
-
-    lbl_804086E0 = 0;
-    lbl_804086DC = (s32)entry;
-    if (entry->id != 0) {
-        count = 0;
-        do {
-            entry++;
-            count++;
-        } while (entry->id != 0);
-        lbl_804086E0 = count;
-    }
-}
-s32 fn_8006E37C(s32 index)
-{
-    return lbl_803C3604[index].count;
-}
-s32 fn_8006E394(s32 index, s32 offset)
-{
-    return lbl_803C3924[lbl_803C3604[index].start + offset];
-}
-void fn_8006E288(s32 value, s32 mode)
-{
-    u16 current = lbl_801BB44C[0];
-
-    *(s32 *)(lbl_801BB44C + 14) = value;
-    if ((u32)(current - 11) > 2)
-        return;
-
-    if (mode != 13)
-        lbl_801BB44C[0] = 11;
-    else
-        lbl_801BB44C[0] = mode;
-}
-s32 fn_8006E2CC(void)
-{
-    if (lbl_801BB458[0] != 0)
-        return 1;
-    if (fn_80044C78(0) == 2 || fn_80044C78(1) == 2)
-        return 1;
-    return 0;
-}
-void fn_8006B1E0(void)
-{
     s32 i;
+    s32 j;
+    s32 extra;
 
-    for (i = 511; i >= 0; i--)
-        lbl_803AC5B8[i].id = -1;
-
-    for (i = 0; i < 8; i++) {
-        lbl_8038E820[i] = 0;
-        lbl_803B6DD8[i] = 0;
+    fn_8006F7E0(1);
+    if (fn_8006F0BC(path, 0) == 0) {
+        goto fail;
     }
-    lbl_804085E4 = 0;
-}
-void fn_8006C65C(char *name)
-{
-    s32 *mask;
-    s32 index;
-    struct nufpar_s *parser = NuFParCreate(name);
-
-    if (parser != NULL) {
-        NuFParPushCom(parser, lbl_801BB42C);
-        while (fn_80006398(parser)) {
-            NuFParGetWord(parser);
-            if (parser->word.b[0] != 0)
-                NuWaterRender(parser);
+    version = fn_8006F37C();
+    if (version > 0xD) {
+        fn_8006F1D8();
+    fail:
+        return 0;
+    }
+    count = fn_8006F37C();
+    for (i = 0; i < count; i++) {
+        s32 id;
+        if (version == 1) {
+            lbl_8039B1AC[i].id = fn_8006F37C();
+        } else {
+            fn_8006F7E8(nameBuf, 0x14);
+            lbl_8039B1AC[i].id = fn_80069900(nameBuf);
         }
-        NuMemAllocFn((struct numem_req_s *)parser);
-    }
-    index = lbl_804086C8;
-    lbl_803D0724[index].fields[2] = 0;
-    lbl_803D0724[index].fields[1] = 0;
-    lbl_803D0724[index].fields[0] = 0;
-    lbl_803D0724[index].fields[3] = -1;
-    NuRndrWaterRip(lbl_803D0724);
-    mask = lbl_803D45B8;
-    ((void *(*)())memset)(mask, 0, 0x64);
-    if (!lbl_804086E8)
-        NuSoundSetRequestTable((s32)mask, 0x32);
-    fn_80044D4C();
-}
-s32 fn_8006DEB8(s32 id)
-{
-    if (id != -1)
-        return lbl_803B6E04[id].flag16;
-    return -1;
-}
-void fn_8006E1EC(void)
-{
-    s32 state;
-
-    if (lbl_804086E8 == 0) {
-        state = lbl_804086EC;
-        if (state == 0) {
-            fn_80044B7C(0);
-            fn_80044B7C(1);
-            {
-                struct AudioStreamInit *stream = (struct AudioStreamInit *)lbl_801BB44C;
-                stream->values[7] = state;
-                stream->values[1] = -1;
-                stream->values[3] = -1;
-                stream->values[2] = state;
-                stream->values[5] = -1;
-                stream->fade = lbl_801986EC[0];
-                stream->values[4] = state;
-                stream->values[6] = state;
-                stream->pending[0] = 0;
-                stream->pending[1] = 0;
-                stream->values[0] = state;
+        id = lbl_8039B1AC[i].id;
+        if (id != -1) {
+            u8 *entries = *(u8 **)((u8 *)lbl_804085C0 + 0x24);
+            void *ptr = *(void **)(entries + id * 0x50 + 0x40);
+            lbl_80399DAC[i].id = *(s16 *)((u8 *)ptr + 0x40);
+        } else {
+            lbl_80399DAC[i].id = id;
+        }
+            lbl_8039B1AC[i].unk04 = fn_8006F28C();
+            lbl_8039B1AC[i].unk08 = fn_8006F37C();
+            if (version > 5) {
+                lbl_8039B1AC[i].unk0C = fn_8006F37C();
+            } else {
+                lbl_8039B1AC[i].unk0C = 1;
+            }
+            lbl_8039B1AC[i].unk10 = fn_8006F28C();
+            lbl_8039B1AC[i].unk14 = fn_8006F37C();
+            if (version > 8) {
+                lbl_8039B1AC[i].unk1C = fn_8006F37C();
+            } else {
+                lbl_8039B1AC[i].unk1C = 0;
+            }
+            if (version > 9) {
+                lbl_8039B1AC[i].pointCount = fn_8006F37C();
+            } else {
+                lbl_8039B1AC[i].pointCount = 0;
+            }
+            lbl_8039B1AC[i].unk28 = -1;
+            if (version > 5) {
+                lbl_8039B1AC[i].unk12C = fn_8006F37C();
+                lbl_8039B1AC[i].unk130 = fn_8006F37C();
+                lbl_8039B1AC[i].unk134 = fn_8006F28C();
+            } else {
+                lbl_8039B1AC[i].unk12C = 0;
+                lbl_8039B1AC[i].unk130 = -1;
+                lbl_8039B1AC[i].unk134 = 0.0f;
+            }
+            if (version > 7) {
+                lbl_8039B1AC[i].unk138 = fn_8006F28C();
+            } else {
+                lbl_8039B1AC[i].unk138 = 0.0f;
+            }
+            if (version > 8) {
+                extra = 0;
+                if (lbl_8039B1AC[i].unk1C > 8) {
+                    extra = 8 - lbl_8039B1AC[i].unk1C;
+                    lbl_8039B1AC[i].unk1C = 8;
+                }
+                for (j = 0; j < lbl_8039B1AC[i].unk1C; j++) {
+                    fn_8006F7E8(lbl_8039B1AC[i].slotNames[j], 0x10);
+                    lbl_8039B1AC[i].tags[j] = -1;
+                    lbl_8039B1AC[i].unk1DC[j] = fn_8006F37C();
+                    lbl_8039B1AC[i].unk1FC[j] = fn_8006F37C();
+                    fn_8006F7E8((char *)&lbl_8039B1AC[i].offsets[j], 0xC);
+                    if (version > 0xC) {
+                        lbl_8039B1AC[i].unk27C[j] = fn_8006F55C();
+                        lbl_8039B1AC[i].unk28C[j] = fn_8006F55C();
+                    } else {
+                        lbl_8039B1AC[i].unk27C[j] = 0;
+                        lbl_8039B1AC[i].unk28C[j] = 0;
+                    }
+                }
+                for (j = 0; j < extra; j++) {
+                    fn_8006F7E8(slotBuf, 0x10);
+                    fn_8006F37C();
+                    fn_8006F37C();
+                    fn_8006F7E8((char *)&vecBuf, 0xC);
+                    if (version > 0xC) {
+                        fn_8006F55C();
+                        fn_8006F55C();
+                    }
+                }
+            } else if (version > 6) {
+                fn_8006F7E8(lbl_8039B1AC[i].slotNames[0], 0x10);
+                lbl_8039B1AC[i].tags[0] = -1;
+                lbl_8039B1AC[i].unk1DC[0] = fn_8006F37C();
+                lbl_8039B1AC[i].unk1FC[0] = fn_8006F37C();
+                if (lbl_8039B1AC[i].slotNames[0][0] != '\0') {
+                    lbl_8039B1AC[i].unk1C = 1;
+                }
+            }
+            if (version > 4) {
+                lbl_8039B1AC[i].unk24 = fn_8006F37C();
+            } else {
+                lbl_8039B1AC[i].unk24 = 0;
+            }
+            extra = 0;
+            if (lbl_8039B1AC[i].unk14 > 8) {
+                extra = 8 - lbl_8039B1AC[i].unk14;
+                lbl_8039B1AC[i].unk14 = 8;
+            }
+            lbl_8039B1AC[i].unk18 = 0;
+            for (j = 0; j < lbl_8039B1AC[i].unk14; j++) {
+                fn_8006F7E8((char *)&lbl_8039B1AC[i].unk2C[j], 0xC);
+                lbl_8039B1AC[i].unk8C[j] = fn_8006F28C();
+                if (version > 2) {
+                    fn_8006F7E8((char *)&lbl_8039B1AC[i].unkAC[j], 0xC);
+                } else {
+                    memset(&lbl_8039B1AC[i].unkAC[j], 0, 0xC);
+                }
+                if (version > 3) {
+                    lbl_8039B1AC[i].unk10C[j] = fn_8006F37C();
+                } else if (j < lbl_8039B1AC[i].unk14 - 1) {
+                    lbl_8039B1AC[i].unk10C[j] = 2;
+                } else {
+                    lbl_8039B1AC[i].unk10C[j] = 0;
+                }
+                lbl_8039B1AC[i].unk18 += lbl_8039B1AC[i].unk10C[j];
+            }
+            for (j = 0; j < extra; j++) {
+                fn_8006F7E8((char *)&vecBuf, 0xC);
+                fn_8006F28C();
+                if (version > 2) {
+                    fn_8006F7E8((char *)&vecBuf, 0xC);
+                }
+                if (version > 3) {
+                    fn_8006F37C();
+                }
+            }
+            extra = 0;
+            lbl_8039B1AC[i].unk29C = 0.99f;
+            if (lbl_8039B1AC[i].pointCount > 8) {
+                extra = 8 - lbl_8039B1AC[i].pointCount;
+                lbl_8039B1AC[i].pointCount = 8;
+            }
+            if (version > 0xA) {
+                for (j = 0; j < lbl_8039B1AC[i].pointCount; j++) {
+                    fn_8006F7E8(lbl_8039B1AC[i].pointNames[j], 0x10);
+                    lbl_8039B1AC[i].pointModes[j] = -1;
+                    lbl_8039B1AC[i].pointTypes[j] = fn_8006F37C();
+                    lbl_8039B1AC[i].pointTimes[j] = fn_8006F28C();
+                    fn_8006F7E8((char *)&lbl_8039B1AC[i].points[j], 0xC);
+                }
+                for (j = 0; j < extra; j++) {
+                    fn_8006F7E8(slotBuf, 0x10);
+                    fn_8006F37C();
+                    fn_8006F28C();
+                    fn_8006F7E8((char *)&vecBuf, 0xC);
+                }
+            } else if (version == 0xA) {
+                for (j = 0; j < lbl_8039B1AC[i].pointCount; j++) {
+                    lbl_8039B1AC[i].pointModes[j] = (s32)fn_8006F28C();
+                    lbl_8039B1AC[i].pointTypes[j] = 1;
+                    lbl_8039B1AC[i].pointTimes[j] = fn_8006F28C();
+                    fn_8006F7E8((char *)&lbl_8039B1AC[i].points[j], 0xC);
+                }
+                for (j = 0; j < extra; j++) {
+                    fn_8006F28C();
+                    fn_8006F28C();
+                    fn_8006F7E8((char *)&vecBuf, 0xC);
+                }
+            }
+            if (version > 0xB) {
+                lbl_8039B1AC[i].unk3E0.x = fn_8006F28C();
+                lbl_8039B1AC[i].unk3E0.y = fn_8006F28C();
+                lbl_8039B1AC[i].unk3E0.z = fn_8006F28C();
+            } else {
+                lbl_8039B1AC[i].unk3E0.x = 0.0f;
+                lbl_8039B1AC[i].unk3E0.y = 0.0f;
+                lbl_8039B1AC[i].unk3E0.z = 0.0f;
             }
         }
-    }
-    fn_80044D8C();
-    fn_80044D20();
-    fn_80044D4C();
+        fn_8006F1D8();
+        for (i = 0; i < count; i++) {
+            if (lbl_8039B1AC[i].id != -1) {
+                edobjConvertPathToAnim(i);
+            }
+        }
+        {
+            s32 k;
+            for (k = 0; k < 64; k++) {
+                struct AudioPathSlot *slot = &lbl_80399DAC[k];
+                lbl_8039B1AC[k].tags[0] = -1;
+                if (slot->id != -1) {
+                    struct AudioAnimState *anim = slot->animation;
+                    if (anim != NULL) {
+                        anim->unk44 = 0.0f;
+                        anim->repeating = 1;
+                        anim->time = (f32)lbl_8039B1AC[k].unk24;
+                        anim->playing = 0;
+                        anim->backwards = 0;
+                    }
+                }
+            }
+        }
+        lbl_8040AEDC = count;
+        lbl_8040AEE4 = 0;
+        lbl_8040AEE0 = 0;
+        lbl_8040AED0 = 0;
+        lbl_8040AED4 = 0;
+        lbl_8040AED8 = -1;
+        fn_80067294(1.0f);
+        return 1;
 }
-void fn_8006DAC8(u16 *table, s32 id)
-{
-    s32 bank;
-    s32 bankBit;
-    s32 bit;
-    s32 index;
-    u16 *entry;
+/* Retail .rodata before fn_80069810's pool: stripped editor menu strings (rodata_layout.py placeholders). */
+static const char unk_80196BC4[] = "%s\\Objects.dat";
+static const char unk_80196BD4[] = "Saved OK";
+static const char unk_80196BE0[] = "File Save Error";
+static const u32 unk_80196BF0[2] __attribute__((section(".rodata"))) = { 0x25732E6F, 0x626A0000 };
+static const char unk_80196BF8[] = "Loaded OK";
+static const char unk_80196C04[] = "File Load Error";
+static const u32 unk_80196C14[4] = { 0x80000000, 0x80FF0000, 0x80808080, 0 };
+static const char unk_80196C24[] = "Instance Select";
+static const u32 unk_80196C34[2] __attribute__((section(".rodata"))) = { 0x4E6F6E65, 0 };
+static const char unk_80196C3C[] = "Switch Type";
+static const u32 unk_80196C48[2] __attribute__((section(".rodata"))) = { 0x53776974, 0x63680000 };
+static const char unk_80196C50[] = "Switch One Cycle";
+static const char unk_80196C64[] = "Switch Continuous";
+static const char unk_80196C78[] = "Proximity";
+static const char unk_80196C84[] = "Proximity One Cycle";
+static const char unk_80196C98[] = "Proximity Continuous";
+static const u32 unk_80196CB0[2] __attribute__((section(".rodata"))) = { 0x54657272, 0x61696E00 };
+static const char unk_80196CB8[] = "Terrain One Cycle";
+static const char unk_80196CCC[] = "Terrain Continuous";
+static const char unk_80196CE0[] = "Switch Menu";
+static const char unk_80196CEC[] = "Switch Type...";
+static const char unk_80196CFC[] = "Switch ID";
+static const char unk_80196D08[] = "Switch Delay";
+static const char unk_80196D18[] = "Switch Var";
+static const u32 unk_80196D24[2] __attribute__((section(".rodata"))) = { 0, 0x41A00000 };
+static const char unk_80196D2C[] = "Anim Properties";
+static const char unk_80196D3C[] = "Anim Speed";
+static const char unk_80196D48[] = "Anim Pause";
+static const char unk_80196D54[] = "Start Offset";
+static const char unk_80196D64[] = "Switch Menu...";
+static const char unk_80196D74[] = "Oscillate";
+static const u32 unk_80196D80[3] = { 0, 0x3DCCCCCD, 0x41200000 };
+static const char unk_80196D8C[] = "Waypoint Properties";
+static const u32 unk_80196DA0[4] = { 0x53706565, 0x64000000, 0x5820526F, 0x74000000 };
+static const char unk_80196DB0[] = "(%1.01f)";
+static const u32 unk_80196DBC[4] = { 0x5920526F, 0x74000000, 0x5A20526F, 0x74000000 };
+static const char unk_80196DCC[] = "Time to next WP";
+static const u32 unk_80196DDC[6] = { 0, 0x3F800000, 0x42652EE0, 0xC4B40000, 0x45340000, 0x3DCCCCCD };
+static const char unk_80196DF4[] = "Sound Type";
+static const u32 unk_80196E00[2] __attribute__((section(".rodata"))) = { 0x4E4F4E45, 0 };
+static const char unk_80196E08[] = "Highlighted Sound Type";
+static const char unk_80196E20[] = "Current Sound Settings";
+static const char unk_80196E38[] = "Highlighted Sound Type...";
+static const char unk_80196E54[] = "Repeating Sound";
+static const char unk_80196E64[] = "Repeat Every";
+static const char unk_80196E74[] = "Sound Trigger Time";
+static const u32 unk_80196E88[4] = { 0x43300000, 0x80000000, 0x3F800000, 0x3DCCCCCD };
+static const char unk_80196E98[] = "Particle Type";
+static const char unk_80196EA8[] = "Highlighted Particle Type";
+static const char unk_80196EC4[] = "Highlighted Particle Settings";
+static const char unk_80196EE4[] = "Highlighted Particle Type...";
+static const char unk_80196F04[] = "Particle Rate";
+static const char unk_80196F14[] = "Only On Moving";
+static const char unk_80196F24[] = "Attached Particles";
+static const char unk_80196F38[] = "Particle Type...";
+static const char unk_80196F4C[] = "Highlighted Ptle Settings...";
+static const char unk_80196F6C[] = "Attached Sounds";
+static const char unk_80196F7C[] = "Sound Type...";
+static const char unk_80196F8C[] = "Current Sound Settings...";
+static const char unk_80196FA8[] = "Bounciness";
+static const char unk_80196FB4[] = "Player Grav";
+static const u32 unk_80196FC0[10] = { 0x54656E73, 0x696F6E00, 0x44616D70, 0x696E6700, 0xBDCCCCCD, 0x3E4CCCCD, 0, 0x3F800000, 0x4F707469, 0x6F6E7300 };
+static const char unk_80196FE8[] = "Anim Properties...";
+static const char unk_80196FFC[] = "Waypoint Properties...";
+static const char unk_80197014[] = "Attached Particles...";
+static const char unk_8019702C[] = "Attached Sounds...";
+static const char unk_80197040[] = "Bounciness...";
+static const char unk_80197050[] = "Save Objects";
+static const char unk_80197060[] = "Load Objects";
+static const char unk_80197070[] = "Reset Anims";
+static const u32 unk_8019707C[10] = { 0x536E6170, 0x20590000, 0x536E6170, 0x20585A00, 0x3F000000, 0x3F800000, 0x3E800000, 0x3E800000, 0x3E800000, 0x3F000000 };
+static const char unk_801970A4[] = "Object Editor";
 
-    if (id < 0)
-        return;
-    bank = lbl_803B6E04[id].bankBit;
-    bankBit = bank;
-    if ((u32)bank > 799)
-        return;
-    index = bank / 16;
-    if (index > 49)
-        return;
-    bit = bankBit & 15;
-    entry = &table[index];
-    *entry &= 0xffffu - (1u << bit);
-}
-void fn_800698B8(void)
-{
-    s32 i;
-    s16 none = -1;
-
-    for (i = 0; i < 64; i++) {
-        lbl_80399DAC[i].id = none;
-        lbl_8039B1AC[i].id = -1;
-    }
-    lbl_8040AEDC = 0;
-}
 void fn_80069810(void)
 {
     s32 i;
@@ -1526,6 +1523,66 @@ void fn_80069810(void)
         }
     }
 }
+void fn_800698B0(s32 a)
+{
+    lbl_804085C0 = a;
+}
+void fn_800698B8(void)
+{
+    s32 i;
+    s16 none = -1;
+
+    for (i = 0; i < 64; i++) {
+        lbl_80399DAC[i].id = none;
+        lbl_8039B1AC[i].id = -1;
+    }
+    lbl_8040AEDC = 0;
+}
+s32 fn_80069900(const char* name)
+{
+    s32 i;
+    if (lbl_804085C0) {
+        for (i = 0; i < *(s32*)((u8*)lbl_804085C0 + 0x20); i++) {
+            u8* entries = *(u8**)((u8*)lbl_804085C0 + 0x24);
+            if (fn_800076E4(*(const char**)(entries + i * 0x50 + 0x44), name, 0x13) == 0)
+                return i;
+        }
+    }
+    return -1;
+}
+/* Retail .rodata before fn_8006998C's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801970C0[12] = { 0, 0x42200000, 0, 0, 0x43300000, 0x80000000, 0x3C8EFA35, 0x3C8EFA35, 0x3C8EFA35, 0x3F800000, 0x42480000, 0x3F800000 };
+static const char unk_801970F0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80197118[] = "VuMtxInitRot NOT fully implemented!";
+static const u32 unk_8019713C[12] = { 0, 0x3F666666, 0xBF800000, 0x43300000, 0, 0x459C4000, 0x3D4CCCCD, 0x40000000, 0x3C23D70A, 0, 0, 0 };
+static const char unk_8019716C[] = "WARNING: %d Orphan(s)";
+static const char unk_80197184[] = "Info Box";
+static const char unk_80197190[] = "Co-ordinates";
+static const char unk_801971A0[] = "Current List: Level";
+static const char unk_801971B4[] = "Current List: General";
+static const char unk_801971CC[] = "Current List: Character";
+static const char unk_801971E4[] = "Current Type: <none>";
+static const char unk_801971FC[] = "Current Type: %s";
+static const char unk_80197210[] = "Clipboard: <none>";
+static const char unk_80197224[] = "Clipboard: %d items";
+static const char unk_80197238[] = "Clipboard: %s";
+static const char unk_80197248[] = "Enclosed: %d";
+static const char unk_80197258[] = "Highlight: <none>";
+static const char unk_8019726C[] = "Highlight: %s";
+static const char unk_8019727C[] = "Particles:";
+static const u32 unk_80197288[2] __attribute__((section(".rodata"))) = { 0x25642028, 0x25642900 };
+static const char unk_80197290[] = "Multiple Copy Mode";
+static const char unk_801972A4[] = "Dpad Mode: Emit Rotate";
+static const char unk_801972BC[] = "Dpad Mode: Grav Rotate";
+static const char unk_801972D4[] = "Dpad Mode: Offset (%0.2f)";
+static const char unk_801972F0[] = "Dpad Mode: Reflections";
+static const char unk_80197308[] = "XYZ: %0.2f %0.2f %0.2f";
+static const char unk_80197320[] = "RotZ: %d";
+static const char unk_8019732C[] = "RotY: %d";
+static const char unk_80197338[] = "EmitRotZ: %d";
+static const char unk_80197348[] = "EmitRotY: %d";
+static const u32 unk_80197358[12] = { 0x3F000000, 0, 0x3F0CCCCD, 0x3D4CCCCD, 0x3F19999A, 0xBD4CCCCD, 0x3F266666, 0xBCCCCCCD, 0x3CCCCCCD, 0x3EC00000, 0x3E000000, 0x3E800000 };
+
 void fn_8006998C(f32 bestDist)
 {
     struct nuvec_s diff;
@@ -1553,6 +1610,13 @@ void fn_8006998C(f32 bestDist)
         }
     }
 }
+/* Retail .rodata before fn_80069ACC's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_8019738C[3] = { 0x3D4CCCCD, 0x3F000000, 0x437F0000 };
+static const char unk_80197398[] = "Name Duplicate";
+static const u32 unk_801973A8[4] = { 0x80000000, 0x80FF0000, 0x80808080, 0 };
+static const char unk_801973B8[] = "Type Name";
+static const u32 unk_801973C4[14] = { 0x3F800000, 0x4E657725, 0x64000000, 0x25732530, 0x33640000, 0x25730000, 0x43360B61, 0x43300000, 0x80000000, 0x43360B61, 0, 0x43300000, 0x80000000, 0x46800000 };
+
 void fn_80069ACC(struct AudioEmitter *arg0)
 {
     f32 onTime = 0.0f;
@@ -1592,696 +1656,194 @@ void fn_80069ACC(struct AudioEmitter *arg0)
         }
     }
 }
-void fn_8006BA54(s32 arg0)
-{
-    lbl_803B6E04[arg0].bankBit = -1;
-    lbl_803B6E04[arg0].freq = 22050;
-    lbl_803B6E04[arg0].name = lbl_802BEAA8[lbl_804086D0];
-    lbl_803B6E04[arg0].unkC = 0;
-    lbl_803B6E04[arg0].unk18 = 0.0f;
-    lbl_803B6E04[arg0].unk12 = 0x3FFF;
-    lbl_803B6E04[arg0].unk1C = 0.0f;
-    lbl_803B6E04[arg0].unk20 = 0.0f;
-    lbl_803B6E04[arg0].linked = -1;
-    lbl_803B6E04[arg0].flag16 = 0;
-    lbl_803B6E04[arg0].flag16_a = 0;
-    lbl_803B6E04[arg0].flag17 = 0;
-    lbl_803B6E04[arg0].flag18 = 0;
-    lbl_803B6E04[arg0].flag20 = 0;
-    lbl_803B6E04[arg0].unk24 = 0.0f;
-    lbl_803B6E04[arg0].unk28 = 0.0f;
-    lbl_803B6E04[arg0].unk2C = 0.0f;
-    lbl_803B6E04[arg0].unk30 = 0;
-    lbl_803B6E04[arg0].unk34 = 0.0f;
-    lbl_803B6E04[arg0].unk38 = 0.0f;
-    lbl_803B6E04[arg0].unk16 = 0;
-    lbl_803B6E04[arg0].flag21 = 0;
-    lbl_803C3F24[arg0] = lbl_803B6E04[arg0];
-}
-void fn_8006AD0C(s32 arg0)
-{
-    s32 i;
+/* Retail .rodata before fn_80069C40's pool: stripped data (rodata_layout.py placeholders). */
+static const char unk_80197408[] = "Particles per Second";
+static const u32 unk_80197420[3] = { 0x43300000, 0x80000000, 0x44960000 };
+static const char unk_8019742C[] = "Particle Life";
+static const u32 unk_8019743C[15] = { 0, 0x41200000, 0x3F800000, 0x3DCCCCCD, 0x43360B61, 0x43300000, 0x80000000, 0x3F000000, 0, 0x800000C0, 0x80FF0000, 0x80808080, 0, 0x4D657373, 0x61676500 };
+static const char unk_80197478[] = "Effect List";
+static const u32 unk_80197484[6] = { 0x47656E65, 0x72616C00, 0x4C657665, 0x6C000000, 0x43686172, 0 };
+static const char unk_8019749C[] = "Switch Type";
+static const u32 unk_801974A8[2] __attribute__((section(".rodata"))) = { 0x4E6F6E65, 0 };
+static const char unk_801974B0[] = "Global Switch";
+static const char unk_801974C0[] = "Switch Menu";
+static const char unk_801974CC[] = "Switch Type...";
+static const char unk_801974DC[] = "Switch ID";
+static const char unk_801974E8[] = "Switch Var";
+static const u32 unk_801974F4[2] __attribute__((section(".rodata"))) = { 0, 0x41A00000 };
+static const char unk_801974FC[] = "Draw Flag";
+static const char unk_80197508[] = "Before Fog";
+static const char unk_80197514[] = "After Fog";
+static const char unk_80197520[] = "Super Early";
+static const char unk_8019752C[] = "Panel Mode";
+static const char unk_80197538[] = "Render Settings";
+static const char unk_80197548[] = "Draw Flag...";
+static const char unk_80197558[] = "Group ID";
+static const char unk_80197564[] = "Master Test Switch";
+static const char unk_80197578[] = "Test Page Menu";
+static const char unk_80197588[] = "Start Page 1";
+static const char unk_80197598[] = "Start Page 2";
+static const char unk_801975A8[] = "Stop Page 1";
+static const char unk_801975B4[] = "Stop Page 2";
+static const char unk_801975C0[] = "Clear Page 1";
+static const char unk_801975D0[] = "Clear Page 2";
+static const char unk_801975E0[] = "Dpad Mode";
+static const char unk_801975EC[] = "Emitter Rotate";
+static const char unk_801975FC[] = "Gravity Rotate";
+static const u32 unk_8019760C[2] __attribute__((section(".rodata"))) = { 0x4F666673, 0x65740000 };
+static const char unk_80197614[] = "Reflections";
+static const char unk_80197620[] = "Orphan List";
+static const char unk_8019762C[] = "Particle Type";
+static const char unk_8019763C[] = "Add Effect";
+static const char unk_80197648[] = "Quick Delete";
+static const char unk_80197658[] = "Particle Colour";
+static const char unk_80197668[] = "Colour Grad";
+static const char unk_80197674[] = "Distortion Grad";
+static const char unk_80197684[] = "Alpha Grad";
+static const char unk_80197690[] = "X-axis Distortion";
+static const char unk_801976A4[] = "Y-axis Distortion";
+static const u32 unk_801976B8[5] = { 0x43300000, 0, 0x437F0000, 0x3F800000, 0 };
+static const char unk_801976CC[] = "Particle Jibber";
+static const char unk_801976DC[] = "Jibber X Freq";
+static const char unk_801976EC[] = "Jibber X Amp";
+static const char unk_801976FC[] = "Jibber Y Freq";
+static const char unk_8019770C[] = "Jibber Y Amp";
+static const u32 unk_8019771C[3] = { 0, 0x42000000, 0x447A0000 };
+static const char unk_80197728[] = "Particle Bounce";
+static const char unk_80197738[] = "Plane Offset";
+static const char unk_80197748[] = "Bounce Factor";
+static const u32 unk_80197758[6] = { 0x43300000, 0x80000000, 0xC0000000, 0x40800000, 0, 0x40000000 };
+static const char unk_80197770[] = "Particle Ghosts";
+static const char unk_80197780[] = "Number of Ghosts";
+static const char unk_80197794[] = "Ghost Separation";
+static const u32 unk_801977A8[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
+static const char unk_801977B0[] = "Star Settings";
+static const char unk_801977C0[] = "Number of Points";
+static const char unk_801977D4[] = "Radius Ratio";
+static const u32 unk_801977E4[2] __attribute__((section(".rodata"))) = { 0x3DCCCCCD, 0x3F4CCCCD };
+static const char unk_801977EC[] = "Sound ID";
+static const u32 unk_801977F8[2] __attribute__((section(".rodata"))) = { 0x4E4F4E45, 0 };
+static const char unk_80197800[] = "Sound Control";
+static const u32 unk_80197810[3] = { 0x4F666600, 0x4F6E2045, 0x64676500 };
+static const char unk_8019781C[] = "Off Edge";
+static const char unk_80197828[] = "Per Particle";
+static const char unk_80197838[] = "Continuous";
+static const char unk_80197844[] = "Sound %d Menu";
+static const char unk_80197854[] = "Sound ID...";
+static const char unk_80197860[] = "Sound Control...";
+static const char unk_80197874[] = "Attached Sounds";
+static const char unk_80197884[] = "Sound %d...";
+static const char unk_80197890[] = "Collision Spheres";
+static const char unk_801978A4[] = "Collision Envelope";
+static const char unk_801978B8[] = "Num Spheres";
+static const char unk_801978C4[] = "Default Envelope";
+static const u32 unk_801978D8[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0x461C4000 };
+static const char unk_801978E0[] = "Collision Torus";
+static const char unk_801978F0[] = "Torus Life";
+static const char unk_801978FC[] = "Base Major Radius";
+static const char unk_80197910[] = "Base Minor Radius";
+static const char unk_80197924[] = "Major Radius Envelope";
+static const char unk_8019793C[] = "Minor Radius Envelope 1";
+static const char unk_80197954[] = "Minor Radius Envelope 2";
+static const u32 unk_8019796C[7] = { 0, 0x43300000, 0x80000000, 0x40A00000, 0, 0x3C23D70A, 0x3F800000 };
+static const char unk_80197988[] = "Damage Flags";
+static const u32 unk_80197998[4] = { 0x476F6F64, 0, 0x4576696C, 0 };
+static const char unk_801979A8[] = "Particle Damage";
+static const char unk_801979B8[] = "Damage Flags...";
+static const char unk_801979C8[] = "Collision Spheres...";
+static const char unk_801979E0[] = "Collision Torus...";
+static const char unk_801979F4[] = "Particle Size";
+static const char unk_80197A04[] = "Width Envelope";
+static const char unk_80197A14[] = "Height Envelope";
+static const char unk_80197A24[] = "Min Size";
+static const char unk_80197A30[] = "(%1.01f)";
+static const char unk_80197A3C[] = "Max Size";
+static const char unk_80197A48[] = "Copy Width to Height";
+static const char unk_80197A60[] = "Copy Height to Width";
+static const u32 unk_80197A78[7] = { 0x3F800000, 0, 0x43300000, 0x80000000, 0x459C4000, 0, 0x3DCCCCCD };
+static const char unk_80197A94[] = "Particle Rotation";
+static const char unk_80197AA8[] = "Rotation Envelope";
+static const char unk_80197ABC[] = "Min Rotation";
+static const char unk_80197ACC[] = "Max Rotation";
+static const u32 unk_80197ADC[5] = { 0x3F800000, 0x3BB40000, 0xC4340000, 0x44B40000, 0x3DCCCCCD };
+static const char unk_80197AF0[] = "Repeat Box";
+static const u32 unk_80197AFC[2] __attribute__((section(".rodata"))) = { 0x585A204C, 0x6F636B00 };
+static const char unk_80197B04[] = "Repeat Box X";
+static const char unk_80197B14[] = "Repeat Box Y";
+static const char unk_80197B24[] = "Repeat Box Z";
+static const u32 unk_80197B34[5] = { 0, 0x43300000, 0x80000000, 0x40A00000, 0x3DCCCCCD };
+static const char unk_80197B48[] = "Repeat / Radii";
+static const u32 unk_80197B58[2] __attribute__((section(".rodata"))) = { 0x52657065, 0x61740000 };
+static const char unk_80197B60[] = "Repeat Box...";
+static const char unk_80197B70[] = "CutOff Rad";
+static const char unk_80197B7C[] = "CutOn Rad";
+static const char unk_80197B88[] = "DrawCutOff Rad";
+static const char unk_80197B98[] = "SoundCutOff Rad";
+static const char unk_80197BA8[] = "CameraCutOff Rad";
+static const u32 unk_80197BBC[6] = { 0, 0x43300000, 0x80000000, 0x41C80000, 0, 0x40A00000 };
+static const char unk_80197BD4[] = "Emitter Variation";
+static const char unk_80197BE8[] = "Rand Emit X";
+static const char unk_80197BF4[] = "Rand Emit Y";
+static const char unk_80197C00[] = "Rand Emit Z";
+static const char unk_80197C0C[] = "Rand Mag X";
+static const char unk_80197C18[] = "Rand Rot Y";
+static const char unk_80197C24[] = "Rand Rot Z";
+static const char unk_80197C30[] = "Rand Mag";
+static const char unk_80197C3C[] = "Step Rot Y";
+static const char unk_80197C48[] = "Step Rot Z";
+static const u32 unk_80197C54[10] = { 0, 0x43300000, 0x80000000, 0x40A00000, 0, 0x3BB40000, 0x43340000, 0x3DCCCCCD, 0xC2B40000, 0x42B40000 };
+static const char unk_80197C7C[] = "Random Start";
+static const char unk_80197C8C[] = "Base Emit Vector";
+static const char unk_80197CA0[] = "Rand Start X";
+static const char unk_80197CB0[] = "Rand Start Y";
+static const char unk_80197CC0[] = "Rand Start Z";
+static const char unk_80197CD0[] = "Base Mag";
+static const char unk_80197CDC[] = "Base Rot Y";
+static const char unk_80197CE8[] = "Base Rot Z";
+static const char unk_80197CF4[] = "Ramp Time";
+static const u32 unk_80197D00[10] = { 0x43300000, 0x80000000, 0x40A00000, 0, 0x3BB40000, 0xC3340000, 0x43B40000, 0x3DCCCCCD, 0x43340000, 0xC2B40000 };
+static const char unk_80197D28[] = "Start Velocity";
+static const char unk_80197D38[] = "Emit Point Velocity";
+static const char unk_80197D4C[] = "Start Vel X";
+static const char unk_80197D58[] = "Start Vel Y";
+static const char unk_80197D64[] = "Start Vel Z";
+static const char unk_80197D70[] = "Mag Velocity";
+static const char unk_80197D80[] = "Rot Y Vel";
+static const char unk_80197D8C[] = "Rot Z Vel";
+static const u32 unk_80197D98[12] = { 0x43300000, 0x80000000, 0x41200000, 0xC0A00000, 0x40A00000, 0, 0x3BB40000, 0xC3340000, 0x43B40000, 0x3DCCCCCD, 0x43340000, 0xC2B40000 };
+static const char unk_80197DC8[] = "Scale Effect";
+static const char unk_80197DD8[] = "Scale Factor";
+static const char unk_80197DE8[] = "Super Scale";
+static const char unk_80197DF4[] = "Instance Settings";
+static const char unk_80197E08[] = "Base Priority";
+static const char unk_80197E18[] = "Dynamic Priority";
+static const char unk_80197E2C[] = "Scale Effect...";
+static const char unk_80197E3C[] = "Texture Select";
+static const u32 unk_80197E4C[4] = { 0x49000000, 0x3B800000, 0x54657874, 0x75726500 };
+static const char unk_80197E5C[] = "Addative";
+static const char unk_80197E68[] = "Modulative";
+static const char unk_80197E74[] = "Subtractive";
+static const u32 unk_80197E80[2] __attribute__((section(".rodata"))) = { 0x476C6173, 0x73000000 };
+static const char unk_80197E88[] = "Texture Selector...";
+static const char unk_80197E9C[] = "Emitter Timing";
+static const u32 unk_80197EAC[2] __attribute__((section(".rodata"))) = { 0x4F6E2054, 0x696D6500 };
+static const char unk_80197EB4[] = "Random On Time";
+static const char unk_80197EC4[] = "Off Time";
+static const char unk_80197ED0[] = "Random Off Time";
+static const u32 unk_80197EE0[5] = { 0x43300000, 0x80000000, 0x40A00000, 0x3C23D70A, 0 };
+static const char unk_80197EF4[] = "Emitter Vel";
+static const u32 unk_80197F00[11] = { 0x43300000, 0x80000000, 0x41200000, 0x41A00000, 0x47726176, 0x69747900, 0x43300000, 0x80000000, 0xC1200000, 0x41A00000, 0x2E000000 };
+static const char unk_80197F2C[] = "particle";
+static const u32 unk_80197F38[1] __attribute__((section(".rodata"))) = { 0x70746C00 };
+static const char unk_80197F3C[] = "%s\\%s.%s";
+static const char unk_80197F48[] = "%s\\%s.bak";
+static const char unk_80197F54[] = "%s\\char.%s";
+static const char unk_80197F60[] = "%s\\char.bak";
+static const char unk_80197F6C[] = "Saved OK";
+static const char unk_80197F78[] = "Saved OK - Backup Failed";
+static const char unk_80197F94[] = "File Save Error";
+static const u32 unk_80197FA4[1] __attribute__((section(".rodata"))) = { 0 };
 
-    for (i = 0; i < 512; i++) {
-        if (lbl_803AC5B8[i].group == arg0) {
-            s32 savedId = lbl_803AC5B8[i].id;
-            if (savedId == 99999) {
-                lbl_803AC5B8[i].id = -1;
-                lbl_803AC5B8[i].unkC = fn_80064A04(lbl_803AC5B8[i].unk24, arg0);
-                fn_80060120(&lbl_803AC5B8[i].id, lbl_803AC5B8[i].unkC, lbl_803AC5B8[i].pos.x, lbl_803AC5B8[i].pos.y, lbl_803AC5B8[i].pos.z);
-                if (lbl_803AC5B8[i].id != -1) {
-                    lbl_80408404[lbl_803AC5B8[i].id].pad104[0x175] = 0;
-                    fn_800644E4(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk14, lbl_803AC5B8[i].unk16);
-                    fn_80064730(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk18, lbl_803AC5B8[i].unk1A, lbl_803AC5B8[i].unk1C);
-                    fn_80064888(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk20);
-                    fn_800648B4(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk34, lbl_803AC5B8[i].unk38, lbl_803AC5B8[i].unk3C);
-                    fn_80064860(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk40, lbl_803AC5B8[i].unk42, lbl_803AC5B8[i].unk44, lbl_803AC5B8[i].unk48);
-                    fn_800648D8(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk4C);
-                    fn_800648F4(lbl_803AC5B8[i].id, lbl_803B6DB8[lbl_803AC5B8[i].group]);
-                } else {
-                    lbl_803AC5B8[i].id = savedId;
-                }
-            }
-        }
-    }
-    lbl_803B6DD8[arg0] = 1;
-}
-void fn_8006AE9C(s32 arg0)
-{
-    s32 i;
-    s32 j;
-    s32 none = -1;
-
-    lbl_803B6DD8[arg0] = 0;
-    for (i = 0; i < 512; i++) {
-        if (lbl_803AC5B8[i].id != -1 && lbl_803AC5B8[i].id != 99999) {
-            if (lbl_803AC5B8[i].group == arg0) {
-                if (lbl_803AC5B8[i].id != -1 && lbl_803AC5B8[i].id != 99999) {
-                    fn_8005EB80(&lbl_803AC5B8[i].id);
-                    lbl_803AC5B8[i].id = 99999;
-                }
-            } else if (lbl_803AC5B8[i].unkC > 0) {
-                struct AudioEmitter *em = (struct AudioEmitter *)lbl_804083FC[lbl_803AC5B8[i].unkC];
-                if (em != NULL && em->group == arg0) {
-                    if (lbl_803AC5B8[i].id != -1) {
-                        if (lbl_803AC5B8[i].id != 99999) {
-                            fn_8005EB80(&lbl_803AC5B8[i].id);
-                        }
-                        lbl_803AC5B8[i].id = none;
-                        lbl_804085E4--;
-                    }
-                }
-            }
-        }
-    }
-    for (i = 1; i < lbl_804083F4; i++) {
-        struct AudioEmitter *em = (struct AudioEmitter *)lbl_804083FC[i];
-        if (em != NULL && em->group == arg0) {
-            for (j = 0; j < lbl_804083F0; j++) {
-                if (lbl_80408404[j].unk102 == i) {
-                    s32 tmp = j;
-                    fn_8005EB80(&tmp);
-                }
-            }
-            fn_8005ECC8(lbl_804083FC[i]);
-        }
-    }
-}
-void fn_8006B03C(s32 arg0)
-{
-    s32 i;
-    s32 j;
-    s32 sentinel = 99999;
-    s32 none = -1;
-
-    lbl_803B6DD8[arg0] = 0;
-    lbl_8038E820[arg0] = 0;
-    for (i = 0; i < 512; i++) {
-        if (lbl_803AC5B8[i].group == arg0) {
-            if (lbl_803AC5B8[i].id != -1) {
-                if (lbl_803AC5B8[i].id != sentinel) {
-                    fn_8005EB80(&lbl_803AC5B8[i].id);
-                }
-                lbl_803AC5B8[i].id = none;
-                lbl_804085E4--;
-            }
-        }
-    }
-    for (i = 1; i < lbl_804083F4; i++) {
-        struct AudioEmitter *em = (struct AudioEmitter *)lbl_804083FC[i];
-        if (em != NULL && em->group == arg0) {
-            for (j = 0; j < lbl_804083F0; j++) {
-                if (lbl_80408404[j].unk102 == i) {
-                    s32 tmp = j;
-                    fn_8005EB80(&tmp);
-                }
-            }
-            fn_8005ECC8(lbl_804083FC[i]);
-            if (((struct AudioEmitter *)lbl_804083FC[i])->unk2A8 != 0) {
-                lbl_8040AEAC--;
-                lbl_804083EC[lbl_8040AEAC] = ((struct AudioEmitter *)lbl_804083FC[i])->unk2A8;
-                ((struct AudioEmitter *)lbl_804083FC[i])->unk2A8 = 0;
-            }
-            lbl_804083FC[i] = NULL;
-            lbl_804085D8--;
-        }
-    }
-}
-void fn_8006D4F0(s32 arg0)
-{
-    s32 prev;
-    s32 old;
-
-    if (!lbl_804086E8 && !lbl_804086EC) {
-        lbl_801BB44C[2] = 1 - lbl_801BB44C[2];
-        old = lbl_801BB44C[3];
-        lbl_801BB44C[3] = lbl_801BB44C[5];
-        lbl_801BB44C[5] = old;
-        prev = lbl_801BB44C[3];
-        fn_80044BB8(lbl_801BB44C[2]);
-        if (arg0 == 1) {
-            fn_80044C30(lbl_801BB44C[2], (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[prev].fields[2] * lbl_804086FC));
-            fn_80044BF4(1 - lbl_801BB44C[2]);
-            fn_80044C30(lbl_801BB44C[2], 0);
-            lbl_801BB44C[0] = 4;
-            *(f32 *)((u8 *)lbl_801BB44C + 0x18) = 1.0f;
-        } else {
-            if ((u32)((u16)lbl_801BB44C[0] - 5) <= 1) {
-                *(f32 *)((u8 *)lbl_801BB44C + 0x18) = 1.0f - *(f32 *)((u8 *)lbl_801BB44C + 0x18);
-            } else {
-                *(f32 *)((u8 *)lbl_801BB44C + 0x18) = 0.0f;
-            }
-            fn_80044C30(lbl_801BB44C[2], (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[prev].fields[2] * *(f32 *)((u8 *)lbl_801BB44C + 0x18)));
-            lbl_801BB44C[0] = (arg0 == 3) ? 6 : 5;
-        }
-        fn_80044D4C();
-    }
-}
-void fn_8006C9E0(s32 arg0)
-{
-    if (!lbl_804086E8 && !lbl_804086EC) {
-        if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && ((struct AudioStreamState *)lbl_801BB44C)->state == 4 &&
-            (((struct AudioStreamState *)lbl_801BB44C)->unk2 != arg0 || ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0)) {
-            ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->unk2 = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
-            if (((struct AudioStreamState *)lbl_801BB44C)->timer > 63) {
-                s32 chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
-                s32 one = 1;
-                f32 fade = ((struct AudioStreamState *)lbl_801BB44C)->fadeIn;
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
-                fn_80044B7C(chan);
-                fn_80044668(2, chan, 3, arg0, 6, 0, 10, 12, fade, one);
-                fn_80044D4C();
-                ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                ((struct AudioStreamState *)lbl_801BB44C)->fadeIn = 0.0f;
-            } else {
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 1;
-            }
-        }
-        if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && (u32)((u16)((struct AudioStreamState *)lbl_801BB44C)->state - 11) <= 2 &&
-            (((struct AudioStreamState *)lbl_801BB44C)->curTrack != arg0 || ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0)) {
-            ((struct AudioStreamState *)lbl_801BB44C)->state = 11;
-            ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->unk2 = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
-            if (((struct AudioStreamState *)lbl_801BB44C)->timer > 63) {
-                s32 chan;
-                f32 fade;
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
-                chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
-                fade = ((struct AudioStreamState *)lbl_801BB44C)->fadeIn;
-                if (!lbl_804086E8 && !lbl_804086EC) {
-                    fn_80044B7C(chan);
-                    fn_80044668(2, chan, 3, arg0, 6, 0, 10, 12, fade, 1);
-                    fn_80044D4C();
-                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                }
-                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                ((struct AudioStreamState *)lbl_801BB44C)->fadeIn = 0.0f;
-            } else {
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 1;
-            }
-        }
-    }
-}
-void fn_8006CC1C(s16 arg0, f32 fade)
-{
-    if (fade < 0.0f) {
-        fade = lbl_801BB460[0];
-    }
-    if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && (u32)((u16)((struct AudioStreamState *)lbl_801BB44C)->state - 11) <= 2) {
-        if (((struct AudioStreamState *)lbl_801BB44C)->curTrack != arg0 || ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0) {
-            ((struct AudioStreamState *)lbl_801BB44C)->state = 11;
-            ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
-            ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
-            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
-            if (((struct AudioStreamState *)lbl_801BB44C)->timer > 63) {
-                s32 chan;
-                s32 vol;
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
-                chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
-                vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC);
-                if (!lbl_804086E8 && !lbl_804086EC) {
-                    fn_80044B7C(chan);
-                    fn_80044668(2, chan, 3, arg0, 6, vol, 10, 12, fade, 1);
-                    fn_80044D4C();
-                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                }
-                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                ((struct AudioStreamState *)lbl_801BB44C)->fadeIn = 0.0f;
-            } else {
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 1;
-            }
-        }
-    } else if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1) {
-        s32 chan;
-        s32 vol;
-        ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
-        ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
-        ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-        ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
-        ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
-        ((struct AudioStreamState *)lbl_801BB44C)->unk2 = arg0;
-        ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
-        chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
-        vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC);
-        if (!lbl_804086E8 && !lbl_804086EC) {
-            fn_80044B7C(chan);
-            fn_80044668(2, chan, 3, arg0, 6, vol, 10, 12, fade, 1);
-            fn_80044D4C();
-            ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-            ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-        }
-    }
-}
-void fn_8006CF50(s16 arg0, s16 arg1, s32 arg2)
-{
-    if (!lbl_804086E8 && !lbl_804086EC && arg0 >= 0 && arg0 <= lbl_804086E0 - 1) {
-        ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-        ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
-        ((struct AudioStreamState *)lbl_801BB44C)->pending[1 - ((struct AudioStreamState *)lbl_801BB44C)->chan] = 6;
-        fn_80044BF4(((struct AudioStreamState *)lbl_801BB44C)->chan);
-        fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_80408700));
-        if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0 && ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
-            fn_80044BB8(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
-            fn_80044C30(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan, (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_80408700));
-            fn_80044D4C();
-        } else {
-            s32 chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
-            s32 vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_80408700);
-            if (!lbl_804086E8 && !lbl_804086EC) {
-                fn_80044B7C(chan);
-                fn_80044668(2, chan, 3, arg0, 6, vol, 0, 1);
-                fn_80044D4C();
-                ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-            }
-        }
-        ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
-        ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
-        ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
-        if (arg1 == 13) {
-            ((struct AudioStreamState *)lbl_801BB44C)->state = arg1;
-        } else {
-            if (((struct AudioStreamState *)lbl_801BB44C)->state == 0) {
-                ((struct AudioStreamState *)lbl_801BB44C)->state = 12;
-            } else {
-                ((struct AudioStreamState *)lbl_801BB44C)->state = 11;
-            }
-        }
-        lbl_801BB468[0] = arg2;
-    }
-}
-void fn_8006D1BC(s32 arg0, s32 arg1)
-{
-    if (!lbl_804086E8 && !lbl_804086EC && arg0 >= 0 && arg0 <= lbl_804086E0 - 1) {
-        ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-        ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = ((struct AudioStreamState *)lbl_801BB44C)->curTrack;
-        ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
-        if (((struct AudioStreamState *)lbl_801BB44C)->state == 0 || arg1 == 1 || lbl_80408298 == -1) {
-            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
-            if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0) {
-                ((struct AudioStreamState *)lbl_801BB44C)->chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
-            }
-            fn_80044B7C(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
-            if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0 && ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
-                fn_80044BB8(((struct AudioStreamState *)lbl_801BB44C)->chan);
-                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC));
-                fn_80044D4C();
-            } else {
-                s32 chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
-                s32 vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC);
-                if (!lbl_804086E8 && !lbl_804086EC) {
-                    fn_80044B7C(chan);
-                    fn_80044668(2, chan, 3, arg0, 6, vol, 0, 1);
-                    fn_80044D4C();
-                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                }
-            }
-            ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
-            ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
-        } else {
-            ((struct AudioStreamState *)lbl_801BB44C)->chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
-            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
-            if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0 && ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
-                ((struct AudioStreamState *)lbl_801BB44C)->state = (arg1 == 3) ? 9 : 7;
-                fn_80044BB8(((struct AudioStreamState *)lbl_801BB44C)->chan);
-                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, 0);
-                fn_80044D4C();
-            } else {
-                s32 chan;
-                if (arg1 == 3) {
-                    ((struct AudioStreamState *)lbl_801BB44C)->state = 10;
-                } else {
-                    ((struct AudioStreamState *)lbl_801BB44C)->state = 8;
-                }
-                chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
-                if (!lbl_804086E8 && !lbl_804086EC) {
-                    fn_80044B7C(chan);
-                    fn_80044668(2, chan, 3, arg0, 6, 0, 0, 1);
-                    fn_80044D4C();
-                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
-                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                }
-            }
-            ((struct AudioStreamState *)lbl_801BB44C)->fade = 0.0f;
-        }
-        ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
-        ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
-    }
-}
-void fn_8006C748(u32 *arg0, u32 *arg1, char *arg2)
-{
-    char buf[1024];
-    u32 end;
-    u32 saved;
-    u32 i;
-    s32 j;
-    s32 count;
-    u32 base;
-    u32 savedEnd = *arg1;
-
-    base = (*arg0 + 3) & ~3u;
-    *arg0 = base;
-    lbl_8040AEEC = (s16 *)base;
-    *arg0 = base + 0x200;
-
-    for (i = 0; i < 256; i++) {
-        u32 crc = i << 24;
-        for (j = 0; j < 8; j++) {
-            u32 bit = crc >> 31;
-            crc <<= 1;
-            if (bit) {
-                crc ^= 0x04C11DB7;
-            }
-        }
-        lbl_803C3B24[i] = crc;
-    }
-
-    for (j = 255; j >= 0; j--) {
-        lbl_8040AEEC[j] = -1;
-    }
-
-    lbl_804086C8 = 0;
-    lbl_804086D0 = 0;
-    for (count = 0; count < lbl_804086E0; count++) {
-        lbl_803D0724[count] = ((struct AudioRequestEntry *)lbl_804086DC)[count];
-        lbl_803D0724[count].fields[3] = count;
-        NuStrCpy(lbl_802B15E4[count], (const char *)lbl_803D0724[count].fields[0]);
-        NuStrCat(lbl_802B15E4[count], ".wav");
-        lbl_803D0724[count].fields[0] = (s32)lbl_802B15E4[count];
-        lbl_804086C8++;
-        lbl_804086CC++;
-    }
-
-    lbl_803D0724[count].fields[1] = 0;
-    lbl_803D0724[count].fields[0] = 0;
-    lbl_803D0724[count].fields[2] = 0;
-    lbl_803D0724[count].fields[3] = -1;
-
-    NuStrCatW(buf, arg2, "fpk", 0x400);
-    if (NuFileClose(buf) != 0) {
-        fn_80037E1C();
-    }
-    end = savedEnd;
-    saved = *arg0;
-    lbl_80408710 = fn_8009D320(buf, arg0, &end);
-    while (fn_8009D414() != 0) {
-        fn_80037FEC();
-    }
-    *arg0 = saved;
-    fn_8006C65C(arg2);
-    {
-        u16 *mask = (u16 *)lbl_803D461C;
-        ((void *(*)())memset)(mask, 0, 0x64);
-    }
-    for (j = 0; j < lbl_804086D0; j++) {
-        if (lbl_803B6E04[j].flag17) {
-            s32 bank = lbl_803B6E04[j].bankBit;
-            ((u16 *)lbl_803D461C)[bank >> 4] |= 1 << (bank & 15);
-        }
-    }
-    fn_8000759C(lbl_803D45B8, (s32)lbl_803D461C, 0x64);
-}
-void fn_8006D69C(f32 dt)
-{
-    if (dt != 0.0f) {
-        switch (((struct AudioStreamState *)lbl_801BB44C)->state) {
-        case 8:
-        case 10:
-            if (fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->chan) != 2) {
-                ((struct AudioStreamState *)lbl_801BB44C)->state = 7;
-            }
-            break;
-
-        case 5:
-        case 6:
-        case 7:
-        case 9:
-            if (((struct AudioStreamState *)lbl_801BB44C)->state == 9 ||
-                ((struct AudioStreamState *)lbl_801BB44C)->state == 6) {
-                ((struct AudioStreamState *)lbl_801BB44C)->fade += 2.0f * dt;
-            } else {
-                ((struct AudioStreamState *)lbl_801BB44C)->fade += dt * 0.2f;
-            }
-            if (((struct AudioStreamState *)lbl_801BB44C)->fade >= 1.0f) {
-                ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
-                if ((u32)((u16)((struct AudioStreamState *)lbl_801BB44C)->state - 5) > 1) {
-                    fn_80044B7C(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
-                } else {
-                    fn_80044BF4(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
-                }
-                ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
-                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-            }
-            {
-                s32 vol0 = (s32)(((struct AudioStreamState *)lbl_801BB44C)->fade *
-                                 (f32)((struct AudioTrackEntry *)lbl_804086DC)[((struct AudioStreamState *)lbl_801BB44C)->curTrack].fields[2] *
-                                 lbl_804086FC);
-                s32 vol1 = (s32)((1.0f - ((struct AudioStreamState *)lbl_801BB44C)->fade) *
-                                 (f32)((struct AudioTrackEntry *)lbl_804086DC)[((struct AudioStreamState *)lbl_801BB44C)->prevTrack].fields[2] *
-                                 lbl_804086FC);
-                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, vol0);
-                fn_80044C30(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan, vol1);
-            }
-            break;
-
-        case 11:
-        case 12:
-        case 13:
-            if (*(u32 *)(((struct AudioStreamState *)lbl_801BB44C)->obj + 0x88) & 0x40000000) {
-                ((struct AudioStreamState *)lbl_801BB44C)->waitTimer = 0;
-            } else if (((struct AudioStreamState *)lbl_801BB44C)->waitTimer <= 63) {
-                ((struct AudioStreamState *)lbl_801BB44C)->waitTimer++;
-            }
-            if (((struct AudioStreamState *)lbl_801BB44C)->waitTimer > 8 &&
-                ((struct AudioStreamState *)lbl_801BB44C)->curTrack != -1 &&
-                ((struct AudioStreamState *)lbl_801BB44C)->state != 13 &&
-                fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->chan) != 2 &&
-                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
-                ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
-                ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
-                fn_80044B7C(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
-                fn_80044BB8(((struct AudioStreamState *)lbl_801BB44C)->chan);
-                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan,
-                            (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[((struct AudioStreamState *)lbl_801BB44C)->curTrack].fields[2] * lbl_804086FC));
-                fn_80044D4C();
-                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
-                ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
-            }
-            if (fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->lastChan) != 2) {
-                if (((struct AudioStreamState *)lbl_801BB44C)->timer <= 127) {
-                    ((struct AudioStreamState *)lbl_801BB44C)->timer++;
-                }
-                if (((struct AudioStreamState *)lbl_801BB44C)->timer > 64 &&
-                    ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0) {
-                    fn_8006C9E0(((struct AudioStreamState *)lbl_801BB44C)->unk2);
-                }
-            }
-            break;
-
-        case 4:
-            if (fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->lastChan) != 2) {
-                if (((struct AudioStreamState *)lbl_801BB44C)->timer <= 127) {
-                    ((struct AudioStreamState *)lbl_801BB44C)->timer++;
-                }
-                if (((struct AudioStreamState *)lbl_801BB44C)->timer > 64 &&
-                    ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0) {
-                    fn_8006C9E0(((struct AudioStreamState *)lbl_801BB44C)->unk2);
-                }
-            }
-            break;
-        }
-    }
-}
-void fn_8006DA58(s32 id)
-{
-    s32 bank;
-    s32 bankBit;
-    s32 bit;
-    s32 index;
-    u16 *table;
-    u16 *entry;
-    u16 value;
-
-    if (id < 0)
-        return;
-    bank = lbl_803B6E04[id].bankBit;
-    bankBit = bank;
-    if ((u32)bank > 799)
-        return;
-    index = bank / 16;
-    if (index > 49)
-        return;
-    bit = bankBit & 15;
-    table = (u16 *)lbl_803D45B8;
-    /* Keep the table base first in the indexed halfword accesses. */
-    asm("" : "+r"(table));
-    entry = &table[index];
-    value = *entry;
-    /* Schedule the halfword load before materializing the bit mask. */
-    asm volatile("" : "+r"(value));
-    *entry = value | (1u << bit);
-}
-void fn_8006B328(s32 id, void *pos_arg, f32 a, f32 b)
-{
-    struct nuvec_s *pos = (struct nuvec_s *)pos_arg;
-    f32 savedMaxDist = 0.0f;
-    f32 savedMinDist = 0.0f;
-    s8 unkC;
-    s16 linked;
-    s32 bankBit;
-    s32 flag16;
-    s32 pitch;
-    s32 unk30 = 0;
-    f32 unk18;
-    f32 unk2C;
-    f32 unk34;
-    f32 unk38;
-    s32 vol;
-    s32 volL;
-    s32 volR;
-
-    if (id != -1) {
-        struct AudioNameEntry *entry = &lbl_803B6E04[id];
-        if (!entry->flag18) {
-            if (!entry->flag19) {
-            unkC = (s8)entry->unkC;
-            if (entry->linked != -1) {
-                s16 start = lbl_803C3604[entry->linked].start;
-                s16 count = lbl_803C3604[entry->linked].count;
-                s32 idx;
-                if (entry->flag16_a) {
-                    idx = (s16)lbl_803C3604[entry->linked].cur++;
-                    if ((s16)lbl_803C3604[entry->linked].cur >= count) {
-                        lbl_803C3604[entry->linked].cur = 0;
-                    }
-                } else {
-                    u32 r = NuRandIntPtr(&lbl_80408708);
-                    lbl_80408708 = r;
-                    idx = (r >> 16) % count;
-                }
-                id = lbl_803C3924[start + idx];
-            }
-
-            unk18 = lbl_803B6E04[id].unk18;
-            unk2C = lbl_803B6E04[id].unk2C;
-            unk30 = lbl_803B6E04[id].unk30;
-            unk34 = lbl_803B6E04[id].unk34;
-            unk38 = lbl_803B6E04[id].unk38;
-            bankBit = lbl_803B6E04[id].bankBit;
-            flag16 = lbl_803B6E04[id].flag16;
-            pitch = (s32)(((f32)lbl_803B6E04[id].freq * 3763.0f) / 44100.0f);
-
-            if (lbl_803B6E04[id].unk24 != 0.0f || lbl_803B6E04[id].unk28 != 0.0f) {
-                savedMaxDist = lbl_80408288;
-                savedMinDist = lbl_80408284;
-                lbl_80408288 = (lbl_803B6E04[id].unk28 * savedMaxDist) / 15.0f;
-                lbl_80408284 = lbl_803B6E04[id].unk24 * savedMinDist * 0.5f;
-            }
-
-            if (pos == NULL ||
-                !(((pos->x - lbl_80313268.pos.x) * (pos->x - lbl_80313268.pos.x) +
-                   (pos->y - lbl_80313268.pos.y) * (pos->y - lbl_80313268.pos.y) +
-                   (pos->z - lbl_80313268.pos.z) * (pos->z - lbl_80313268.pos.z)) >
-                  lbl_80408288 * lbl_80408288)) {
-                if (b != 1.0f) {
-                    pitch = (s32)(((f32)lbl_803B6E04[id].freq * b * 3763.0f) / 44100.0f);
-                }
-                if (a != 1.0f) {
-                    if (a > 1.0f) {
-                        a = 1.0f;
-                    }
-                    vol = (s32)((f32)lbl_803B6E04[id].unk12 * a);
-                } else {
-                    vol = lbl_803B6E04[id].unk12;
-                }
-                vol = (s32)((f32)vol * lbl_8040870C);
-                if (lbl_803B6E04[id].unk1C != 0.0f) {
-                    f32 r = fn_8000C038() * lbl_803B6E04[id].unk1C;
-                    if (NuRandInt() & 1) {
-                        r = r + 1.0f;
-                    } else {
-                        r = 1.0f - r * 0.5f;
-                    }
-                    pitch = (s32)((f32)pitch * r);
-                    if (lbl_803B6E04[id].flag16) {
-                        pitch = -pitch;
-                    }
-                }
-                if (lbl_803B6E04[id].unk20 != 0.0f) {
-                    vol = (s32)((f32)vol * (fn_8000C038() * lbl_803B6E04[id].unk20 + 1.0f));
-                }
-                if ((u32)bankBit <= 0x31FU) {
-                    if (pos != NULL) {
-                        if (flag16 != 0) {
-                            fn_80044D90(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unk38);
-                        } else if (unkC != 0) {
-                            fn_80044E88(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unkC, unk38);
-                        } else {
-                            fn_80044E0C(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unk38);
-                        }
-                    } else {
-                        if (unk18 < 0.0f) {
-                            volL = vol;
-                        } else {
-                            volL = (s32)((1.0f - unk18) * (f32)vol);
-                        }
-                        if (unk18 > 0.0f) {
-                            volR = vol;
-                        } else {
-                            volR = (s32)((unk18 + 1.0f) * (f32)vol);
-                        }
-                        if (flag16 == 0) {
-                            if (unkC != 0) {
-                                fn_80044B50(bankBit, volL, volR, pitch, unk2C, unk30, unk34, unkC, unk38);
-                            } else {
-                                fn_80044B24(bankBit, volL, volR, pitch, unk2C, unk30, unk34, unk38);
-                            }
-                        } else {
-                            lbl_802B15D8 = lbl_80313298;
-                            NuVecAdd(&lbl_802B15D8, &lbl_802B15D8, (struct nuvec_s *)((u8 *)&lbl_80313298 - 0x10));
-                            fn_80044D90(&lbl_802B15D8, bankBit, volL, volR, pitch, unk2C, unk30, unk34, unk38);
-                        }
-                    }
-                }
-            }
-
-            if (lbl_803B6E04[id].unk24 != 0.0f || lbl_803B6E04[id].unk28 != 0.0f) {
-                lbl_80408284 = savedMinDist;
-                lbl_80408288 = savedMaxDist;
-            }
-            }
-        }
-    }
-}
 void fn_80069C40(struct ParticleDef *p, s32 version, s8 arg2)
 {
     struct nuvec_s dummy;
@@ -2569,227 +2131,1155 @@ void fn_80069C40(struct ParticleDef *p, s32 version, s8 arg2)
         p->unk410 = 0.0f;
     }
 }
-s32 fn_80068F14(const char *path)
+void fn_8006AD0C(s32 arg0)
 {
-    char nameBuf[0x14];
-    struct nuvec_s vecBuf;
-    char slotBuf[0x10];
-    s32 version;
-    s32 count;
+    s32 i;
+
+    for (i = 0; i < 512; i++) {
+        if (lbl_803AC5B8[i].group == arg0) {
+            s32 savedId = lbl_803AC5B8[i].id;
+            if (savedId == 99999) {
+                lbl_803AC5B8[i].id = -1;
+                lbl_803AC5B8[i].unkC = fn_80064A04(lbl_803AC5B8[i].unk24, arg0);
+                fn_80060120(&lbl_803AC5B8[i].id, lbl_803AC5B8[i].unkC, lbl_803AC5B8[i].pos.x, lbl_803AC5B8[i].pos.y, lbl_803AC5B8[i].pos.z);
+                if (lbl_803AC5B8[i].id != -1) {
+                    lbl_80408404[lbl_803AC5B8[i].id].pad104[0x175] = 0;
+                    fn_800644E4(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk14, lbl_803AC5B8[i].unk16);
+                    fn_80064730(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk18, lbl_803AC5B8[i].unk1A, lbl_803AC5B8[i].unk1C);
+                    fn_80064888(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk20);
+                    fn_800648B4(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk34, lbl_803AC5B8[i].unk38, lbl_803AC5B8[i].unk3C);
+                    fn_80064860(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk40, lbl_803AC5B8[i].unk42, lbl_803AC5B8[i].unk44, lbl_803AC5B8[i].unk48);
+                    fn_800648D8(lbl_803AC5B8[i].id, lbl_803AC5B8[i].unk4C);
+                    fn_800648F4(lbl_803AC5B8[i].id, lbl_803B6DB8[lbl_803AC5B8[i].group]);
+                } else {
+                    lbl_803AC5B8[i].id = savedId;
+                }
+            }
+        }
+    }
+    lbl_803B6DD8[arg0] = 1;
+}
+void fn_8006AE9C(s32 arg0)
+{
     s32 i;
     s32 j;
-    s32 extra;
+    s32 none = -1;
 
-    fn_8006F7E0(1);
-    if (fn_8006F0BC(path, 0) == 0) {
-        goto fail;
+    lbl_803B6DD8[arg0] = 0;
+    for (i = 0; i < 512; i++) {
+        if (lbl_803AC5B8[i].id != -1 && lbl_803AC5B8[i].id != 99999) {
+            if (lbl_803AC5B8[i].group == arg0) {
+                if (lbl_803AC5B8[i].id != -1 && lbl_803AC5B8[i].id != 99999) {
+                    fn_8005EB80(&lbl_803AC5B8[i].id);
+                    lbl_803AC5B8[i].id = 99999;
+                }
+            } else if (lbl_803AC5B8[i].unkC > 0) {
+                struct AudioEmitter *em = (struct AudioEmitter *)lbl_804083FC[lbl_803AC5B8[i].unkC];
+                if (em != NULL && em->group == arg0) {
+                    if (lbl_803AC5B8[i].id != -1) {
+                        if (lbl_803AC5B8[i].id != 99999) {
+                            fn_8005EB80(&lbl_803AC5B8[i].id);
+                        }
+                        lbl_803AC5B8[i].id = none;
+                        lbl_804085E4--;
+                    }
+                }
+            }
+        }
     }
-    version = fn_8006F37C();
-    if (version > 0xD) {
-        fn_8006F1D8();
-    fail:
+    for (i = 1; i < lbl_804083F4; i++) {
+        struct AudioEmitter *em = (struct AudioEmitter *)lbl_804083FC[i];
+        if (em != NULL && em->group == arg0) {
+            for (j = 0; j < lbl_804083F0; j++) {
+                if (lbl_80408404[j].unk102 == i) {
+                    s32 tmp = j;
+                    fn_8005EB80(&tmp);
+                }
+            }
+            fn_8005ECC8(lbl_804083FC[i]);
+        }
+    }
+}
+void fn_8006B03C(s32 arg0)
+{
+    s32 i;
+    s32 j;
+    s32 sentinel = 99999;
+    s32 none = -1;
+
+    lbl_803B6DD8[arg0] = 0;
+    lbl_8038E820[arg0] = 0;
+    for (i = 0; i < 512; i++) {
+        if (lbl_803AC5B8[i].group == arg0) {
+            if (lbl_803AC5B8[i].id != -1) {
+                if (lbl_803AC5B8[i].id != sentinel) {
+                    fn_8005EB80(&lbl_803AC5B8[i].id);
+                }
+                lbl_803AC5B8[i].id = none;
+                lbl_804085E4--;
+            }
+        }
+    }
+    for (i = 1; i < lbl_804083F4; i++) {
+        struct AudioEmitter *em = (struct AudioEmitter *)lbl_804083FC[i];
+        if (em != NULL && em->group == arg0) {
+            for (j = 0; j < lbl_804083F0; j++) {
+                if (lbl_80408404[j].unk102 == i) {
+                    s32 tmp = j;
+                    fn_8005EB80(&tmp);
+                }
+            }
+            fn_8005ECC8(lbl_804083FC[i]);
+            if (((struct AudioEmitter *)lbl_804083FC[i])->unk2A8 != 0) {
+                lbl_8040AEAC--;
+                lbl_804083EC[lbl_8040AEAC] = ((struct AudioEmitter *)lbl_804083FC[i])->unk2A8;
+                ((struct AudioEmitter *)lbl_804083FC[i])->unk2A8 = 0;
+            }
+            lbl_804083FC[i] = NULL;
+            lbl_804085D8--;
+        }
+    }
+}
+void fn_8006B1E0(void)
+{
+    s32 i;
+
+    for (i = 511; i >= 0; i--)
+        lbl_803AC5B8[i].id = -1;
+
+    for (i = 0; i < 8; i++) {
+        lbl_8038E820[i] = 0;
+        lbl_803B6DD8[i] = 0;
+    }
+    lbl_804085E4 = 0;
+}
+/* Sound id for a name: upper-cased CRC32 (table lbl_803C3B24) whose low byte picks a bucket
+ * of lbl_8040AEEC; entries of lbl_803B6E04 chain through `next`. -1 when absent. */
+s32 PauseMenu_HandleEntry1(const char *name) {
+    u32 hash = 0;
+    s32 i = 0;
+    s16 id;
+    s8 c;
+    u8 bucket;
+
+    while (name[i] != 0) {
+        u32 top = hash >> 24;
+        c = name[i++];
+        if ((u32)(c - 'a') <= 'z' - 'a') {
+            c -= 0x20;
+        }
+        top ^= c;
+        hash = (hash << 8) ^ lbl_803C3B24[top];
+    }
+    bucket = hash;
+    if (lbl_8040AEEC == NULL) {
+        return -1;
+    }
+    id = lbl_8040AEEC[bucket];
+    /* The do-while(0) scopes are what give retail its register allocation (r28 name,
+     * r29 table base). */
+next:
+    do {
+        if (id == -1) {
+            return -1;
+        }
+    } while (0);
+    do {
+        if (fn_800076E4(name, lbl_803B6E04[id].name, 0x20) != 0) {
+            id = lbl_803B6E04[id].next;
+            goto next;
+        }
+    } while (0);
+    return id;
+}
+/* Retail .rodata before fn_8006B328's pool: stripped debug-menu data, then fn_8006DDC4's __FILE__ and message (rodata_layout.py placeholders). */
+static const u32 unk_80197FCC[8] = { 0, 0x43300000, 0x80000000, 0x42700000, 0, 0x3F666666, 0x3F800000, 0x3F800000 };
+static const char unk_80197FEC[] = "Loaded OK";
+static const char unk_80197FF8[] = "Clipboard Menu";
+static const char unk_80198008[] = "General List";
+static const char unk_80198018[] = "Level List";
+static const char unk_80198024[] = "Char List";
+static const char unk_80198030[] = "Paste %s into %s";
+static const char unk_80198044[] = "Empty Clipboard";
+static const char unk_80198054[] = "Cut %s from %s";
+static const char unk_80198064[] = "Info Box Style";
+static const u32 unk_80198074[2] __attribute__((section(".rodata"))) = { 0x4E6F726D, 0x616C0000 };
+static const char unk_8019807C[] = "Data Menu";
+static const char unk_80198088[] = "Type Name...";
+static const char unk_80198098[] = "Delete Effect";
+static const char unk_801980A8[] = "Copy Effect";
+static const char unk_801980B4[] = "Save General list";
+static const char unk_801980C8[] = "Save Level list";
+static const char unk_801980D8[] = "Save Char list";
+static const char unk_801980E8[] = "Load all from file";
+static const char unk_801980FC[] = "Clipboard...";
+static const char unk_8019810C[] = "List Orphans...";
+static const char unk_8019811C[] = "Delete Orphans";
+static const char unk_8019812C[] = "Quick Delete Types...";
+static const char unk_80198144[] = "Info Box Style...";
+static const u32 unk_80198158[4] = { 0, 0x80FF0000, 0x80808080, 0 };
+static const char unk_80198168[] = "Emitter Settings";
+static const char unk_8019817C[] = "Emitter Vel...";
+static const char unk_8019818C[] = "Gravity...";
+static const char unk_80198198[] = "Random Start...";
+static const char unk_801981A8[] = "Base Emit Vector...";
+static const char unk_801981BC[] = "Start Velocity...";
+static const char unk_801981D0[] = "Emit Point Velocity...";
+static const char unk_801981E8[] = "Emitter Variation...";
+static const char unk_80198200[] = "Particles per Sec...";
+static const char unk_80198218[] = "Particle Life...";
+static const char unk_8019822C[] = "Emitter Timing...";
+static const char unk_80198240[] = "Repeat / Radii...";
+static const char unk_80198254[] = "Particle Ghosts...";
+static const char unk_80198268[] = "Star Settings...";
+static const char unk_8019827C[] = "GenSort Type";
+static const u32 unk_8019828C[2] __attribute__((section(".rodata"))) = { 0x52616469, 0x616C0000 };
+static const char unk_80198294[] = "Radial Rotor";
+static const char unk_801982A4[] = "Spheroid";
+static const u32 unk_801982B0[2] __attribute__((section(".rodata"))) = { 0x426F756E, 0x63655900 };
+static const char unk_801982B8[] = "BounceXZ";
+static const char unk_801982C4[] = "Improved Radial";
+static const char unk_801982D4[] = "Star Radial";
+static const char unk_801982E0[] = "GenCode Type";
+static const u32 unk_801982F0[7] = { 0x506F7300, 0x506F7352, 0x65760000, 0x53706C61, 0x73680000, 0x41736852, 0x6F636B00 };
+static const char unk_8019830C[] = "PosRevTree";
+static const u32 unk_80198318[4] = { 0x506F7341, 0x6C6C0000, 0x4F707469, 0x6F6E7300 };
+static const char unk_80198328[] = "Effect List...";
+static const char unk_80198338[] = "Particle Type...";
+static const char unk_8019834C[] = "Data Menu...";
+static const char unk_8019835C[] = "GenSort Type...";
+static const char unk_8019836C[] = "Particle Colour...";
+static const char unk_80198380[] = "Particle Texture...";
+static const char unk_80198394[] = "Emitter Settings...";
+static const char unk_801983A8[] = "Particle Size...";
+static const char unk_801983BC[] = "Particle Rotation...";
+static const char unk_801983D4[] = "Particle Jibber...";
+static const char unk_801983E8[] = "Particle Bounces...";
+static const char unk_801983FC[] = "Attached Sounds...";
+static const char unk_80198410[] = "Particle Damage...";
+static const char unk_80198424[] = "Instance Settings...";
+static const char unk_8019843C[] = "Super Scale...";
+static const char unk_8019844C[] = "Dpad Mode...";
+static const char unk_8019845C[] = "Switch Menu...";
+static const char unk_8019846C[] = "Render Settings...";
+static const char unk_80198480[] = "Test Page Menu...";
+static const char unk_80198494[] = "Reset Particles";
+static const u32 unk_801984A4[2] __attribute__((section(".rodata"))) = { 0x536E6170, 0 };
+static const char unk_801984AC[] = "Jump To Game Location";
+static const u32 unk_801984C4[2] __attribute__((section(".rodata"))) = { 0x3F000000, 0x3F800000 };
+static const char unk_801984CC[] = "Particle Positioner";
+static const u32 unk_801984E0[8] = { 0x3F800000, 0x461C4000, 0x461C4000, 0x3DCCCCCD, 0x411E6666, 0x43800000, 0x49000000, 0 };
+static const char unk_80198500[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80198528[] = "VuMtxInitRot NOT fully implemented!";
+static const char lbl_8019854C[] = "../gameapi.legogc/gamelib/ngc_obj/../audio.c";
+static const char lbl_8019857C[] = "Sfx \"%s\" not found!";
+
+void fn_8006B328(s32 id, void *pos_arg, f32 a, f32 b)
+{
+    struct nuvec_s *pos = (struct nuvec_s *)pos_arg;
+    f32 savedMaxDist = 0.0f;
+    f32 savedMinDist = 0.0f;
+    s8 unkC;
+    s16 linked;
+    s32 bankBit;
+    s32 flag16;
+    s32 pitch;
+    s32 unk30 = 0;
+    f32 unk18;
+    f32 unk2C;
+    f32 unk34;
+    f32 unk38;
+    s32 vol;
+    s32 volL;
+    s32 volR;
+
+    if (id != -1) {
+        struct AudioNameEntry *entry = &lbl_803B6E04[id];
+        if (!entry->flag18) {
+            if (!entry->flag19) {
+            unkC = (s8)entry->unkC;
+            if (entry->linked != -1) {
+                s16 start = lbl_803C3604[entry->linked].start;
+                s16 count = lbl_803C3604[entry->linked].count;
+                s32 idx;
+                if (entry->flag16_a) {
+                    idx = (s16)lbl_803C3604[entry->linked].cur++;
+                    if ((s16)lbl_803C3604[entry->linked].cur >= count) {
+                        lbl_803C3604[entry->linked].cur = 0;
+                    }
+                } else {
+                    u32 r = NuRandIntPtr(&lbl_80408708);
+                    lbl_80408708 = r;
+                    idx = (r >> 16) % count;
+                }
+                id = lbl_803C3924[start + idx];
+            }
+
+            unk18 = lbl_803B6E04[id].unk18;
+            unk2C = lbl_803B6E04[id].unk2C;
+            unk30 = lbl_803B6E04[id].unk30;
+            unk34 = lbl_803B6E04[id].unk34;
+            unk38 = lbl_803B6E04[id].unk38;
+            bankBit = lbl_803B6E04[id].bankBit;
+            flag16 = lbl_803B6E04[id].flag16;
+            pitch = (s32)(((f32)lbl_803B6E04[id].freq * 3763.0f) / 44100.0f);
+
+            if (lbl_803B6E04[id].unk24 != 0.0f || lbl_803B6E04[id].unk28 != 0.0f) {
+                savedMaxDist = lbl_80408288;
+                savedMinDist = lbl_80408284;
+                lbl_80408284 = lbl_803B6E04[id].unk24 * savedMinDist * 0.5f;
+                lbl_80408288 = (lbl_803B6E04[id].unk28 * savedMaxDist) / 15.0f;
+            }
+
+            if (pos == NULL ||
+                !(((pos->x - lbl_80313268.pos.x) * (pos->x - lbl_80313268.pos.x) +
+                   (pos->y - lbl_80313268.pos.y) * (pos->y - lbl_80313268.pos.y) +
+                   (pos->z - lbl_80313268.pos.z) * (pos->z - lbl_80313268.pos.z)) >
+                  lbl_80408288 * lbl_80408288)) {
+                if (b != 1.0f) {
+                    pitch = (s32)(((f32)lbl_803B6E04[id].freq * b * 3763.0f) / 44100.0f);
+                }
+                if (a != 1.0f) {
+                    if (a > 1.0f) {
+                        a = 1.0f;
+                    }
+                    vol = (s32)((f32)lbl_803B6E04[id].unk12 * a);
+                } else {
+                    vol = lbl_803B6E04[id].unk12;
+                }
+                vol = (s32)((f32)vol * lbl_8040870C);
+                if (lbl_803B6E04[id].unk1C != 0.0f) {
+                    f32 r = fn_8000C038() * lbl_803B6E04[id].unk1C;
+                    if (NuRandInt() & 1) {
+                        r = r + 1.0f;
+                    } else {
+                        r = 1.0f - r * 0.5f;
+                    }
+                    pitch = (s32)((f32)pitch * r);
+                    if (lbl_803B6E04[id].flag16) {
+                        pitch = -pitch;
+                    }
+                }
+                if (lbl_803B6E04[id].unk20 != 0.0f) {
+                    vol = (s32)((f32)vol * (fn_8000C038() * lbl_803B6E04[id].unk20 + 1.0f));
+                }
+                if ((u32)bankBit <= 0x31FU) {
+                    if (pos != NULL) {
+                        if (flag16 != 0) {
+                            fn_80044D90(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unk38);
+                        } else if (unkC != 0) {
+                            fn_80044E88(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unkC, unk38);
+                        } else {
+                            fn_80044E0C(pos, bankBit, vol, vol, pitch, unk2C, unk30, unk34, unk38);
+                        }
+                    } else {
+                        if (unk18 < 0.0f) {
+                            volL = vol;
+                        } else {
+                            volL = (s32)((1.0f - unk18) * (f32)vol);
+                        }
+                        if (unk18 > 0.0f) {
+                            volR = vol;
+                        } else {
+                            volR = (s32)((unk18 + 1.0f) * (f32)vol);
+                        }
+                        if (flag16 == 0) {
+                            if (unkC != 0) {
+                                fn_80044B50(bankBit, volL, volR, pitch, unk2C, unk30, unk34, unkC, unk38);
+                            } else {
+                                fn_80044B24(bankBit, volL, volR, pitch, unk2C, unk30, unk34, unk38);
+                            }
+                        } else {
+                            lbl_802B15D8 = lbl_80313298;
+                            NuVecAdd(&lbl_802B15D8, &lbl_802B15D8, (struct nuvec_s *)((u8 *)&lbl_80313298 - 0x10));
+                            fn_80044D90(&lbl_802B15D8, bankBit, volL, volR, pitch, unk2C, unk30, unk34, unk38);
+                        }
+                    }
+                }
+            }
+
+            if (lbl_803B6E04[id].unk24 != 0.0f || lbl_803B6E04[id].unk28 != 0.0f) {
+                lbl_80408284 = savedMinDist;
+                lbl_80408288 = savedMaxDist;
+            }
+            }
+        }
+    }
+}
+void fn_8006BA54(s32 arg0)
+{
+    lbl_803B6E04[arg0].bankBit = -1;
+    lbl_803B6E04[arg0].freq = 22050;
+    lbl_803B6E04[arg0].name = lbl_802BEAA8[lbl_804086D0];
+    lbl_803B6E04[arg0].unkC = 0;
+    lbl_803B6E04[arg0].unk18 = 0.0f;
+    lbl_803B6E04[arg0].unk12 = 0x3FFF;
+    lbl_803B6E04[arg0].unk1C = 0.0f;
+    lbl_803B6E04[arg0].unk20 = 0.0f;
+    lbl_803B6E04[arg0].linked = -1;
+    lbl_803B6E04[arg0].flag16 = 0;
+    lbl_803B6E04[arg0].flag16_a = 0;
+    lbl_803B6E04[arg0].flag17 = 0;
+    lbl_803B6E04[arg0].flag18 = 0;
+    lbl_803B6E04[arg0].flag20 = 0;
+    lbl_803B6E04[arg0].unk24 = 0.0f;
+    lbl_803B6E04[arg0].unk28 = 0.0f;
+    lbl_803B6E04[arg0].unk2C = 0.0f;
+    lbl_803B6E04[arg0].unk30 = 0;
+    lbl_803B6E04[arg0].unk34 = 0.0f;
+    lbl_803B6E04[arg0].unk38 = 0.0f;
+    lbl_803B6E04[arg0].unk16 = 0;
+    lbl_803B6E04[arg0].flag21 = 0;
+    lbl_803C3F24[arg0] = lbl_803B6E04[arg0];
+}
+void fn_8006C65C(char *name)
+{
+    s32 *mask;
+    s32 index;
+    struct nufpar_s *parser = NuFParCreate(name);
+
+    if (parser != NULL) {
+        NuFParPushCom(parser, lbl_801BB42C);
+        while (fn_80006398(parser)) {
+            NuFParGetWord(parser);
+            if (parser->word.b[0] != 0)
+                NuWaterRender(parser);
+        }
+        NuMemAllocFn((struct numem_req_s *)parser);
+    }
+    index = lbl_804086C8;
+    lbl_803D0724[index].fields[2] = 0;
+    lbl_803D0724[index].fields[1] = 0;
+    lbl_803D0724[index].fields[0] = 0;
+    lbl_803D0724[index].fields[3] = -1;
+    NuRndrWaterRip(lbl_803D0724);
+    mask = lbl_803D45B8;
+    ((void *(*)())memset)(mask, 0, 0x64);
+    if (!lbl_804086E8)
+        NuSoundSetRequestTable((s32)mask, 0x32);
+    fn_80044D4C();
+}
+/* Retail .rodata before fn_8006C748's pool: asm-only fnAudioSample's pool, which emits the shared ".wav" first, then stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801985B8[8] = { 0x64697361, 0x626C6500, 0x636F6D6D, 0x656E7400, 0x6E616D65, 0, 0x666E616D, 0x65000000 };
+static const char lbl_801985D8[] __attribute__((section(".rodata"))) = ".wav";
+static const u32 unk_801985E0[6] = { 0x70697463, 0x68000000, 0x70616E00, 0x70726900, 0x6C6F6F70, 0 };
+static const char unk_801985F8[] = "pitch_rnd";
+static const u32 unk_80198604[2] __attribute__((section(".rodata"))) = { 0x766F6C75, 0x6D650000 };
+static const char unk_8019860C[] = "volume_rnd";
+static const u32 unk_80198618[20] = { 0x6E656172, 0, 0x66617200, 0x676C6F62, 0x616C0000, 0x72756D62, 0x6C650000, 0x66636174, 0, 0xBF800000, 0x3F800000, 0, 0x437A0000, 0x40A00000, 0x47726F75, 0x70000000, 0x53616D70, 0x6C650000, 0x41756469, 0x6F000000 };
+
+void fn_8006C748(u32 *arg0, u32 *arg1, char *arg2)
+{
+    char buf[1024];
+    u32 end;
+    u32 saved;
+    u32 i;
+    s32 j;
+    s32 count;
+    u32 base;
+    u32 savedEnd = *arg1;
+
+    base = (*arg0 + 3) & ~3u;
+    *arg0 = base;
+    lbl_8040AEEC = (s16 *)base;
+    *arg0 = base + 0x200;
+
+    for (i = 0; i < 256; i++) {
+        u32 crc = i << 24;
+        for (j = 0; j < 8; j++) {
+            u32 bit = crc >> 31;
+            crc <<= 1;
+            if (bit) {
+                crc ^= 0x04C11DB7;
+            }
+        }
+        lbl_803C3B24[i] = crc;
+    }
+
+    for (j = 255; j >= 0; j--) {
+        lbl_8040AEEC[j] = -1;
+    }
+
+    lbl_804086C8 = 0;
+    lbl_804086D0 = 0;
+    for (count = 0; count < lbl_804086E0; count++) {
+        lbl_803D0724[count] = ((struct AudioRequestEntry *)lbl_804086DC)[count];
+        lbl_803D0724[count].fields[3] = count;
+        NuStrCpy(lbl_802B15E4[count], (const char *)lbl_803D0724[count].fields[0]);
+        NuStrCat(lbl_802B15E4[count], lbl_801985D8);
+        lbl_803D0724[count].fields[0] = (s32)lbl_802B15E4[count];
+        lbl_804086C8++;
+        lbl_804086CC++;
+    }
+
+    lbl_803D0724[count].fields[1] = 0;
+    lbl_803D0724[count].fields[0] = 0;
+    lbl_803D0724[count].fields[2] = 0;
+    lbl_803D0724[count].fields[3] = -1;
+
+    NuStrCatW(buf, arg2, "fpk", 0x400);
+    if (NuFileClose(buf) != 0) {
+        fn_80037E1C();
+    }
+    end = savedEnd;
+    saved = *arg0;
+    lbl_80408710 = fn_8009D320(buf, arg0, &end);
+    while (fn_8009D414() != 0) {
+        fn_80037FEC();
+    }
+    *arg0 = saved;
+    fn_8006C65C(arg2);
+    {
+        u16 *mask = (u16 *)lbl_803D461C;
+        ((void *(*)())memset)(mask, 0, 0x64);
+    }
+    for (j = 0; j < lbl_804086D0; j++) {
+        if (lbl_803B6E04[j].flag17) {
+            s32 bank = lbl_803B6E04[j].bankBit;
+            ((u16 *)lbl_803D461C)[bank >> 4] |= 1 << (bank & 15);
+        }
+    }
+    fn_8000759C(lbl_803D45B8, (s32)lbl_803D461C, 0x64);
+}
+void fn_8006C9E0(s32 arg0)
+{
+    if (!lbl_804086E8 && !lbl_804086EC) {
+        if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && ((struct AudioStreamState *)lbl_801BB44C)->state == 4 &&
+            (((struct AudioStreamState *)lbl_801BB44C)->unk2 != arg0 || ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0)) {
+            ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->unk2 = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
+            if (((struct AudioStreamState *)lbl_801BB44C)->timer > 63) {
+                s32 chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
+                s32 one = 1;
+                f32 fade = ((struct AudioStreamState *)lbl_801BB44C)->fadeIn;
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
+                fn_80044B7C(chan);
+                fn_80044668(2, chan, 3, arg0, 6, 0, 10, 12, fade, one);
+                fn_80044D4C();
+                ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+                ((struct AudioStreamState *)lbl_801BB44C)->fadeIn = 0.0f;
+            } else {
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 1;
+            }
+        }
+        if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && (u32)((u16)((struct AudioStreamState *)lbl_801BB44C)->state - 11) <= 2 &&
+            (((struct AudioStreamState *)lbl_801BB44C)->curTrack != arg0 || ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0)) {
+            ((struct AudioStreamState *)lbl_801BB44C)->state = 11;
+            ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->unk2 = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
+            if (((struct AudioStreamState *)lbl_801BB44C)->timer > 63) {
+                s32 chan;
+                f32 fade;
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
+                chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
+                fade = ((struct AudioStreamState *)lbl_801BB44C)->fadeIn;
+                if (!lbl_804086E8 && !lbl_804086EC) {
+                    fn_80044B7C(chan);
+                    fn_80044668(2, chan, 3, arg0, 6, 0, 10, 12, fade, 1);
+                    fn_80044D4C();
+                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+                }
+                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+                ((struct AudioStreamState *)lbl_801BB44C)->fadeIn = 0.0f;
+            } else {
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 1;
+            }
+        }
+    }
+}
+void fn_8006CC1C(s16 arg0, f32 fade)
+{
+    if (fade < 0.0f) {
+        fade = lbl_801BB460[0];
+    }
+    if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1 && (u32)((u16)((struct AudioStreamState *)lbl_801BB44C)->state - 11) <= 2) {
+        if (((struct AudioStreamState *)lbl_801BB44C)->curTrack != arg0 || ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0) {
+            ((struct AudioStreamState *)lbl_801BB44C)->state = 11;
+            ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
+            ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
+            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
+            if (((struct AudioStreamState *)lbl_801BB44C)->timer > 63) {
+                s32 chan;
+                s32 vol;
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
+                chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
+                vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC);
+                if (!lbl_804086E8 && !lbl_804086EC) {
+                    fn_80044B7C(chan);
+                    fn_80044668(2, chan, 3, arg0, 6, vol, 10, 12, fade, 1);
+                    fn_80044D4C();
+                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+                }
+                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+                ((struct AudioStreamState *)lbl_801BB44C)->fadeIn = 0.0f;
+            } else {
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 1;
+            }
+        }
+    } else if (arg0 >= 0 && arg0 <= lbl_804086E0 - 1) {
+        s32 chan;
+        s32 vol;
+        ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
+        ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
+        ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+        ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
+        ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
+        ((struct AudioStreamState *)lbl_801BB44C)->unk2 = arg0;
+        ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
+        chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
+        vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC);
+        if (!lbl_804086E8 && !lbl_804086EC) {
+            fn_80044B7C(chan);
+            fn_80044668(2, chan, 3, arg0, 6, vol, 10, 12, fade, 1);
+            fn_80044D4C();
+            ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+            ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+        }
+    }
+}
+s32 fn_8006CECC(void)
+{
+    s32 index = 1 - lbl_801BB44C[2];
+    u8* pending = (u8*)lbl_801BB44C + 0x12;
+    if (pending[index]) {
+        pending[index]--;
         return 0;
     }
-    count = fn_8006F37C();
-    for (i = 0; i < count; i++) {
-        s32 id;
-        if (version == 1) {
-            lbl_8039B1AC[i].id = fn_8006F37C();
+    if (lbl_804086E8 || lbl_804086EC)
+        return 0;
+    if (fn_80044C78(index) == 2) return 0;
+    return 1;
+}
+void fn_8006CF50(s16 arg0, s16 arg1, s32 arg2)
+{
+    if (!lbl_804086E8 && !lbl_804086EC && arg0 >= 0 && arg0 <= lbl_804086E0 - 1) {
+        ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+        ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = arg0;
+        ((struct AudioStreamState *)lbl_801BB44C)->pending[1 - ((struct AudioStreamState *)lbl_801BB44C)->chan] = 6;
+        fn_80044BF4(((struct AudioStreamState *)lbl_801BB44C)->chan);
+        fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_80408700));
+        if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0 && ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
+            fn_80044BB8(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
+            fn_80044C30(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan, (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_80408700));
+            fn_80044D4C();
         } else {
-            fn_8006F7E8(nameBuf, 0x14);
-            lbl_8039B1AC[i].id = fn_80069900(nameBuf);
+            s32 chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
+            s32 vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_80408700);
+            if (!lbl_804086E8 && !lbl_804086EC) {
+                fn_80044B7C(chan);
+                fn_80044668(2, chan, 3, arg0, 6, vol, 0, 1);
+                fn_80044D4C();
+                ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+            }
         }
-        id = lbl_8039B1AC[i].id;
-        if (id != -1) {
-            u8 *entries = *(u8 **)((u8 *)lbl_804085C0 + 0x24);
-            void *ptr = *(void **)(entries + id * 0x50 + 0x40);
-            lbl_80399DAC[i].id = *(s16 *)((u8 *)ptr + 0x40);
+        ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
+        ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
+        ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
+        if (arg1 == 13) {
+            ((struct AudioStreamState *)lbl_801BB44C)->state = arg1;
         } else {
-            lbl_80399DAC[i].id = id;
+            if (((struct AudioStreamState *)lbl_801BB44C)->state == 0) {
+                ((struct AudioStreamState *)lbl_801BB44C)->state = 12;
+            } else {
+                ((struct AudioStreamState *)lbl_801BB44C)->state = 11;
+            }
         }
-            lbl_8039B1AC[i].unk04 = fn_8006F28C();
-            lbl_8039B1AC[i].unk08 = fn_8006F37C();
-            if (version > 5) {
-                lbl_8039B1AC[i].unk0C = fn_8006F37C();
-            } else {
-                lbl_8039B1AC[i].unk0C = 1;
+        lbl_801BB468[0] = arg2;
+    }
+}
+void fn_8006D1BC(s32 arg0, s32 arg1)
+{
+    if (!lbl_804086E8 && !lbl_804086EC && arg0 >= 0 && arg0 <= lbl_804086E0 - 1) {
+        ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+        ((struct AudioStreamState *)lbl_801BB44C)->prevTrack = ((struct AudioStreamState *)lbl_801BB44C)->curTrack;
+        ((struct AudioStreamState *)lbl_801BB44C)->curTrack = arg0;
+        if (((struct AudioStreamState *)lbl_801BB44C)->state == 0 || arg1 == 1 || lbl_80408298 == -1) {
+            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
+            if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0) {
+                ((struct AudioStreamState *)lbl_801BB44C)->chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
             }
-            lbl_8039B1AC[i].unk10 = fn_8006F28C();
-            lbl_8039B1AC[i].unk14 = fn_8006F37C();
-            if (version > 8) {
-                lbl_8039B1AC[i].unk1C = fn_8006F37C();
+            fn_80044B7C(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
+            if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0 && ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
+                fn_80044BB8(((struct AudioStreamState *)lbl_801BB44C)->chan);
+                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC));
+                fn_80044D4C();
             } else {
-                lbl_8039B1AC[i].unk1C = 0;
-            }
-            if (version > 9) {
-                lbl_8039B1AC[i].pointCount = fn_8006F37C();
-            } else {
-                lbl_8039B1AC[i].pointCount = 0;
-            }
-            lbl_8039B1AC[i].unk28 = -1;
-            if (version > 5) {
-                lbl_8039B1AC[i].unk12C = fn_8006F37C();
-                lbl_8039B1AC[i].unk130 = fn_8006F37C();
-                lbl_8039B1AC[i].unk134 = fn_8006F28C();
-            } else {
-                lbl_8039B1AC[i].unk12C = 0;
-                lbl_8039B1AC[i].unk130 = -1;
-                lbl_8039B1AC[i].unk134 = 0.0f;
-            }
-            if (version > 7) {
-                lbl_8039B1AC[i].unk138 = fn_8006F28C();
-            } else {
-                lbl_8039B1AC[i].unk138 = 0.0f;
-            }
-            if (version > 8) {
-                extra = 0;
-                if (lbl_8039B1AC[i].unk1C > 8) {
-                    extra = 8 - lbl_8039B1AC[i].unk1C;
-                    lbl_8039B1AC[i].unk1C = 8;
-                }
-                for (j = 0; j < lbl_8039B1AC[i].unk1C; j++) {
-                    fn_8006F7E8(lbl_8039B1AC[i].slotNames[j], 0x10);
-                    lbl_8039B1AC[i].tags[j] = -1;
-                    lbl_8039B1AC[i].unk1DC[j] = fn_8006F37C();
-                    lbl_8039B1AC[i].unk1FC[j] = fn_8006F37C();
-                    fn_8006F7E8((char *)&lbl_8039B1AC[i].offsets[j], 0xC);
-                    if (version > 0xC) {
-                        lbl_8039B1AC[i].unk27C[j] = fn_8006F55C();
-                        lbl_8039B1AC[i].unk28C[j] = fn_8006F55C();
-                    } else {
-                        lbl_8039B1AC[i].unk27C[j] = 0;
-                        lbl_8039B1AC[i].unk28C[j] = 0;
-                    }
-                }
-                for (j = 0; j < extra; j++) {
-                    fn_8006F7E8(slotBuf, 0x10);
-                    fn_8006F37C();
-                    fn_8006F37C();
-                    fn_8006F7E8((char *)&vecBuf, 0xC);
-                    if (version > 0xC) {
-                        fn_8006F55C();
-                        fn_8006F55C();
-                    }
-                }
-            } else if (version > 6) {
-                fn_8006F7E8(lbl_8039B1AC[i].slotNames[0], 0x10);
-                lbl_8039B1AC[i].tags[0] = -1;
-                lbl_8039B1AC[i].unk1DC[0] = fn_8006F37C();
-                lbl_8039B1AC[i].unk1FC[0] = fn_8006F37C();
-                if (lbl_8039B1AC[i].slotNames[0][0] != '\0') {
-                    lbl_8039B1AC[i].unk1C = 1;
+                s32 chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
+                s32 vol = (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[arg0].fields[2] * lbl_804086FC);
+                if (!lbl_804086E8 && !lbl_804086EC) {
+                    fn_80044B7C(chan);
+                    fn_80044668(2, chan, 3, arg0, 6, vol, 0, 1);
+                    fn_80044D4C();
+                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
                 }
             }
-            if (version > 4) {
-                lbl_8039B1AC[i].unk24 = fn_8006F37C();
+            ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
+            ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
+        } else {
+            ((struct AudioStreamState *)lbl_801BB44C)->chan = 1 - ((struct AudioStreamState *)lbl_801BB44C)->chan;
+            ((struct AudioStreamState *)lbl_801BB44C)->pending[((struct AudioStreamState *)lbl_801BB44C)->chan] = 0;
+            if (((struct AudioStreamState *)lbl_801BB44C)->unk2 == arg0 && ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
+                ((struct AudioStreamState *)lbl_801BB44C)->state = (arg1 == 3) ? 9 : 7;
+                fn_80044BB8(((struct AudioStreamState *)lbl_801BB44C)->chan);
+                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, 0);
+                fn_80044D4C();
             } else {
-                lbl_8039B1AC[i].unk24 = 0;
-            }
-            extra = 0;
-            if (lbl_8039B1AC[i].unk14 > 8) {
-                extra = 8 - lbl_8039B1AC[i].unk14;
-                lbl_8039B1AC[i].unk14 = 8;
-            }
-            lbl_8039B1AC[i].unk18 = 0;
-            for (j = 0; j < lbl_8039B1AC[i].unk14; j++) {
-                fn_8006F7E8((char *)&lbl_8039B1AC[i].unk2C[j], 0xC);
-                lbl_8039B1AC[i].unk8C[j] = fn_8006F28C();
-                if (version > 2) {
-                    fn_8006F7E8((char *)&lbl_8039B1AC[i].unkAC[j], 0xC);
+                s32 chan;
+                if (arg1 == 3) {
+                    ((struct AudioStreamState *)lbl_801BB44C)->state = 10;
                 } else {
-                    memset(&lbl_8039B1AC[i].unkAC[j], 0, 0xC);
+                    ((struct AudioStreamState *)lbl_801BB44C)->state = 8;
                 }
-                if (version > 3) {
-                    lbl_8039B1AC[i].unk10C[j] = fn_8006F37C();
-                } else if (j < lbl_8039B1AC[i].unk14 - 1) {
-                    lbl_8039B1AC[i].unk10C[j] = 2;
-                } else {
-                    lbl_8039B1AC[i].unk10C[j] = 0;
-                }
-                lbl_8039B1AC[i].unk18 += lbl_8039B1AC[i].unk10C[j];
-            }
-            for (j = 0; j < extra; j++) {
-                fn_8006F7E8((char *)&vecBuf, 0xC);
-                fn_8006F28C();
-                if (version > 2) {
-                    fn_8006F7E8((char *)&vecBuf, 0xC);
-                }
-                if (version > 3) {
-                    fn_8006F37C();
+                chan = ((struct AudioStreamState *)lbl_801BB44C)->chan;
+                if (!lbl_804086E8 && !lbl_804086EC) {
+                    fn_80044B7C(chan);
+                    fn_80044668(2, chan, 3, arg0, 6, 0, 0, 1);
+                    fn_80044D4C();
+                    ((struct AudioStreamState *)lbl_801BB44C)->lastChan = chan;
+                    ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
                 }
             }
-            extra = 0;
-            lbl_8039B1AC[i].unk29C = 0.99f;
-            if (lbl_8039B1AC[i].pointCount > 8) {
-                extra = 8 - lbl_8039B1AC[i].pointCount;
-                lbl_8039B1AC[i].pointCount = 8;
-            }
-            if (version > 0xA) {
-                for (j = 0; j < lbl_8039B1AC[i].pointCount; j++) {
-                    fn_8006F7E8(lbl_8039B1AC[i].pointNames[j], 0x10);
-                    lbl_8039B1AC[i].pointModes[j] = -1;
-                    lbl_8039B1AC[i].pointTypes[j] = fn_8006F37C();
-                    lbl_8039B1AC[i].pointTimes[j] = fn_8006F28C();
-                    fn_8006F7E8((char *)&lbl_8039B1AC[i].points[j], 0xC);
-                }
-                for (j = 0; j < extra; j++) {
-                    fn_8006F7E8(slotBuf, 0x10);
-                    fn_8006F37C();
-                    fn_8006F28C();
-                    fn_8006F7E8((char *)&vecBuf, 0xC);
-                }
-            } else if (version == 0xA) {
-                for (j = 0; j < lbl_8039B1AC[i].pointCount; j++) {
-                    lbl_8039B1AC[i].pointModes[j] = (s32)fn_8006F28C();
-                    lbl_8039B1AC[i].pointTypes[j] = 1;
-                    lbl_8039B1AC[i].pointTimes[j] = fn_8006F28C();
-                    fn_8006F7E8((char *)&lbl_8039B1AC[i].points[j], 0xC);
-                }
-                for (j = 0; j < extra; j++) {
-                    fn_8006F28C();
-                    fn_8006F28C();
-                    fn_8006F7E8((char *)&vecBuf, 0xC);
-                }
-            }
-            if (version > 0xB) {
-                lbl_8039B1AC[i].unk3E0.x = fn_8006F28C();
-                lbl_8039B1AC[i].unk3E0.y = fn_8006F28C();
-                lbl_8039B1AC[i].unk3E0.z = fn_8006F28C();
+            lbl_801BB464[0] = 0.0f;
+        }
+        ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
+        ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag = 0;
+    }
+}
+void fn_8006D4F0(s32 arg0)
+{
+    s32 prev;
+    s32 old;
+
+    if (!lbl_804086E8 && !lbl_804086EC) {
+        lbl_801BB44C[2] = 1 - lbl_801BB44C[2];
+        old = lbl_801BB44C[3];
+        lbl_801BB44C[3] = lbl_801BB44C[5];
+        lbl_801BB44C[5] = old;
+        prev = lbl_801BB44C[3];
+        fn_80044BB8(lbl_801BB44C[2]);
+        if (arg0 == 1) {
+            fn_80044C30(lbl_801BB44C[2], (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[prev].fields[2] * lbl_804086FC));
+            fn_80044BF4(1 - lbl_801BB44C[2]);
+            fn_80044C30(lbl_801BB44C[2], 0);
+            lbl_801BB44C[0] = 4;
+            *(f32 *)((u8 *)lbl_801BB44C + 0x18) = 1.0f;
+        } else {
+            if ((u32)((u16)lbl_801BB44C[0] - 5) <= 1) {
+                *(f32 *)((u8 *)lbl_801BB44C + 0x18) = 1.0f - *(f32 *)((u8 *)lbl_801BB44C + 0x18);
             } else {
-                lbl_8039B1AC[i].unk3E0.x = 0.0f;
-                lbl_8039B1AC[i].unk3E0.y = 0.0f;
-                lbl_8039B1AC[i].unk3E0.z = 0.0f;
+                *(f32 *)((u8 *)lbl_801BB44C + 0x18) = 0.0f;
             }
+            fn_80044C30(lbl_801BB44C[2], (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[prev].fields[2] * *(f32 *)((u8 *)lbl_801BB44C + 0x18)));
+            lbl_801BB44C[0] = (arg0 == 3) ? 6 : 5;
         }
-        fn_8006F1D8();
-        for (i = 0; i < count; i++) {
-            if (lbl_8039B1AC[i].id != -1) {
-                edobjConvertPathToAnim(i);
+        fn_80044D4C();
+    }
+}
+void fn_8006D69C(f32 dt)
+{
+    if (dt != 0.0f) {
+        switch (((struct AudioStreamState *)lbl_801BB44C)->state) {
+        case 8:
+        case 10:
+            if (fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->chan) != 2) {
+                ((struct AudioStreamState *)lbl_801BB44C)->state = 7;
             }
-        }
-        {
-            s32 k;
-            for (k = 0; k < 64; k++) {
-                struct AudioPathSlot *slot = &lbl_80399DAC[k];
-                lbl_8039B1AC[k].tags[0] = -1;
-                if (slot->id != -1) {
-                    struct AudioAnimState *anim = slot->animation;
-                    if (anim != NULL) {
-                        anim->unk44 = 0.0f;
-                        anim->repeating = 1;
-                        anim->time = (f32)lbl_8039B1AC[k].unk24;
-                        anim->playing = 0;
-                        anim->backwards = 0;
-                    }
+            break;
+
+        case 5:
+        case 6:
+        case 7:
+        case 9:
+            if (((struct AudioStreamState *)lbl_801BB44C)->state == 9 ||
+                ((struct AudioStreamState *)lbl_801BB44C)->state == 6) {
+                ((struct AudioStreamState *)lbl_801BB44C)->fade += 2.0f * dt;
+            } else {
+                ((struct AudioStreamState *)lbl_801BB44C)->fade += dt * 0.2f;
+            }
+            if (((struct AudioStreamState *)lbl_801BB44C)->fade >= 1.0f) {
+                ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
+                if ((u32)((u16)((struct AudioStreamState *)lbl_801BB44C)->state - 5) > 1) {
+                    fn_80044B7C(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
+                } else {
+                    fn_80044BF4(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
+                }
+                ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
+                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+            }
+            {
+                s32 vol0 = (s32)(((struct AudioStreamState *)lbl_801BB44C)->fade *
+                                 (f32)((struct AudioTrackEntry *)lbl_804086DC)[((struct AudioStreamState *)lbl_801BB44C)->curTrack].fields[2] *
+                                 lbl_804086FC);
+                s32 vol1 = (s32)((1.0f - ((struct AudioStreamState *)lbl_801BB44C)->fade) *
+                                 (f32)((struct AudioTrackEntry *)lbl_804086DC)[((struct AudioStreamState *)lbl_801BB44C)->prevTrack].fields[2] *
+                                 lbl_804086FC);
+                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan, vol0);
+                fn_80044C30(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan, vol1);
+            }
+            break;
+
+        case 11:
+        case 12:
+        case 13:
+            if (*(u32 *)(((struct AudioStreamState *)lbl_801BB44C)->obj + 0x88) & 0x40000000) {
+                ((struct AudioStreamState *)lbl_801BB44C)->waitTimer = 0;
+            } else if (((struct AudioStreamState *)lbl_801BB44C)->waitTimer <= 63) {
+                ((struct AudioStreamState *)lbl_801BB44C)->waitTimer++;
+            }
+            if (((struct AudioStreamState *)lbl_801BB44C)->waitTimer > 8 &&
+                ((struct AudioStreamState *)lbl_801BB44C)->curTrack != -1 &&
+                ((struct AudioStreamState *)lbl_801BB44C)->state != 13 &&
+                fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->chan) != 2 &&
+                ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag == 0) {
+                ((struct AudioStreamState *)lbl_801BB44C)->state = 4;
+                ((struct AudioStreamState *)lbl_801BB44C)->fade = 1.0f;
+                fn_80044B7C(1 - ((struct AudioStreamState *)lbl_801BB44C)->chan);
+                fn_80044BB8(((struct AudioStreamState *)lbl_801BB44C)->chan);
+                fn_80044C30(((struct AudioStreamState *)lbl_801BB44C)->chan,
+                            (s32)((f32)((struct AudioTrackEntry *)lbl_804086DC)[((struct AudioStreamState *)lbl_801BB44C)->curTrack].fields[2] * lbl_804086FC));
+                fn_80044D4C();
+                ((struct AudioStreamState *)lbl_801BB44C)->timer = 0;
+                ((struct AudioStreamState *)lbl_801BB44C)->unk2 = -1;
+            }
+            if (fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->lastChan) != 2) {
+                if (((struct AudioStreamState *)lbl_801BB44C)->timer <= 127) {
+                    ((struct AudioStreamState *)lbl_801BB44C)->timer++;
+                }
+                if (((struct AudioStreamState *)lbl_801BB44C)->timer > 64 &&
+                    ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0) {
+                    fn_8006C9E0(((struct AudioStreamState *)lbl_801BB44C)->unk2);
                 }
             }
+            break;
+
+        case 4:
+            if (fn_80044C78(((struct AudioStreamState *)lbl_801BB44C)->lastChan) != 2) {
+                if (((struct AudioStreamState *)lbl_801BB44C)->timer <= 127) {
+                    ((struct AudioStreamState *)lbl_801BB44C)->timer++;
+                }
+                if (((struct AudioStreamState *)lbl_801BB44C)->timer > 64 &&
+                    ((struct AudioStreamState *)lbl_801BB44C)->pendingFlag != 0) {
+                    fn_8006C9E0(((struct AudioStreamState *)lbl_801BB44C)->unk2);
+                }
+            }
+            break;
         }
-        lbl_8040AEDC = count;
-        lbl_8040AEE4 = 0;
-        lbl_8040AEE0 = 0;
-        lbl_8040AED0 = 0;
-        lbl_8040AED4 = 0;
-        lbl_8040AED8 = -1;
-        fn_80067294(1.0f);
+    }
+}
+void fn_8006DA58(s32 id)
+{
+    s32 bank;
+    s32 bankBit;
+    s32 bit;
+    s32 index;
+    u16 *table;
+    u16 *entry;
+    u16 value;
+
+    if (id < 0)
+        return;
+    bank = lbl_803B6E04[id].bankBit;
+    bankBit = bank;
+    if ((u32)bank > 799)
+        return;
+    index = bank / 16;
+    if (index > 49)
+        return;
+    bit = bankBit & 15;
+    table = (u16 *)lbl_803D45B8;
+    /* Keep the table base first in the indexed halfword accesses. */
+    asm("" : "+r"(table));
+    entry = &table[index];
+    value = *entry;
+    /* Schedule the halfword load before materializing the bit mask. */
+    asm volatile("" : "+r"(value));
+    *entry = value | (1u << bit);
+}
+void fn_8006DAC8(u16 *table, s32 id)
+{
+    s32 bank;
+    s32 bankBit;
+    s32 bit;
+    s32 index;
+    u16 *entry;
+
+    if (id < 0)
+        return;
+    bank = lbl_803B6E04[id].bankBit;
+    bankBit = bank;
+    if ((u32)bank > 799)
+        return;
+    index = bank / 16;
+    if (index > 49)
+        return;
+    bit = bankBit & 15;
+    entry = &table[index];
+    *entry &= 0xffffu - (1u << bit);
+}
+void fn_8006DB3C(s32 arg0, s32 arg1) {
+    s32 var_ctr;
+    s32 var_r11;
+
+    var_r11 = 0;
+    var_ctr = 0x32;
+    do {
+        *(s16 *)((var_r11 + arg0)) = *(u16 *)((var_r11 + arg0)) & *(u16 *)((var_r11 + arg1));
+        var_r11 += 2;
+        var_ctr -= 1;
+    } while (var_ctr != 0);
+}
+void fn_8006DB64(void *arg0) {
+    memset(arg0, -1, 0x64);
+}
+void fn_8006DB8C(s32 *arg0) {
+    fn_8000759C(arg0, (s32) lbl_803D45B8, 0x64);
+}
+void fn_8006DBB8(s32 arg0) {
+    fn_8000759C(lbl_803D45B8, arg0, 0x64);
+}
+void fn_8006DBE8(void) {
+    fn_8000759C(lbl_803D45B8, lbl_803D461C, 0x64);
+}
+void fn_8006DC1C(s32* list, void (*callback)(s32))
+{
+    s32 value = *list++;
+    while (value != -1) {
+        if (value >= 0) {
+            s32 linked;
+            callback(value);
+            linked = lbl_803B6E04[value].linked;
+            if (linked != -1) {
+                s32 i;
+                s32 count = fn_8006E37C(linked);
+                for (i = 0; i < count; i++)
+                    callback(fn_8006E394(linked, i));
+            }
+        }
+        value = *list++;
+    }
+}
+/* Play the sound named `name` at `pos`. */
+void fn_8006DCD4(const char *name, void *pos) {
+    s32 id = PauseMenu_HandleEntry1(name);
+    if (id != -1) {
+        fn_8006B328(id, pos, 1.0f, 1.0f);
+    }
+}
+void fn_8006DD1C(const char *name, void *pos, f32 a)
+{
+    s32 id = PauseMenu_HandleEntry1(name);
+
+    if (id != -1)
+        fn_8006B328(id, pos, a, 1.0f);
+}
+void fn_8006DD70(const char *name, void *pos, f32 b)
+{
+    s32 id = PauseMenu_HandleEntry1(name);
+
+    if (id != -1)
+        fn_8006B328(id, pos, 1.0f, b);
+}
+s32 fn_8006DDC4(const char* name, s32 length)
+{
+    struct AudioNameEntry* entry = lbl_803B6E04;
+    s32 i;
+    for (i = 0; i < 800; i++) {
+        if (fn_800076E4(name, (entry++)->name, length) == 0)
+            return i;
+    }
+    (*fn_80009970(lbl_8019854C, 0x3ef))(lbl_8019857C, name);
+    return -1;
+}
+void fn_8006DE5C(s32 id, void *pos) {
+    fn_8006B328(id, pos, 1.0f, 1.0f);
+}
+void fn_8006DE88(s32 id, void *pos, f32 a)
+{
+    fn_8006B328(id, pos, a, 1.0f);
+}
+void fn_8006DEB0(f32 x)
+{
+    lbl_8040870C = x;
+}
+s32 fn_8006DEB8(s32 id)
+{
+    if (id != -1)
+        return lbl_803B6E04[id].flag16;
+    return -1;
+}
+void fn_8006DEE4(void) {
+    if ((s32) lbl_804086E8 == 0) {
+        fn_80044F04();
+        fn_80044F24(0);
+    }
+}
+void fn_8006DF18(void)
+{
+
+}
+void fn_8006DF1C(struct AudioTrackEntry *entry)
+{
+    s32 count;
+
+    lbl_804086E0 = 0;
+    lbl_804086DC = (s32)entry;
+    if (entry->id != 0) {
+        count = 0;
+        do {
+            entry++;
+            count++;
+        } while (entry->id != 0);
+        lbl_804086E0 = count;
+    }
+}
+s32 fn_8006DF50(void)
+{
+    return lbl_801BB452[0];
+}
+s32 fn_8006DF5C(void)
+{
+    return lbl_801BB456[0];
+}
+/* Retail .rodata before fn_8006DF68's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801986DC[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
+
+void fn_8006DF68(f32 volume)
+{
+    if (!lbl_804086E8 && !lbl_804086EC) {
+        lbl_804086FC = volume;
+        if (lbl_801BB44C[0] == 4) {
+            s32 index = lbl_801BB44C[3];
+            s32* entries = (s32*)lbl_804086DC;
+            fn_80044C30(lbl_801BB44C[2], (s32)((f32)entries[index * 5 + 3] * volume));
+        }
+    }
+}
+void fn_8006E00C(void)
+{
+    s32 minimum;
+    if (!lbl_804086EC && !lbl_804086E8 && lbl_80408298 != -1 &&
+        (u32)((u16)lbl_801BB44C[0] - 11) > 2) {
+        minimum = 5;
+        fn_80044BF4(lbl_801BB44C[2]);
+        if (lbl_801BB44C[0] > 10) return;
+        if (lbl_801BB44C[0] >= minimum)
+            fn_80044BF4(1 - lbl_801BB44C[2]);
+    }
+}
+void fn_8006E094(void)
+{
+    s32 minimum;
+    if ((!lbl_804086EC || !lbl_804086E8) && lbl_80408298 != -1 &&
+        (u32)((u16)lbl_801BB44C[0] - 11) > 2) {
+        minimum = 5;
+        fn_80044BB8(lbl_801BB44C[2]);
+        if (lbl_801BB44C[0] > 10) return;
+        if (lbl_801BB44C[0] >= minimum)
+            fn_80044BF4(1 - lbl_801BB44C[2]);
+    }
+}
+void fn_8006E11C(void) {
+    if (((s32) lbl_804086EC == 0) && ((s32) lbl_804086E8 == 0) && ((s32) lbl_80408298 != -1) && (((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xB) || ((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xD))) {
+        fn_80044BF4(1 - (*(s16 *)((s8 *)(lbl_801BB44C) + (4))));
+    }
+}
+void fn_8006E184(void) {
+    if ((((s32) lbl_804086EC == 0) || ((s32) lbl_804086E8 == 0)) && ((s32) lbl_80408298 != -1) && (((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xB) || ((s16) (*(s16 *)((s8 *)(lbl_801BB44C) + (0))) == 0xD))) {
+        fn_80044BB8(1 - (*(s16 *)((s8 *)(lbl_801BB44C) + (4))));
+    }
+}
+/* Retail .rodata before fn_8006E1EC's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801986E8[1] __attribute__((section(".rodata"))) = { 0 };
+
+void fn_8006E1EC(void)
+{
+    s32 state;
+
+    if (lbl_804086E8 == 0) {
+        state = lbl_804086EC;
+        if (state == 0) {
+            fn_80044B7C(0);
+            fn_80044B7C(1);
+            {
+                struct AudioStreamInit *stream = (struct AudioStreamInit *)lbl_801BB44C;
+                stream->values[7] = state;
+                stream->values[1] = -1;
+                stream->values[3] = -1;
+                stream->values[2] = state;
+                stream->values[5] = -1;
+                stream->fade = 0.0f;
+                stream->values[4] = state;
+                stream->values[6] = state;
+                stream->pending[0] = 0;
+                stream->pending[1] = 0;
+                stream->values[0] = state;
+            }
+        }
+    }
+    fn_80044D8C();
+    fn_80044D20();
+    fn_80044D4C();
+}
+void fn_8006E288(s32 value, s32 mode)
+{
+    u16 current = lbl_801BB44C[0];
+
+    *(s32 *)(lbl_801BB44C + 14) = value;
+    if ((u32)(current - 11) > 2)
+        return;
+
+    if (mode != 13)
+        lbl_801BB44C[0] = 11;
+    else
+        lbl_801BB44C[0] = mode;
+}
+s32 fn_8006E2C0(void)
+{
+    return lbl_801BB44C[0];
+}
+s32 fn_8006E2CC(void)
+{
+    if (lbl_801BB458[0] != 0)
         return 1;
+    if (fn_80044C78(0) == 2 || fn_80044C78(1) == 2)
+        return 1;
+    return 0;
+}
+void fn_8006E328(void)
+{
+  if (((s16) (*((s16 *) (((s8 *) lbl_801BB44C) + 0)))) == 0xB)
+  {
+    *((s16 *) (((s8 *) lbl_801BB44C) - -6)) = -1;
+  }
+  else
+  {
+    *((s16 *) (((s8 *) lbl_801BB44C) + 2)) = (*((s16 *) (((s8 *) lbl_801BB44C) + 0xA)) = -1);
+    *((s16 *) (((s8 *) lbl_801BB44C) + 0xC)) = 0;
+  }
+  lbl_801BB460[0] = 0.0f;
+}
+void fn_8006E370(f32 x)
+{
+    lbl_801BB460[0] = x;
+}
+s32 fn_8006E37C(s32 index)
+{
+    return lbl_803C3604[index].count;
+}
+s32 fn_8006E394(s32 index, s32 offset)
+{
+    return lbl_803C3924[lbl_803C3604[index].start + offset];
+}
+void fn_8006E3BC(void) {
+    /* Retail calls it without loading a parser argument. */
+    lbl_804086E4 = ((f32 (*)())NuFParGetFloat)();
 }
