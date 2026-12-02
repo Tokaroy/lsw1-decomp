@@ -223,6 +223,22 @@ start against a header copy `0x4C` bytes before it before reading it as an align
 limit. Rounding a span start or reducing symbol alignment would
 change the evidence rather than explain it. Keep the remaining spans provisional.
 
+`audio` was the same case. Its range started at `0x80196A44`, 4 mod 8, and the
+`VuMath.h` copy at `0x801969F8` (0x4C earlier) sat at the end of `debris`'s range.
+Starting `audio` at the copy put `fn_80066524`'s `lfd` constant at `0x80196A50`,
+8-aligned as ProDG emits it, and shrank `lbl_80195834` to end at the new boundary.
+The same change merged dtk's interior `.bss` labels into the two arrays audio declares:
+`lbl_80399DAC` is 64 × 0x50 (`mulli 0x50` in retail) and `lbl_8039B1AC` is 64 × 0x3EC
+(`mulli 0x3EC`), ending exactly at the next declared symbol, `lbl_803AACAC`. Only
+audio's retail code references the removed labels.
+
+gcutscn, nurndr, ngc_video, apiobject, NGCSound, force and NGCStreaming show the same
+evidence: each starts 4 mod 8, a copy sits 0x4C earlier, and every retail double in the
+range is 8-aligned in absolute address. Moving the six starts other than nurndr's left the DOL
+byte-identical and lowered no score; it counts bytes only once each unit's pools are in
+retail order. nurndr's copy is the tail of promoted `nutex` (`#include "numath/VuMath.h"`
+at the end of `nutex.c`), and moving that boundary changes the DOL, so it stays.
+
 Pinned ProDG 3.9.3 (`cc1` SN BUILD v1.76), with the wrapper's `-O2`, gives these
 results for `use("a string", 123.456)`:
 

@@ -337,7 +337,8 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #340 | `creature` to `0x800AC8C8`, new `gamecamera.c` to `0x800B02F0`, `.rodata` ranges for all three | +1,268 | |
 | after (`f7b298b`) | | 709,456 B | 294 / 157,912 B |
 | #349 | `sn_vfprintf` `.rodata` `0x801B01F0..0x801B032C`; per-instantiation string copies | +10,040 | 303 / 174,196 B → 301 / 164,156 B |
-| this PR | `config`: `fn_8010C570` first (retail `.text` order), placeholders for the next TU's `VuMath.h` copy and demo movie names | +1,192 | 301 / 164,156 B → 298 / 162,964 B |
+| #351 | `config`: `fn_8010C570` first (retail `.text` order), placeholders for the next TU's `VuMath.h` copy and demo movie names | +1,192 | 301 / 164,156 B → 298 / 162,964 B |
+| this PR | `audio`: `.rodata` starts at its `VuMath.h` copy (`0x801969F8`, was 4 mod 8), `fn_80066524`/`fn_80067114`/`fn_80067294` first (retail `.text` order), interior `.bss` labels merged into `lbl_80399DAC[64]` and `lbl_8039B1AC[64]` | +3,716 | 298 / 162,964 B → 295 / 159,248 B |
 
 Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
 objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of

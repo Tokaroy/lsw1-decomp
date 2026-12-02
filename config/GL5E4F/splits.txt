@@ -229,11 +229,11 @@ auto/gamelib/terrain.c:
 
 auto/gamelib/debris.c:
 	.text       start:0x8005A3F8 end:0x8006624C
-	.rodata     start:0x80195408 end:0x80196A44
+	.rodata     start:0x80195408 end:0x801969F8
 
 auto/gamelib/audio.c:
 	.text       start:0x8006624C end:0x8006EB40
-	.rodata     start:0x80196A44 end:0x80199094
+	.rodata     start:0x801969F8 end:0x80199094
 
 auto/rtl/rtl.c:
 	.text       start:0x8006EB40 end:0x80071E9C
