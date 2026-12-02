@@ -104,7 +104,7 @@ void fn_8014BEB0(u32 alpha)
 }
 
 s32 PodraceUpdateStartLights();
-s32 fn_8014D7C8();
+void fn_8014D7C8(void);
 void fn_8014DA40(void);
 void fn_8014EBBC(void);
 
@@ -1641,7 +1641,7 @@ void fn_8014EBBC(void) {
 }
 
 s32 NuVecAdd(f32 *, f32 *, void *);
-s32 NuVecRotateY(f32 *, f32 *, u16);
+void NuVecRotateY(void *, void *, s32);
 extern f32 fn_8000C038(void);
 s32 fn_8014D5A0(f32 *);
 extern char MenuHeader[];
@@ -1863,4 +1863,191 @@ block_83:
             }
         }
     }
+}
+
+extern void *lbl_80409430;
+extern f32 lbl_80408E9C;
+extern f32 lbl_80409CBC;
+extern f32 lbl_80409CC0;
+extern s32 lbl_8040B2DC;
+extern void *lbl_80409410;
+extern f32 gCameraState[];
+extern void NuVecSub(void *, void *, void *);
+extern void *memset(void *, s32, u32);
+extern void fn_80104144(void *, s32, s32);
+
+struct pod_vec_s { f32 x, y, z; };
+
+struct pod_menu_s {
+    u8 pad0[0xD0];
+    struct pod_vec_s fwd;
+};
+
+struct pod_mine_full_s {
+    u8 pad0[0xC];
+    PodSpecEnt ents[0x40];
+    f32 unk70C;
+    f32 unk710;
+    s32 mines[10];
+    s16 mineCount;
+    s16 debris;
+    s32 part;
+    f32 unk744;
+};
+
+struct pod_char_s {
+    u8 pad0[0x90];
+    struct pod_vec_s pos;
+    u8 pad9C[0x150];
+    f32 radius;
+    u8 pad1F0[0x1C];
+    u32 flags;
+    u8 pad210[0x74];
+    s8 b284;
+    u8 pad285[0xA];
+    u8 b28F;
+    u8 pad290[0x1098 - 0x290];
+};
+
+void fn_8014D7C8(void)
+{
+    struct pod_vec_s diff;
+    struct pod_char_s *chars[0x40];
+    struct pod_char_s *ch;
+    PodSpecEnt *ent;
+    s32 count;
+    s32 i, j;
+
+    count = 0;
+    ch = (struct pod_char_s *)lbl_80409430;
+    for (i = 0; i < 0x40; i++) {
+        if (ch != NULL && (ch->flags & 0x80080000) == 0x80080000 && ch != (struct pod_char_s *)lbl_80409C90) {
+            chars[count++] = ch;
+        }
+        ch++;
+    }
+
+    ent = ((struct pod_mine_full_s *)lbl_804072F4)->ents;
+    for (i = 0; i < 0x40; i++, ent++) {
+        if (ent->active != 0) {
+            struct pod_menu_s *mh = (struct pod_menu_s *)MenuHeader;
+            NuVecSub(&diff, ent->pos, gCameraState);
+            if (diff.x * mh->fwd.x + diff.y * mh->fwd.y + diff.z * mh->fwd.z < 0.0f) {
+                memset(ent, 0, sizeof(PodSpecEnt));
+                lbl_8040B2DC--;
+            } else {
+                f32 rad;
+                ent->pos[3] += lbl_80408E9C;
+                ent->scale = (lbl_80409CC0 * ent->pos[3]) / lbl_80409CBC;
+                if (ent->scale > lbl_80409CC0) {
+                    ent->scale = lbl_80409CC0;
+                }
+                rad = ((struct pod_mine_full_s *)lbl_804072F4)->unk70C * ent->scale;
+                for (j = 0; j < count; j++) {
+                    ch = chars[j];
+                    if (ch != NULL) {
+                        f32 r;
+                        diff.x = ch->pos.x - ent->pos[0];
+                        diff.z = ch->pos.z - ent->pos[2];
+                        r = rad + ch->radius;
+                        if (diff.x * diff.x + diff.z * diff.z < r * r) {
+                            if (ch->b284 == -1) {
+                                fn_800D4F70(ch, 3, 1, NULL);
+                                chars[j] = NULL;
+                            } else {
+                                if (MINE->debris != -1) {
+                                    fn_800958F8(*(s32 *)((u8 *)lbl_80409410 + 0x1B8), MINE->debris, ent->pos);
+                                }
+                                if (MINE->part != -1) {
+                                    fn_80074D14(MINE->part, ent->pos, 1);
+                                }
+                                fn_80104144(ch, 1, 1);
+                                memset(ent, 0, sizeof(PodSpecEnt));
+                                lbl_8040B2DC--;
+                                if (ch->b28F != 0) {
+                                    chars[j] = NULL;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern void NuVecInvMtxRotate(void *, void *, void *);
+extern void NuVecRotateZ(void *, void *, s32);
+extern void NuVecRotateX(void *, void *, s32);
+extern s32 fn_8000ABDC(f32, f32);
+extern void fn_8000E608(void *, s32);
+
+struct pod_vec4_s {
+    struct pod_vec_s xyz;
+    f32 w;
+};
+
+struct pod_bank_s {
+    u8 transform[0x5C];
+    f32 field5C;
+    u8 pad60[0x10];
+    s32 pitch;
+    s32 yaw;
+};
+
+void fn_8014DB7C(struct pod_bank_s *fighter, struct pod_vec_s *direction, s32 fixedBank, f32 weight)
+{
+    struct pod_vec4_s localDirection, axis;
+    struct pod_vec_s *local = &localDirection.xyz;
+    struct pod_vec_s *rotation;
+    struct pod_vec4_s *axisPtr;
+    s32 yaw, pitch;
+    s16 turn;
+    f32 zero, one, bank;
+
+    NuVecInvMtxRotate(local, direction, &fighter->transform);
+    yaw = (s16)fn_8000ABDC(localDirection.xyz.x, localDirection.xyz.z);
+    fighter->yaw = yaw;
+    NuVecRotateY(local, local, -yaw);
+    pitch = (s16)fn_8000ABDC(localDirection.xyz.y, localDirection.xyz.z);
+    fighter->pitch = pitch;
+    fn_8000E498(&fighter->transform, yaw);
+    fn_8000E318(&fighter->transform, -pitch);
+
+    if (fixedBank) {
+        fn_8000E608(&fighter->transform, 0x200);
+        return;
+    }
+
+    axisPtr = &axis;
+    rotation = &axisPtr->xyz;
+    yaw = (s16)fn_8000ABDC(direction->x, direction->z);
+    NuVecRotateY(rotation, direction, -yaw);
+    pitch = (s16)fn_8000ABDC(axis.xyz.y, axis.xyz.z);
+
+    one = 1.0f;
+    zero = 0.0f;
+    axis.xyz.x = one;
+    axisPtr->xyz.y = zero;
+    axisPtr->xyz.z = zero;
+    axisPtr->w = zero;
+    NuVecRotateZ(rotation, rotation, (s16)fighter->field5C + 0x4000);
+    NuVecRotateX(rotation, rotation, -pitch);
+    NuVecRotateY(rotation, rotation, yaw);
+    NuVecInvMtxRotate(rotation, rotation, &fighter->transform);
+
+    turn = (s16)fn_8000ABDC(axis.xyz.x, axis.xyz.y);
+    if ((f32)turn > lbl_80408E9C * 24000.0f) {
+        turn = (s16)(lbl_80408E9C * 24000.0f);
+    }
+    if ((f32)turn < lbl_80408E9C * -24000.0f) {
+        turn = (s16)(lbl_80408E9C * -24000.0f);
+    }
+    bank = turn;
+    if (weight > 2.0f) {
+        bank = zero;
+    } else if (weight > one) {
+        bank *= 2.0f - weight;
+    }
+    fn_8000E608(&fighter->transform, -(s16)bank);
 }

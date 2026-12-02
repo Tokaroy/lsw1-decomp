@@ -11617,3 +11617,188 @@ void CallDexter(void *arg0)
         }
     }
 }
+
+struct haze_node_s {
+    u8 pad0[0xB0];
+    struct haze_node_s *next;
+};
+
+struct haze_slot_s {
+    u8 pad0[3];
+    u8 ready;
+    u8 pad4[4];
+    struct haze_node_s *head;
+    u8 padC[8];
+};
+
+struct haze_sys_s {
+    u8 pad0[0x50];
+    struct haze_slot_s slots[4];
+};
+
+struct haze_anim_s {
+    u8 pad0[0x40];
+    f32 cur;
+    u8 pad44[8];
+    f32 time;
+    u32 flags;
+    f32 start;
+};
+
+extern s8 lbl_8040A6AC;
+
+void NuHazeInit(void)
+{
+    struct haze_node_s *c1[5];
+    struct haze_node_s *c2[5];
+    struct haze_node_s *c3[5];
+    struct haze_sys_s *sys;
+    struct haze_slot_s *s0, *s1, *s2, *s3;
+    s32 ok;
+
+    ok = 0;
+    sys = *(struct haze_sys_s **)((u8 *)lbl_80409410 + 0x594);
+    s0 = &sys->slots[0];
+    s1 = &sys->slots[1];
+    s2 = &sys->slots[2];
+    s3 = &sys->slots[3];
+
+    if (lbl_8040A6AC <= 0xE) {
+        if (s0->ready != 0 && s1->ready != 0 && s2->ready != 0 && s3->ready != 0) {
+            ok = 1;
+        }
+        if (ok != 0) {
+            struct haze_node_s *n = s0->head;
+            while (n->next != NULL) {
+                n = n->next;
+            }
+            if (n != NULL && n == (struct haze_node_s *)lbl_803EAEC4[0]) {
+                lbl_8040A6AC |= 8;
+            }
+
+            c1[4] = s1->head;
+            c1[3] = c1[4]->next;
+            c1[2] = c1[3]->next;
+            c1[1] = c1[2]->next;
+            c1[0] = c1[1]->next;
+            if (c1[2] == (struct haze_node_s *)lbl_803EAEC4[7] &&
+                ((c1[0] == (struct haze_node_s *)lbl_803EAEC4[5] && c1[4] == (struct haze_node_s *)lbl_803EAEC4[9]) ||
+                 (c1[4] == (struct haze_node_s *)lbl_803EAEC4[5] && c1[0] == (struct haze_node_s *)lbl_803EAEC4[9]))) {
+                lbl_8040A6AC |= 4;
+            }
+
+            c2[4] = s2->head;
+            c2[3] = c2[4]->next;
+            c2[2] = c2[3]->next;
+            c2[1] = c2[2]->next;
+            c2[0] = c2[1]->next;
+            if (c2[1] == (struct haze_node_s *)lbl_803EAEC4[11] &&
+                ((c2[0] == (struct haze_node_s *)lbl_803EAEC4[10] && c2[4] == (struct haze_node_s *)lbl_803EAEC4[14]) ||
+                 (c2[4] == (struct haze_node_s *)lbl_803EAEC4[10] && c2[0] == (struct haze_node_s *)lbl_803EAEC4[14]))) {
+                lbl_8040A6AC |= 2;
+            }
+
+            c3[4] = s3->head;
+            c3[3] = c3[4]->next;
+            c3[2] = c3[3]->next;
+            c3[1] = c3[2]->next;
+            c3[0] = c3[1]->next;
+            if ((c3[0] == (struct haze_node_s *)lbl_803EAEC4[15] && c3[4] == (struct haze_node_s *)lbl_803EAEC4[19]) ||
+                (c3[4] == (struct haze_node_s *)lbl_803EAEC4[15] && c3[0] == (struct haze_node_s *)lbl_803EAEC4[19])) {
+                lbl_8040A6AC |= 1;
+            }
+        }
+    } else if (lbl_8040A6AC == 0xF && fn_800130F4(lbl_803ED350) != 0 && lbl_8040936C == 0) {
+        struct haze_anim_s *anim = (struct haze_anim_s *)fn_8001384C((s32)lbl_803ED350);
+        if (anim != NULL) {
+            if ((s32)anim->flags >= 0 && anim->time > 1.0f) {
+                lbl_8040936C = 1;
+                return;
+            }
+            anim->flags |= 0x80000000;
+            anim->cur = anim->start;
+        }
+    }
+}
+
+extern char lbl_801A2480[];
+extern char lbl_801A248C[];
+extern char lbl_801A2494[];
+extern char lbl_801A24A0[];
+extern char lbl_801A24D8[];
+extern char lbl_801A2508[];
+extern char lbl_801A2514[];
+extern char lbl_801A2524[];
+extern char lbl_801A2534[];
+extern char str_KaminoEReset_CannotFindTurret[];
+extern char str_KaminoEReset_CannotFindDoor[];
+extern s32 FindTurret(void *, char *);
+extern void (*fn_80009948(char *, s32))(char *, ...);
+
+struct kaminoe_ent_s {
+    s32 a, b, c, d;
+    u8 pad10;
+    u8 type;
+    u16 pad12;
+    s32 e;
+};
+
+struct kaminoe_lvl_s {
+    u8 pad0[0x64C];
+    struct kaminoe_ent_s ents[8];
+    s32 ent_count;
+};
+
+struct kaminoe_state_s {
+    s32 msg[3];
+    s32 chk[2];
+    struct kaminoe_ent_s *ent;
+    void *area;
+    u8 spec[0xC];
+    s32 turrets[5];
+    s32 doors[5];
+    u8 pad50[0x26];
+    s16 s76;
+};
+
+#define KAM ((struct kaminoe_state_s *)lbl_802DA6D8)
+#define KAMLVL ((struct kaminoe_lvl_s *)lbl_80409410)
+
+void KaminoEReset(void)
+{
+    char buf[0x10];
+    s32 i;
+
+    {
+        struct kaminoe_state_s *p = KAM;
+        memset(p, 0, sizeof(*p));
+    }
+    KAM->area = AISysFindArea((void *)lbl_80409410->unk2E8, lbl_801A2480);
+    if (NuSpecialFind(lbl_80409410->unk1C0, KAM->spec, lbl_801A248C, 1) != 0) {
+        fn_800135B0(KAM->spec);
+        KAM->s76 = fn_8005A5F8();
+    }
+    for (i = 0; i < 4; i++) {
+        sprintf(buf, lbl_801A2494, i + 1);
+        KAM->turrets[i] = FindTurret(lbl_80409410->turrets, buf);
+        if (KAM->turrets[i] == 0) {
+            fn_80009948(lbl_801A24A0, 0x1C2B)(str_KaminoEReset_CannotFindTurret, buf);
+        }
+        sprintf(buf, lbl_801A24D8, i);
+        KAM->doors[i] = FindObstacle((s32)lbl_80409410, buf);
+        if (KAM->doors[i] == 0) {
+            fn_80009948(lbl_801A24A0, 0x1C2E)(str_KaminoEReset_CannotFindDoor, buf);
+        }
+    }
+    KAM->msg[0] = SetAIMessage(lbl_80408F58, lbl_801A2508, 0, 0.0f);
+    KAM->msg[1] = SetAIMessage(lbl_80408F58, lbl_801A2514, 0, 0.0f);
+    KAM->msg[2] = SetAIMessage(lbl_80408F58, lbl_801A2524, 0, 0.0f);
+    KAM->chk[0] = CheckAIMessage(lbl_80408F58, lbl_801A20B4, 0);
+    KAM->chk[1] = CheckAIMessage(lbl_80408F58, lbl_801A2534, 0);
+    for (i = 0; i < KAMLVL->ent_count; i++) {
+        if (KAMLVL->ents[i].type == 0x2D) {
+            KAM->ent = &KAMLVL->ents[i];
+            break;
+        }
+    }
+}

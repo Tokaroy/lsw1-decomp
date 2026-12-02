@@ -275,3 +275,49 @@ stop:
         lbl_80408374 = 0;
     }
 }
+
+extern s32 lbl_80408368;
+extern s32 lbl_8040A554;
+extern s32 lbl_80408364;
+extern s32 lbl_80408350;
+extern f32 lbl_804082AC;
+extern s32 lbl_8040836C;
+
+extern s32 fn_8004ADE0(s32);
+extern void HVQM4PlayerExBufaSetFree(s32, s32);
+extern s32 HVQM4PlayerExControlCheckNormal(s32);
+extern s16 *fn_8004ADAC(s32);
+extern u32 fn_8004ADB4(s32);
+extern void DCFlushRange(void *, u32);
+
+void fn_800485EC(void)
+{
+    s32 buf;
+    if (lbl_80408368 != 0) {
+        buf = fn_8004ADE0(lbl_8040A554);
+        if (lbl_80408364 != 0) {
+            HVQM4PlayerExBufaSetFree(lbl_8040A554, lbl_80408364);
+        }
+        lbl_80408364 = buf;
+        if (buf != 0 && HVQM4PlayerExControlCheckNormal(lbl_8040A554) != 0) {
+            f32 vol = lbl_804082AC;
+            if ((lbl_80408350 >= 4 && lbl_80408350 <= 6) || lbl_80408350 == 11) {
+                vol = 0.0f;
+            }
+            if (vol < 1.0f) {
+                s16 *samples = fn_8004ADAC(lbl_80408364);
+                u32 count = fn_8004ADB4(lbl_80408364) >> 1;
+                u32 i;
+                for (i = 0; i < count; i++) {
+                    samples[i] = (s16)(samples[i] * vol);
+                }
+            }
+            DCFlushRange(fn_8004ADAC(lbl_80408364), fn_8004ADB4(lbl_80408364));
+            AIInitDMA((s32)fn_8004ADAC(lbl_80408364), fn_8004ADB4(lbl_80408364));
+            return;
+        }
+        if (lbl_80408368 != 0) {
+            AIInitDMA(lbl_8040836C, lbl_80408370);
+        }
+    }
+}
