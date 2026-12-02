@@ -1,5 +1,50 @@
 #include "game/levels.h"
 
+#include "game/gamemenu.h"
+
+struct NUCREDITENTRY_s {
+    char *text;
+    f32 x;
+    f32 time;
+    f32 scale;
+    u8 red, green, blue;
+    u8 style;
+    u8 type;
+};
+
+extern s32 fn_800CC764(s32);
+extern char *lbl_803DF67C[], *lbl_803DF680[], *lbl_803DF684[];
+extern f32 lbl_80409920, lbl_8040A750, lbl_8040B0E4;
+extern u8 lbl_8040B060[];
+
+void fn_8010C570(struct NUCREDITENTRY_s *entry, f32 elapsed)
+{
+    s32 alpha = (s32)(lbl_8040B0E4 * 128.0f);
+
+    if (lbl_8040B060[0] == 0) {
+        f32 position = lbl_8040A750 * (elapsed / lbl_80409920);
+
+        for (; entry->text; entry++) {
+            f32 time = entry->time;
+            if (position >= time && position <= time + 2.2f) {
+                fn_8007B298(entry->text, entry->x, -1.0f - (time - position), 1.0f, entry->scale, entry->scale, entry->scale, entry->style,
+             entry->red, entry->green, entry->blue, ((u32)(entry->type - 2) <= 1) ? 0.825f : 1.65f, 1, 0, 0, alpha);
+            }
+        }
+    } else {
+        f32 a = (f32)alpha;
+        s32 firstAlpha = !fn_800CC764(0) ? (s32)(a * 0.25f) : (s32)a;
+        fn_8007B298(lbl_803DF67C[0], 0.0f, 0.25f, 1.0f, 0.7f, 0.7f, 0.7f, 0,
+                     255, 191, 0, 1.7f, 1, 0, 0, firstAlpha);
+        a = (f32)alpha;
+        fn_8007B298(lbl_803DF680[0], 0.0f, 0.0f, 1.0f, 0.7f, 0.7f, 0.7f, 0,
+                     255, 191, 0, 1.7f, 1, 0, 0, (s32)(!fn_800CC764(1) ? a * 0.25f : a));
+        a = (f32)alpha;
+        fn_8007B298(lbl_803DF684[0], 0.0f, -0.25f, 1.0f, 0.7f, 0.7f, 0.7f, 0,
+                     255, 191, 0, 1.7f, 1, 0, 0, !fn_800CC764(2) ? (s32)(a * 0.25f) : (s32)a);
+    }
+}
+
 extern struct lbl_80409410_s *lbl_80409410;
 extern void CreditBufferAlloc(void **, void **);
 extern void fn_800B9B6C(void);
@@ -17,6 +62,16 @@ void fn_8010C8C8(void)
     lbl_8040B0E0 = 0.0f;
     lbl_8040B0E8 = 0.0f;
 }
+
+/* Retail .rodata between this TU's pool and fn_8010C920's: the next TU's start
+ * (VuMath.h copy) and its unreferenced demo movie names (rodata_layout.py placeholders). */
+static const u32 unk_801AA31C[1] __attribute__((section(".rodata"))) = { 0 };
+static const char unk_801AA320[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_801AA348[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_801AA36C[] = "PC Demo Outro";
+static const char unk_801AA37C[] = "demooutro";
+static const char unk_801AA388[] = "PC Demo Intro";
+static const char unk_801AA398[] = "demointro";
 
 extern void fn_800A1BD4(void);
 extern void fn_800B9974(f32 *);
@@ -168,51 +223,6 @@ void fn_8010CCA0(const u8 *text)
                 ++level;
             } while (level < 127);
         }
-    }
-}
-
-#include "game/gamemenu.h"
-
-struct NUCREDITENTRY_s {
-    char *text;
-    f32 x;
-    f32 time;
-    f32 scale;
-    u8 red, green, blue;
-    u8 style;
-    u8 type;
-};
-
-extern s32 fn_800CC764(s32);
-extern char *lbl_803DF67C[], *lbl_803DF680[], *lbl_803DF684[];
-extern f32 lbl_80409920, lbl_8040A750, lbl_8040B0E4;
-extern u8 lbl_8040B060[];
-
-void fn_8010C570(struct NUCREDITENTRY_s *entry, f32 elapsed)
-{
-    s32 alpha = (s32)(lbl_8040B0E4 * 128.0f);
-
-    if (lbl_8040B060[0] == 0) {
-        f32 position = lbl_8040A750 * (elapsed / lbl_80409920);
-
-        for (; entry->text; entry++) {
-            f32 time = entry->time;
-            if (position >= time && position <= time + 2.2f) {
-                fn_8007B298(entry->text, entry->x, -1.0f - (time - position), 1.0f, entry->scale, entry->scale, entry->scale, entry->style,
-             entry->red, entry->green, entry->blue, ((u32)(entry->type - 2) <= 1) ? 0.825f : 1.65f, 1, 0, 0, alpha);
-            }
-        }
-    } else {
-        f32 a = (f32)alpha;
-        s32 firstAlpha = !fn_800CC764(0) ? (s32)(a * 0.25f) : (s32)a;
-        fn_8007B298(lbl_803DF67C[0], 0.0f, 0.25f, 1.0f, 0.7f, 0.7f, 0.7f, 0,
-                     255, 191, 0, 1.7f, 1, 0, 0, firstAlpha);
-        a = (f32)alpha;
-        fn_8007B298(lbl_803DF680[0], 0.0f, 0.0f, 1.0f, 0.7f, 0.7f, 0.7f, 0,
-                     255, 191, 0, 1.7f, 1, 0, 0, (s32)(!fn_800CC764(1) ? a * 0.25f : a));
-        a = (f32)alpha;
-        fn_8007B298(lbl_803DF684[0], 0.0f, -0.25f, 1.0f, 0.7f, 0.7f, 0.7f, 0,
-                     255, 191, 0, 1.7f, 1, 0, 0, !fn_800CC764(2) ? (s32)(a * 0.25f) : (s32)a);
     }
 }
 

@@ -336,7 +336,8 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #339 | `aiscript`/`aisys` `.text` boundary `0x80085A50`, both `.rodata` ranges | +37,576 | |
 | #340 | `creature` to `0x800AC8C8`, new `gamecamera.c` to `0x800B02F0`, `.rodata` ranges for all three | +1,268 | |
 | after (`f7b298b`) | | 709,456 B | 294 / 157,912 B |
-| this PR | `sn_vfprintf` `.rodata` `0x801B01F0..0x801B032C`; per-instantiation string copies | +10,040 | 303 / 174,196 B → 301 / 164,156 B |
+| #349 | `sn_vfprintf` `.rodata` `0x801B01F0..0x801B032C`; per-instantiation string copies | +10,040 | 303 / 174,196 B → 301 / 164,156 B |
+| this PR | `config`: `fn_8010C570` first (retail `.text` order), placeholders for the next TU's `VuMath.h` copy and demo movie names | +1,192 | 301 / 164,156 B → 298 / 162,964 B |
 
 Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
 objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of
