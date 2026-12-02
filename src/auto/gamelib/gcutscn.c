@@ -10,72 +10,18 @@ extern s32 lbl_804081CC;
 extern s32 lbl_804081D0;
 extern s32 lbl_804081DC;
 
-s32 fn_8003A214(void)
-{
-    return 0;
-}
 
-s32 fn_8003A21C(void)
-{
-    return 0;
-}
 
-s32 fn_8003A224(void)
-{
-    return 0;
-}
 
-s32 fn_8003A22C(void)
-{
-    return 0;
-}
 
-s32 fn_8003A234(void)
-{
-    return 0;
-}
 
-s32 fn_8003A23C(void)
-{
-    return 0;
-}
 
-void fn_8003F178(s32 a)
-{
-    lbl_804081B8 = a;
-}
 
-void fn_8003F180(s32 a)
-{
-    lbl_804081C0 = a;
-}
 
-void fn_8003F188(s32 a)
-{
-    lbl_804081C4 = a;
-}
 
-void fn_8003F190(s32 a)
-{
-    lbl_804081CC = a;
-}
 
-void fn_8003F198(s32 a)
-{
-    lbl_804081D0 = a;
-}
 
-void fn_8003F1A0(s32 a)
-{
-    lbl_804081DC = a;
-}
 
-void NuGCutSceneSysInit(s32 a)
-{
-    lbl_804081EC = a;
-    lbl_8040A428 = 0;
-    lbl_8040A42C = 0;
-}
 
 typedef struct gcut_matrix {
     f32 m[16];
@@ -101,53 +47,12 @@ typedef struct gcut_instance_view {
 } gcut_instance_view;
 extern void NuVecMtxTransform(void*, void*, void*);
 
-void instNuGCutSceneCalculateCentre(gcut_instance_view* instance, gcut_matrix* matrix)
-{
-    gcut_scene_view* scene = instance->scene;
-    if (scene->bounds) {
-        instance->centre[0] = (scene->bounds->max[0] + scene->bounds->min[0]) * 0.5f;
-        instance->centre[1] = (scene->bounds->max[1] + scene->bounds->min[1]) * 0.5f;
-        instance->centre[2] = (scene->bounds->max[2] + scene->bounds->min[2]) * 0.5f;
-    } else {
-        instance->centre[0] = 0.0f;
-        instance->centre[1] = 0.0f;
-        instance->centre[2] = 0.0f;
-    }
-    if (matrix) {
-        NuVecMtxTransform(instance->centre, instance->centre, matrix);
-    }
-}
-void instNuGCutSceneSetEndCallback(gcut_instance_view* instance, gcut_matrix* matrix)
-{
-    instance->flags |= 0x1000000;
-    instance->matrix = *matrix;
-    instNuGCutSceneCalculateCentre(instance, &instance->matrix);
-}
 extern s32 lbl_80408190;
 extern s32 lbl_8040819C;
 extern s32 lbl_804081A0;
 extern s32 lbl_804081A4;
 extern s32 lbl_804081AC;
 extern void fn_8003BA5C(gcut_instance_view*, s32, s32, f32);
-void NuGCutSceneSysUpdate(s32 paused, s32 skip, f32 elapsed)
-{
-    gcut_instance_view* instance = (gcut_instance_view*)lbl_8040A42C;
-    lbl_80408190++;
-    if (lbl_80408190 > 255) {
-        lbl_80408190 = 1;
-    }
-    lbl_804081A0 = 0;
-    lbl_804081A4 = 0;
-    lbl_804081AC = 0;
-    lbl_8040819C = 0;
-    if (paused) {
-        skip = 0;
-    }
-    for (; instance; instance = instance->next) {
-        if ((instance->flags << 19 >> 24) != lbl_80408190)
-            fn_8003BA5C(instance, paused, skip, elapsed);
-    }
-}
 extern void* memset();
 typedef struct gcut_camera_instance {
     s32 unused;
@@ -155,77 +60,12 @@ typedef struct gcut_camera_instance {
     s32 a;
     s32 b;
 } gcut_camera_instance;
-gcut_camera_instance* instNuCGutCamSysCreate(s32* camera, u32* buffer)
-{
-    gcut_camera_instance* result = 0;
-    if (camera && *camera && buffer) {
-        result = (gcut_camera_instance*)((*buffer + 15) & ~15);
-        *buffer = (u32)(result + 1);
-        memset(result, 0, 16);
-        *buffer = (*buffer + 15) & ~15;
-        result->states = (void*)*buffer;
-        *buffer += *camera * 4;
-        memset(result->states, 0, *camera * 4);
-    }
-    return result;
-}
 typedef struct gcut_trigger_instance {
     void* scene;
     void* states;
 } gcut_trigger_instance;
-gcut_trigger_instance* instNuCGutTriggerSysCreate(s32* scene, void* instance, u32* buffer)
-{
-    s32 count = *(s32*)scene[9];
-    gcut_trigger_instance* result = (gcut_trigger_instance*)((*buffer + 15) & ~15);
-    *buffer = (u32)(result + 1);
-    memset(result, 0, 8);
-    result->scene = instance;
-    result->states = (void*)*buffer;
-    *buffer += count * 4;
-    memset(result->states, 0, count * 4);
-    return result;
-}
-extern void NuGCutRigidSysFixUp(s32*, s32);
-extern void NuGCutCharSysFixUp(s32*);
 extern void NuGCutLocatorSysFixUp(s32*, s32);
-extern void NuGCutTriggerSysFixUp(s32*, s32);
-void NuGCutSceneFixUp(s32* scene, s32 area, s32 flags, s32 id)
-{
-    if (scene) {
-        if (scene[0] > 1) {
-            scene[17] = area;
-            scene[18] = flags;
-        }
-        if (scene[5]) {
-            NuGCutRigidSysFixUp(scene, area);
-        }
-        if (scene[6]) {
-            NuGCutCharSysFixUp(scene);
-        }
-        if (scene[7]) {
-            NuGCutLocatorSysFixUp(scene, id);
-        }
-        if (scene[9] && flags) {
-            NuGCutTriggerSysFixUp(scene, flags);
-        }
-    }
-}
-extern void* StateAnimFixPtrs(void*, s32);
 extern void* fn_8001678C(void*, s32);
-void NuGCutCamsSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
-{
-    if (scene[4]) {
-        s32* camera = (s32*)(scene[4] + delta);
-        scene[4] = (s32)camera;
-        camera[1] = camera[1] ? camera[1] + delta : 0;
-        if (animDelta) {
-            if (camera[2]) {
-                camera[2] = (s32)fn_8001678C((void*)camera[2], animDelta);
-            }
-            camera[3] = (s32)StateAnimFixPtrs((void*)camera[3], animDelta);
-        }
-    }
-}
 
 typedef struct gcut_trigger_event {
     s32 unused;
@@ -236,22 +76,6 @@ typedef struct gcut_trigger_system {
     s32 count;
     gcut_trigger_event* events;
 } gcut_trigger_system;
-void NuGCutTriggerSysFixPtrs(s32* scene, s32 delta)
-{
-    if (scene[9]) {
-        gcut_trigger_system* sys = (gcut_trigger_system*)(scene[9] + delta);
-        s32 i;
-        scene[9] = (s32)sys;
-        sys->events = sys->events ? (gcut_trigger_event*)((s32)sys->events + delta) : 0;
-        if (sys->events) {
-            for (i = 0; i < sys->count; i++) {
-                gcut_trigger_event* event = &sys->events[i];
-                event->name = event->name ? event->name + delta : 0;
-                event->anim = StateAnimFixPtrs(event->anim, delta);
-            }
-        }
-    }
-}
 typedef struct gcut_rigid_view {
     u8 pad[0x40];
     s32 name;
@@ -264,29 +88,6 @@ typedef struct gcut_rigid_system {
     gcut_rigid_view* rigids;
     u16 count;
 } gcut_rigid_system;
-void NuGCutRigidSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
-{
-    if (scene[5]) {
-        gcut_rigid_system* sys = (gcut_rigid_system*)(scene[5] + delta);
-        s32 i;
-        scene[5] = (s32)sys;
-        sys->rigids = sys->rigids ? (gcut_rigid_view*)((s32)sys->rigids + delta) : 0;
-        if (sys->rigids) {
-            for (i = 0; i < sys->count; i++) {
-                gcut_rigid_view* rigid = &sys->rigids[i];
-                if (rigid->name) {
-                    rigid->name = scene[3] + rigid->name - 1;
-                }
-                if (animDelta) {
-                    if (rigid->anim) {
-                        rigid->anim = fn_8001678C(rigid->anim, animDelta);
-                    }
-                    rigid->state = StateAnimFixPtrs(rigid->state, animDelta);
-                }
-            }
-        }
-    }
-}
 typedef struct gcut_character_view {
     u8 pad[0x40];
     s32 name;
@@ -299,39 +100,7 @@ typedef struct gcut_character_system {
     gcut_character_view* characters;
     u16 count;
 } gcut_character_system;
-void NuGCutCharSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
-{
-    if (scene[6]) {
-        gcut_character_system* sys = (gcut_character_system*)(scene[6] + delta);
-        s32 i;
-        scene[6] = (s32)sys;
-        sys->characters = sys->characters ? (gcut_character_view*)((s32)sys->characters + delta) : 0;
-        if (sys->characters) {
-            for (i = 0; i < sys->count; i++) {
-                gcut_character_view* character = &sys->characters[i];
-                if (character->name) {
-                    character->name = scene[3] + character->name - 1;
-                }
-                if (animDelta) {
-                    if (character->anim) {
-                        character->anim = fn_8001678C(character->anim, animDelta);
-                    }
-                    if (character->face) {
-                        character->face = fn_8001678C(character->face, animDelta);
-                    }
-                    if (character->extra) {
-                        character->extra = fn_8001678C(character->extra, animDelta);
-                    }
-                }
-            }
-        }
-    }
-}
 
-s32 instNuGCutSceneDestroy(gcut_instance_view* instance)
-{
-    return (instance->flags << 12) >> 31;
-}
 
 typedef struct gcut_flag_bits {
     unsigned int unused : 2;
@@ -339,98 +108,20 @@ typedef struct gcut_flag_bits {
     unsigned int rest : 29;
 } gcut_flag_bits;
 
-void instNuGCutSceneStart(gcut_instance_view* instance, s32 value)
-{
-    ((gcut_flag_bits*)&instance->flags)->flag = value;
-}
 
 extern s32 lbl_804081C8;
-void NuGCutCharSysFixUp(s32* scene)
-{
-    if (lbl_804081C4)
-        ((void (*)(s32*))lbl_804081C4)(scene);
-}
 
-void NuGCutCharSysDestroy(s32* scene)
-{
-    if (lbl_804081C8)
-        ((void (*)(s32*))lbl_804081C8)(scene);
-}
 
 typedef struct gcut_float_pair { f32 value; f32 other; } gcut_float_pair;
 typedef struct gcut_float_array { gcut_float_pair* values; } gcut_float_array;
 typedef struct gcut_count8 { u8 pad[8]; u8 count; } gcut_count8;
-void NuGCutLocatorCalcMtx(gcut_float_array* out, gcut_count8* count)
-{
-    u32 i;
-    gcut_float_pair* values;
-    f32* dest;
-    for (i = 0; i < count->count; i++) {
-        values = out->values;
-        *(dest = (f32*)((u32)values + i * 8)) = 0.0f;
-    }
-}
-void NuGCutLocatorIsVisble(gcut_float_array* out, gcut_count8* count)
-{
-    u32 i;
-    gcut_float_pair* values;
-    f32* dest;
-    for (i = 0; i < count->count; i++) {
-        values = out->values;
-        *(dest = (f32*)((u32)values + i * 8)) = 0.0f;
-    }
-}
 
 typedef struct gcut_trigger_byte { u8 value; u8 pad[3]; } gcut_trigger_byte;
 typedef struct gcut_trigger_state { void* unused; gcut_trigger_byte* values; } gcut_trigger_state;
-void fn_800407B0(gcut_instance_view* instance)
-{
-    s32 i;
-    s32* system = (s32*)instance->scene;
-    s32* trigger = (s32*)system[9];
-    gcut_trigger_state* state = *(gcut_trigger_state**)((u8*)instance + 0xac);
-    for (i = 0; i < *trigger; i++) {
-        gcut_trigger_byte* values = state->values;
-        u8* dest;
-        *(dest = (u8*)((u32)values + i * 4)) = 0;
-    }
-}
 
-void NuGCutSceneDestroy(s32* scene)
-{
-    if (scene[6])
-        NuGCutCharSysDestroy(scene);
-}
-extern void NuGCutRigidCalcMtx(s32*, void*);
-void instNuGCutSceneCreate(s32* scene, void* lookup)
-{
-    if (scene && scene[5])
-        NuGCutRigidCalcMtx(scene, lookup);
-}
-void* StateAnimFixPtrs(void* state, s32 delta)
-{
-    s32* result = state ? (s32*)((u32)state + delta) : 0;
-    if (result) {
-        result[1] = result[1] ? result[1] + delta : 0;
-        result[2] = result[2] ? result[2] + delta : 0;
-    }
-    return result;
-}
 
 extern void fn_8003C754(gcut_instance_view*, s32);
-void NuGCutSceneSysRender(s32 arg)
-{
-    gcut_instance_view* instance = (gcut_instance_view*)lbl_8040A42C;
-    for (; instance; instance = instance->next)
-        fn_8003C754(instance, arg);
-}
 extern void fn_8000DC80(gcut_matrix*);
-void instNuGCutSceneEnd(gcut_instance_view* instance)
-{
-    instance->flags |= 0x1000000;
-    fn_8000DC80(&instance->matrix);
-    instNuGCutSceneCalculateCentre(instance, &instance->matrix);
-}
 
 typedef struct gcut_cam_state { u8 flags; u8 value; u8 pad[2]; } gcut_cam_state;
 typedef struct gcut_cam_cut { f32* target; f32 start; f32 duration; s8 camera; u8 pad[3]; } gcut_cam_cut;
@@ -444,90 +135,19 @@ typedef struct gcut_cam_data {
     u8 value;
     s8 map[1];
 } gcut_cam_data;
-void instNuGCutCamSysStart(gcut_cam_runtime* runtime, gcut_cam_data* data)
-{
-    u32 i;
-    runtime->a = 0;
-    runtime->b = data->value;
-    runtime->c = 0;
-    for (i = 0; i < data->count; i++) {
-        gcut_cam_state* state = &runtime->states[i];
-        state->flags &= 0xfd;
-        state->value = 0;
-    }
-}
 
 typedef struct gcut_rigid_runtime_item { u8 pad[12]; u8 a; u8 b; u8 pad2[2]; } gcut_rigid_runtime_item;
 typedef struct gcut_rigid_runtime { gcut_rigid_runtime_item* items; } gcut_rigid_runtime;
-void instNuGCutRigidSysRender(gcut_rigid_runtime* runtime, gcut_rigid_system* system)
-{
-    u32 i;
-    for (i = 0; i < system->count; i++) {
-        gcut_rigid_view* rigid = &system->rigids[i];
-        gcut_rigid_runtime_item* item = &runtime->items[i];
-        u32 flags;
-        item->a = 0;
-        flags = *(u32*)((u8*)rigid + 0x58);
-        if ((flags & 0x06000000) == 0x06000000)
-            item->b = *((u8*)rigid + 0x58) & 1;
-    }
-}
 
 typedef struct gcut_character_runtime_item { s32 value; u8 pad[20]; } gcut_character_runtime_item;
 typedef struct gcut_character_runtime { gcut_character_runtime_item* items; } gcut_character_runtime;
 extern s32 lbl_804081BC;
-void NuSetCutSceneCharacterRenderFn(gcut_instance_view* instance)
-{
-    s32 i;
-    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
-    gcut_character_system* system = (gcut_character_system*)((s32*)instance->scene)[6];
-    for (i = 0; i < system->count; i++) {
-        gcut_character_view* character = &system->characters[i];
-        gcut_character_runtime_item* item = &runtime->items[i];
-        if (item->value && lbl_804081BC)
-            ((void (*)(gcut_character_runtime_item*, gcut_character_view*))lbl_804081BC)(item, character);
-    }
-}
 
 extern s32 lbl_804081D4;
-void instNuGCutCharSysRender(gcut_instance_view* instance)
-{
-    s32 i;
-    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
-    gcut_character_system* system = (gcut_character_system*)((s32*)instance->scene)[6];
-    if (system && system->count) {
-        for (i = 0; i < system->count; i++) {
-            gcut_character_view* character = &system->characters[i];
-            gcut_character_runtime_item* item = &runtime->items[i];
-            if ((*((u8*)character + 0x5c) & 2) && lbl_804081D4)
-                ((void (*)(gcut_character_view*, gcut_character_runtime_item*))lbl_804081D4)(character, item);
-        }
-    }
-}
 
 
 extern void fn_80013200(gcut_rigid_runtime_item*, s32);
 extern void fn_80013454(gcut_rigid_runtime_item*, gcut_rigid_view*);
-void instNuGCutRigidSysUpdate(gcut_rigid_runtime* runtime, gcut_rigid_system* system)
-{
-    u32 i;
-    for (i = 0; i < system->count; i++) {
-        gcut_rigid_view* rigid = &system->rigids[i];
-        gcut_rigid_runtime_item* item = &runtime->items[i];
-        item->a = 0;
-        if (*((u8*)rigid + 0x58) & 4) {
-            if (*((u8*)rigid + 0x58) & 2)
-                item->b = *((u8*)rigid + 0x58) & 1;
-            else {
-                if (*((u8*)rigid + 0x58) & 1)
-                    fn_80013200(item, 1);
-                else
-                    fn_80013200(item, 0);
-                fn_80013454(item, rigid);
-            }
-        }
-    }
-}
 
 typedef struct gcut_locator_record { u8 pad[0x59]; u8 event; u8 pad2[10]; } gcut_locator_record;
 typedef struct gcut_locator_event { u8 pad[4]; u8 flags; u8 pad5; u16 index; u8 pad8[4]; } gcut_locator_event;
@@ -535,283 +155,122 @@ typedef struct gcut_locator_system { gcut_locator_record* records; gcut_locator_
 typedef struct gcut_locator_runtime_item { u8 pad[8]; } gcut_locator_runtime_item;
 typedef struct gcut_locator_runtime { gcut_locator_runtime_item* items; } gcut_locator_runtime;
 typedef struct gcut_event_callback { u8 pad[8]; s32 callback; u8 pad2[8]; } gcut_event_callback;
-void instNuGCutLocatorSysStart(gcut_instance_view* instance)
-{
-    u32 i;
-    gcut_locator_system* system = (gcut_locator_system*)((s32*)instance->scene)[7];
-    gcut_locator_runtime* runtime = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
-    for (i = 0; i < system->count; i++) {
-        gcut_locator_runtime_item* item = &runtime->items[i];
-        gcut_locator_record* record = &system->records[i];
-        gcut_locator_event* event = &system->events[record->event];
-        if ((event->flags & 2) && event->index != 0xffff) {
-            s32 callback = ((gcut_event_callback*)lbl_804081EC)[event->index].callback;
-            if (callback)
-                ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*))callback)(instance, system, item, record);
-        }
-    }
-}
 
 extern s32 lbl_804081E4;
 extern void instNuGCutDebrisLocatorUpdate(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32);
-void instNuGCutSceneUpdate(gcut_instance_view* instance, gcut_locator_system* system,
-                          gcut_locator_runtime_item* item, gcut_locator_record* record,
-                          f32 frame, s32 arg, s32 skip)
-{
-    gcut_locator_event* event = &system->events[record->event];
-    if (event->flags & 1) {
-        if (!skip)
-            instNuGCutDebrisLocatorUpdate(system, item, record, frame, arg);
-    } else if (event->flags & 2) {
-        s32 callback = *(s32*)((u8*)&((gcut_event_callback*)lbl_804081EC)[event->index] + 0x10);
-        if (callback && event->index != 0xffff)
-            ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, s32, s32, f32))callback)(instance, system, item, record, arg, skip, frame);
-    } else if ((event->flags & 4) && lbl_804081E4 && *(f32*)((u8*)instance + 0x98) != 0.0f) {
-        ((void (*)(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, s32, s32, f32))lbl_804081E4)(system, item, record, arg, skip, frame);
-    }
-}
 
 typedef struct gcut_area_entry { char* name; u8 pad[0x30]; } gcut_area_entry;
 typedef struct gcut_area { u8 pad[8]; s32 count; gcut_area_entry* entries; } gcut_area;
 extern s32 strcasecmp(char*, char*);
-extern char lbl_8019308C[];
-extern char str_NuGCutTriggerSysFixUp_TriggerNotFound[];
 extern void (*fn_80009948(char*, s32))(char*, ...);
-void NuGCutTriggerSysFixUp(s32* scene, s32 area_value)
-{
-    gcut_trigger_system* system = (gcut_trigger_system*)scene[9];
-    gcut_area* area = (gcut_area*)area_value;
-    s32 i, j;
-    for (i = 0; i < system->count; i++) {
-        gcut_trigger_event* event = &system->events[i];
-        for (j = 0; j < area->count; j++) {
-            *(s16*)event = -1;
-            if (strcasecmp((char*)event->name, area->entries[j].name) == 0) {
-                *(s16*)event = j;
-                break;
-            }
-        }
-        if (*(s16*)event == -1)
-            fn_80009948(lbl_8019308C, 0x1345)(str_NuGCutTriggerSysFixUp_TriggerNotFound, event->name);
-    }
-}
 
 typedef struct gcut_area_flag { u8 pad[2]; u8 flags; u8 pad3; } gcut_area_flag;
 typedef struct gcut_trigger_scene { u8 pad[12]; gcut_area_flag* flags; } gcut_trigger_scene;
 typedef struct gcut_trigger_runtime { gcut_trigger_scene* scene; gcut_trigger_byte* states; } gcut_trigger_runtime;
-extern s32 fn_800407F4(void*, gcut_trigger_byte*, u8*, f32);
-void fn_8003EF38(gcut_instance_view* instance)
-{
-    gcut_trigger_system* system = (gcut_trigger_system*)((s32*)instance->scene)[9];
-    gcut_trigger_runtime* runtime = *(gcut_trigger_runtime**)((u8*)instance + 0xac);
-    s32 i;
-    for (i = 0; i < system->count; i++) {
-        u8 value;
-        gcut_trigger_event* event = &system->events[i];
-        gcut_trigger_byte* state = &runtime->states[i];
-        state->value = 0;
-        if (fn_800407F4(event->anim, state, &value, 1.0f)) {
-            if (value)
-                runtime->scene->flags[*(s16*)event].flags |= 1;
-            else
-                runtime->scene->flags[*(s16*)event].flags &= ~1;
-        }
-    }
-}
 
-void fn_800406C8(gcut_instance_view* instance, f32 frame)
-{
-    gcut_trigger_system* system = (gcut_trigger_system*)((s32*)instance->scene)[9];
-    gcut_trigger_runtime* runtime = *(gcut_trigger_runtime**)((u8*)instance + 0xac);
-    s32 i;
-    for (i = 0; i < system->count; i++) {
-        u8 value;
-        gcut_trigger_event* event = &system->events[i];
-        if (event->anim && fn_800407F4(event->anim, &runtime->states[i], &value, frame)) {
-            if (value)
-                runtime->scene->flags[*(s16*)event].flags |= 1;
-            else
-                runtime->scene->flags[*(s16*)event].flags &= ~1;
-        }
-    }
-}
 
 extern s32 lbl_8040810C;
-void NuGCutCharAnimProcess(gcut_instance_view* instance, f32 frame)
-{
-    s32 i;
-    gcut_scene_view* scene = instance->scene;
-    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
-    gcut_character_system* system = (gcut_character_system*)((s32*)scene)[6];
-    for (i = 0; i < system->count; i++) {
-        gcut_character_view* character = &system->characters[i];
-        gcut_character_runtime_item* item = &runtime->items[i];
-        if (item->value) {
-            if (!(*((u8*)character + 0x5c) & 2) && lbl_804081C0)
-                ((void (*)(gcut_instance_view*, gcut_scene_view*, gcut_character_runtime_item*, gcut_character_view*, f32))lbl_804081C0)(instance, scene, item, character, frame);
-            if (!lbl_8040810C && lbl_804081BC)
-                ((void (*)(gcut_character_runtime_item*, gcut_character_view*))lbl_804081BC)(item, character);
-        }
-    }
-}
 
-void instNuGCutLocatorSysUpdate(gcut_instance_view* instance, f32 frame, s32 skip)
-{
-    u32 i;
-    gcut_locator_system* system = (gcut_locator_system*)((s32*)instance->scene)[7];
-    gcut_locator_runtime* runtime = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
-    for (i = 0; i < system->count; i++) {
-        gcut_locator_record* record = &system->records[i];
-        if (*((u8*)record + 0x58) & 1) continue;
-        if (*((u8*)record + 0x58) & 2) continue;
-        {
-            if (instance->flags & 0x1000000)
-                instNuGCutSceneUpdate(instance, system, &runtime->items[i], record, frame, (s32)&instance->matrix, skip);
-            else
-                instNuGCutSceneUpdate(instance, system, &runtime->items[i], record, frame, 0, skip);
-        }
-    }
-}
-void NuSetCutSceneFindCharactersFn(gcut_instance_view* instance, f32 frame, s32 arg)
-{
-    s32 i;
-    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
-    gcut_scene_view* scene = instance->scene;
-    gcut_character_system* system = (gcut_character_system*)((s32*)scene)[6];
-    if (lbl_804081B8) {
-        for (i = 0; i < system->count; i++) {
-            gcut_character_view* character = &system->characters[i];
-            gcut_character_runtime_item* item = &runtime->items[i];
-            if (item->value)
-                ((void (*)(gcut_instance_view*, gcut_scene_view*, gcut_character_runtime_item*, gcut_character_view*, f32, s32))lbl_804081B8)(instance, scene, item, character, frame, arg);
-        }
-    }
-}
 
 typedef struct gcut_special_result { s32 a, b, c; } gcut_special_result;
 extern s32 NuSpecialFind(void*, gcut_special_result*, char*, s32);
-extern char str_NuGCutRigidSysFixUp_CannotFixupRigid[];
 extern void (*fn_80009970(char*, s32))(char*, ...);
-void NuGCutRigidCalcMtx(s32* scene, void* lookup)
-{
-    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
-    s32 i;
-    if (lookup) {
-        for (i = 0; i < system->count; i++) {
-            gcut_special_result special;
-            gcut_rigid_view* rigid = &system->rigids[i];
-            if (!(*((u8*)rigid + 0x58) & 4)) {
-                if (NuSpecialFind(lookup, &special, (char*)rigid->name, 1)) {
-                    *((u8*)rigid + 0x58) |= 4;
-                    *(s32*)((u8*)rigid + 0x44) = special.a;
-                    if (special.c) {
-                        *(s32*)((u8*)rigid + 0x48) = special.c;
-                        continue;
-                    }
-                    *(s32*)((u8*)rigid + 0x48) = special.b;
-                } else {
-                    fn_80009970(lbl_8019308C, 0xee7)(str_NuGCutRigidSysFixUp_CannotFixupRigid, rigid->name);
-                }
-            }
-        }
-    }
-}
 
-void NuGCutLocatorSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
-{
-    if (scene[7]) {
-        gcut_locator_system* system = (gcut_locator_system*)(scene[7] + delta);
-        s32 i;
-        scene[7] = (s32)system;
-        system->records = system->records ? (gcut_locator_record*)((s32)system->records + delta) : 0;
-        if (system->records && animDelta) {
-            for (i = 0; i < system->count; i++) {
-                gcut_locator_record* record = &system->records[i];
-                void** anim = (void**)((u8*)record + 0x50);
-                if (*anim)
-                    *anim = fn_8001678C(*anim, animDelta);
-            }
-        }
-        system->events = system->events ? (gcut_locator_event*)((s32)system->events + delta) : 0;
-        if (system->events) {
-            for (i = 0; i < *((u8*)system + 9); i++) {
-                s32* name = (s32*)&system->events[i];
-                *name = scene[3] + *name - 1;
-            }
-        }
-    }
-}
 
 extern s8 lbl_804081B4;
-extern char lbl_801932BC[], lbl_801932FC[], lbl_80193344[];
 extern void (*fn_80009984(char*, s32))(s32, char*, ...);
-s32 fn_80040974(gcut_instance_view* instance, s32 arg)
-{
-    s32* words = (s32*)instance;
-    if ((words[0x8c / 4] & 0x1000000) && !arg) {
-        fn_80009984(lbl_8019308C, 0x8aa)(lbl_804081B4, lbl_801932BC, ((s32*)instance->scene)[11]);
-        return 0;
-    }
-    if (words[0xe4 / 4]) {
-        fn_80009984(lbl_8019308C, 0x8b1)(lbl_804081B4, lbl_801932FC, ((s32*)instance->scene)[11]);
-        return 0;
-    }
-    if (instance->flags & 8) {
-        words[0xe4 / 4] = words[0xc0 / 4];
-        instance->flags &= ~8;
-    } else {
-        words[0xe4 / 4] = words[0xbc / 4];
-        instance->flags |= 8;
-    }
-    fn_80009984(lbl_8019308C, 0x8c1)(lbl_804081B4, lbl_80193344, ((s32*)instance->scene)[11]);
-    return 1;
-}
 
-void NuGCutRigidSysFixUp(s32* scene, s32 lookup)
-{
-    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
-    gcut_locator_system* locators = (gcut_locator_system*)scene[7];
-    s32 i;
-    if (lookup) {
-        for (i = 0; i < system->count; i++) {
-            gcut_special_result special;
-            gcut_rigid_view* rigid = &system->rigids[i];
-            u8* bytes = (u8*)rigid;
-            if (NuSpecialFind((void*)lookup, &special, (char*)rigid->name, 1)) {
-                bytes[0x58] |= 4;
-                *(s32*)(bytes + 0x44) = special.a;
-                if (special.c)
-                    *(s32*)(bytes + 0x48) = special.c;
-                else
-                    *(s32*)(bytes + 0x48) = special.b;
-            } else {
-                fn_80009970(lbl_8019308C, 0xeb7)(str_NuGCutRigidSysFixUp_CannotFixupRigid, rigid->name);
-            }
-            if (bytes[0x59] && *(s32*)(bytes + 0x54) <= 0xfe) {
-                bytes[0x5a] = bytes[0x57];
-                *(s32*)(bytes + 0x54) = (s32)&locators->records[*(s32*)(bytes + 0x54)];
-            } else {
-                bytes[0x5a] = 0xff;
-            }
-        }
-    }
-}
 
 typedef struct gcut_anim { s32 magic; u8 pad[8]; f32* curves; s8* types; } gcut_anim;
 extern f32* fn_8001BFC4(gcut_anim*, s32);
 extern f32 NuAnimCurve2CalcVal(f32*, void*, s32);
-s32 instNuGCutSceneClipTest(gcut_locator_record* locator, void* time, f32* scale)
+
+
+
+extern s32 fn_800131B8(gcut_rigid_runtime_item*);
+extern void instNuGCutRigidSysEnd(gcut_rigid_view*, f32, gcut_matrix*);
+extern void fn_8000D134(gcut_matrix*, gcut_matrix*, gcut_matrix*);
+
+extern void NuAnimDataFixPtrs(gcut_instance_view*);
+extern s16 lbl_80346FFC[];
+extern s32 fn_80044AE8(s32);
+extern void fn_80044AF0(s32);
+extern void fn_80044B20(s32);
+
+typedef struct gcut_events { s32 count; f32* times; u8* values; } gcut_events;
+
+extern void fn_80044D0C(void);
+
+
+extern f32 lbl_80193440, lbl_80193444, lbl_80193448;
+extern void NuVecMtxRotate(f32*, f32*, gcut_matrix*);
+
+extern void fn_8000D010(gcut_matrix*, s32*);
+extern void NuMtxSetIdentity(gcut_matrix*);
+extern void NuMtxPreScale(gcut_matrix*, f32*);
+extern void NuMtxTranslate(gcut_matrix*, f32*);
+
+
+extern s32 lbl_80408184, lbl_80408188, lbl_8040818C;
+extern void fn_8003E328(gcut_instance_view*, f32, s32);
+
+
+extern s32 lbl_804081A8;
+extern void fn_8003AEA4(gcut_instance_view*);
+
+typedef struct gcut_data208 { u8 bytes[208]; } gcut_data208;
+typedef struct gcut_data80 { u8 bytes[80]; } gcut_data80;
+typedef struct gcut_model { u8 pad0[0x24]; gcut_data80* meshes; u8 pad28[0x178]; struct gcut_model_extra* extra; } gcut_model;
+typedef struct gcut_model_extra { u8 pad[0x70]; gcut_data208* entries; } gcut_model_extra;
+
+extern s32 lbl_804081F0;
+extern void fn_80044D10(s32,s32,s32,s32,s32,s32,s32,s32,s32);
+extern void fn_80044D18(s32,s32,s32);
+extern void fn_80044D48(void);
+typedef struct { unsigned int high:4; unsigned int rest:28; } gcut_high_nibble;
+
+extern void NuMtxGetScale(f32*, gcut_matrix*);
+
+extern void NuAnimData2CalcTime(gcut_anim*, void*, f32);
+#define GCUT_SAMPLE(dst, n) ((dst) = types[n] == 0 ? curves[n] : NuAnimCurve2CalcVal(&curves[n], time, types[n]))
+
+typedef struct gcut_lfx_event { char* name; u8 flags; u8 pad5; u16 index; u8 pad8[4]; } gcut_lfx_event;
+typedef struct gcut_lfx_system { u8 pad[4]; gcut_lfx_event* events; u8 pad8; u8 count; } gcut_lfx_system;
+typedef struct gcut_lfx_name { char* name; u8 pad[0x10]; } gcut_lfx_name;
+extern u16 fn_800633A4(char*, s8);
+extern u16 (*lbl_804081E0)(char*);
+
+
+extern char* NuStrCpy(char*, char*);
+extern char* NuStrStr(char*, char*);
+extern s32 fn_8003A244(char*, s32*, s32*, s32);
+extern s32 lbl_804081F8;
+
+extern void NuSpecialFindMultiWC(gcut_rigid_runtime_item*, gcut_matrix*);
+extern s32 lbl_804081D8;
+
+
+typedef struct gcut_debris { u8 pad[0x14]; s16 rate; } gcut_debris;
+extern gcut_debris** lbl_804083FC;
+extern f32 lbl_804083C8;
+extern void NuMtxPreTranslate(gcut_matrix*, f32*);
+extern f32 NuAtan2(f32, f32);
+extern s32 NuAngSub(s32, s32);
+extern f32 NuFsqrt(f32);
+extern void fn_80063E14(s32*, s32, f32*, s32);
+extern void fn_80064730(s32, s32, s32, s32);
+extern void fn_80064088(s32, f32*, s32, s32, s32, f32);
+typedef struct gcut_debris_item { f32 accum; s32 active; } gcut_debris_item;
+static inline s32 gcut_debris_clip(gcut_locator_record* locator, void* time, f32* scale, f32 frame)
 {
     gcut_anim* anim = *(gcut_anim**)((u8*)locator + 0x50);
     s32 visible;
     if (anim) {
         if (anim->magic == 0x414e4934) {
-            f32* values = fn_8001BFC4(anim, 0);
+            f32* values = ((f32* (*)(gcut_anim*, s32, f32))fn_8001BFC4)(anim, 0, frame);
             s32 result = (s32)values[7];
-            if (result) {
-                if (scale)
-                    *scale = values[6];
-            }
+            if (result)
+                *scale = values[6];
             return result;
         } else {
             s8* types = anim->types;
@@ -831,107 +290,277 @@ s32 instNuGCutSceneClipTest(gcut_locator_record* locator, void* time, f32* scale
         }
     } else {
         visible = *((u8*)locator + 0x58) & 8;
-        if (visible && scale)
+        if (visible)
             *scale = *(f32*)((u8*)locator + 0x4c);
     }
     return visible;
 }
 
-extern void instNuGCutRigidSysStart(gcut_instance_view*, f32);
-void fn_8003B310(gcut_instance_view* instance)
-{
-    s32* words = (s32*)instance;
-    s32 flags = words[0x88/4];
-    s32* scene = (s32*)instance->scene;
-    words[0x88/4] = flags & ~0x40000000;
-    words[0x88/4] &= ~0x80000;
-    *(f32*)((u8*)instance + 0x90) = 1.0f;
-    words[0x8c/4] &= ~0x2000000;
-    *(f32*)((u8*)instance + 0x94) = 1.0f;
-    if (flags & 0x2000) {
-        if (scene[5])
-            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
-        if (words[0xa4/4])
-            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
-        if (words[0xa8/4])
-            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
-    } else {
-        if (scene[5])
-            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance + 0x90));
-        if (words[0xa4/4])
-            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance + 0x90));
-        if (words[0xa8/4])
-            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance + 0x90));
-    }
-}
+#define GCUT_SAMPLE(dst, n) ((dst) = types[n] == 0 ? curves[n] : NuAnimCurve2CalcVal(&curves[n], time, types[n]))
 
-gcut_character_runtime* instNuCGutCharSysCreate(s32* scene, u32* memory)
+extern gcut_matrix lbl_8034701C;
+extern s32 lbl_80408198;
+extern s32 NuAnimData2GetEnd(gcut_anim*);
+extern void fn_8001BE94(gcut_anim*, s32, gcut_matrix*, f32);
+extern void NuAnimCurve2SetApplyToMatrix(f32*, s8*, s32, void*, gcut_matrix*);
+extern f32 fn_8000ED40(f32);
+extern f32 fn_8000B234(f32);
+extern void NuMtxLookAtZ(gcut_matrix*, f32*);
+extern void NuMtxMulR(gcut_matrix*, f32*);
+extern void fn_8000BAFC(f32*, f32*, f32*, f32);
+extern void fn_8000B518(f32*, gcut_matrix*);
+typedef struct gcut_vec3 { f32 x, y, z; } gcut_vec3;
+
+extern s8 lbl_80407CC8;
+
+extern s32 NuFileLoadBuffer(char* name, s32 buf, s32 size);
+extern s32 NuStrLen(char*);
+extern s32 lbl_80408178;
+
+/* Prototypes. The deferred (inline) functions are listed in retail .text order:
+   GCC emits deferred inline functions at end of file in first-declaration order. */
+s32 fn_8003A214(void);
+s32 fn_8003A21C(void);
+s32 fn_8003A224(void);
+s32 fn_8003A22C(void);
+s32 fn_8003A234(void);
+s32 fn_8003A23C(void);
+void fn_8003EF38(gcut_instance_view* instance);
+void fn_8003B310(gcut_instance_view* instance);
+gcut_character_runtime* instNuCGutCharSysCreate(s32* scene, u32* memory);
+void fn_8003AA94(gcut_instance_view* instance);
+void fn_8003ABC4(gcut_instance_view* instance);
+gcut_locator_runtime* NuCGutLocatorSysCreateInst(gcut_locator_system* system, u32* memory);
+void instNuGCutLocatorUpdate(u32 axis, gcut_matrix* matrix, f32* vector);
+void instNuGCutRigidSysReset(gcut_rigid_view* rigid, gcut_matrix* matrix);
+void fn_8003AD00(gcut_instance_view* instance);
+void fn_8003C754(gcut_instance_view* instance, s32 arg);
+void copyAnims(s32* dest, s32* src);
+void fn_8003B874(gcut_instance_view* instance, f32 delta);
+gcut_rigid_runtime* instNuCGutRigidSysCreate(s32* scene, gcut_model* model, u32* memory);
+void fn_8003AEA4(gcut_instance_view* instance);
+void fn_8003E6EC(u8* object, gcut_matrix* matrix, s32* visible, s32* id, f32* x, f32* y, f32* z, s32* extra);
+void instNuGCutRigidSysEnd(gcut_rigid_view* rigid, f32 frame, gcut_matrix* matrix);
+void NuGCutLocatorSysFixUp(s32* scene, s32 arg);
+void fn_8003E0B4(gcut_instance_view* instance, f32 frame, s32 skip);
+void fn_8003B5F8(void);
+void fn_8003E328(gcut_instance_view* instance, f32 frame, s32 skip);
+void fn_8003CEE0(gcut_rigid_view* rigid, gcut_matrix* matrix, void* time, f32 frame);
+void instNuGCutDebrisLocatorUpdate(gcut_locator_system* system, gcut_locator_runtime_item* item_, gcut_locator_record* record, f32 frame, s32 arg);
+void fn_8003E9B8(u8* object, gcut_matrix* matrix, s32* visible, s32* id, f32* x, f32* y, f32* z, s32* extra, f32 frame);
+void instNuGCutCamSysUpdate(gcut_instance_view* instance, f32 frame);
+void NuAnimDataFixPtrs(gcut_instance_view* instance);
+s32 fn_8003A244(char* name, s32* bufp, s32* endp, s32 noAlloc);
+void NuGCutSceneSysInit(s32 a);
+void NuGCutSceneSysUpdate(s32 paused, s32 skip, f32 elapsed);
+void NuGCutSceneSysRender(s32 arg);
+void fn_8003F178(s32 a);
+void fn_8003F180(s32 a);
+void fn_8003F188(s32 a);
+void fn_8003F190(s32 a);
+void fn_8003F198(s32 a);
+void fn_8003F1A0(s32 a);
+void NuGCutSceneDestroy(s32* scene);
+void NuGCutSceneFixUp(s32* scene, s32 area, s32 flags, s32 id);
+void instNuGCutSceneCreate(s32* scene, void* lookup);
+s32 instNuGCutSceneDestroy(gcut_instance_view* instance);
+void instNuGCutSceneStart(gcut_instance_view* instance, s32 value);
+void instNuGCutSceneEnd(gcut_instance_view* instance);
+void instNuGCutSceneSetEndCallback(gcut_instance_view* instance, gcut_matrix* matrix);
+s32 instNuGCutSceneClipTest(gcut_locator_record* locator, void* time, f32* scale);
+void instNuGCutSceneUpdate(gcut_instance_view* instance, gcut_locator_system* system, gcut_locator_runtime_item* item, gcut_locator_record* record, f32 frame, s32 arg, s32 skip);
+void NuGCutCamsSysFixPtrs(s32* scene, s32 delta, s32 animDelta);
+void instNuGCutSceneCalculateCentre(gcut_instance_view* instance, gcut_matrix* matrix);
+gcut_camera_instance* instNuCGutCamSysCreate(s32* camera, u32* buffer);
+void instNuGCutCamSysStart(gcut_cam_runtime* runtime, gcut_cam_data* data);
+void NuGCutLocatorSysFixPtrs(s32* scene, s32 delta, s32 animDelta);
+void NuGCutLocatorCalcMtx(gcut_float_array* out, gcut_count8* count);
+void NuGCutLocatorIsVisble(gcut_float_array* out, gcut_count8* count);
+void instNuGCutLocatorSysUpdate(gcut_instance_view* instance, f32 frame, s32 skip);
+void instNuGCutLocatorSysStart(gcut_instance_view* instance);
+void NuGCutRigidSysFixPtrs(s32* scene, s32 delta, s32 animDelta);
+void NuGCutRigidSysFixUp(s32* scene, s32 lookup);
+void NuGCutRigidCalcMtx(s32* scene, void* lookup);
+void instNuGCutRigidSysStart(gcut_instance_view* instance, f32 frame);
+void instNuGCutRigidSysUpdate(gcut_rigid_runtime* runtime, gcut_rigid_system* system);
+void instNuGCutRigidSysRender(gcut_rigid_runtime* runtime, gcut_rigid_system* system);
+void NuGCutCharSysFixPtrs(s32* scene, s32 delta, s32 animDelta);
+void NuGCutCharSysFixUp(s32* scene);
+void NuGCutCharSysDestroy(s32* scene);
+void instNuGCutCharSysRender(gcut_instance_view* instance);
+void NuGCutCharAnimProcess(gcut_instance_view* instance, f32 frame);
+void NuSetCutSceneCharacterRenderFn(gcut_instance_view* instance);
+void NuSetCutSceneFindCharactersFn(gcut_instance_view* instance, f32 frame, s32 arg);
+void NuGCutTriggerSysFixPtrs(s32* scene, s32 delta);
+void NuGCutTriggerSysFixUp(s32* scene, s32 area_value);
+gcut_trigger_instance* instNuCGutTriggerSysCreate(s32* scene, void* instance, u32* buffer);
+void fn_800406C8(gcut_instance_view* instance, f32 frame);
+void fn_800407B0(gcut_instance_view* instance);
+s32 fn_800407F4(void* events_ptr, gcut_trigger_byte* state, u8* output, f32 frame);
+void* StateAnimFixPtrs(void* state, s32 delta);
+s32 fn_80040974(gcut_instance_view* instance, s32 arg);
+
+/* Retail .rodata before the first pool: the VuMath.h header copy that opens this TU (rodata_layout.py placeholders). */
+static const char unk_80193040[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80193068[] = "VuMtxInitRot NOT fully implemented!";
+
+s32 fn_8003A214(void)
 {
-    gcut_character_system* system = (gcut_character_system*)scene[6];
-    gcut_character_runtime* result = 0;
-    s32 i;
-    if (system && system->count && memory) {
-        gcut_character_runtime* aligned = (gcut_character_runtime*)((*memory + 15) & ~15);
-        result = aligned;
-        *memory = (u32)(result + 1);
-        result->items = 0;
-        *memory = (*memory + 15) & ~15;
-        result->items = (gcut_character_runtime_item*)*memory;
-        *memory += system->count * sizeof(gcut_character_runtime_item);
-        memset(result->items, 0, system->count * sizeof(gcut_character_runtime_item));
-        for (i = 0; i < system->count; i++) {
-            gcut_character_view* character = &system->characters[i];
-            gcut_character_runtime_item* item = &aligned->items[i];
-            ((u8*)item)[0x16] = 0xff;
-            ((u8*)item)[0x15] = 0xff;
-            if (((u8*)character)[0x5c] & 2) {
-                if (lbl_804081D0)
-                    ((void (*)(gcut_character_view*, gcut_character_runtime_item*, u32*))lbl_804081D0)(character, item, memory);
+    return 0;
+}
+s32 fn_8003A21C(void)
+{
+    return 0;
+}
+s32 fn_8003A224(void)
+{
+    return 0;
+}
+s32 fn_8003A22C(void)
+{
+    return 0;
+}
+s32 fn_8003A234(void)
+{
+    return 0;
+}
+s32 fn_8003A23C(void)
+{
+    return 0;
+}
+s32 fn_8003A244(char* name, s32* bufp, s32* endp, s32 noAlloc)
+{
+    s32 buf;
+    s32 size;
+    s32* scene;
+    s32 animDelta;
+    s32 base;
+    s32 str;
+    s32 end;
+
+    buf = *bufp;
+    end = *endp;
+    *bufp = (buf + 15) & ~15;
+    size = NuFileLoadBuffer(name, *bufp, end - buf);
+    if (size == 0) {
+        return 0;
+    }
+    scene = (s32*)*bufp;
+    if (scene[0] == 10) {
+        scene[1] = (s32)scene - scene[1];
+        animDelta = scene[10] = (s32)scene - scene[10];
+        if (!(scene[14] & 0x10000000)) {
+            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
+            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
+            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
+            if (scene[14] < 0 && noAlloc == 0) {
+                base = *bufp + scene[19];
+                scene[12] = (base + 15) & ~15;
+                { s32 t = scene[12] + 0x400; base = t + scene[15]; }
+                if (lbl_80408178 == 0) {
+                    scene[13] = (base + 15) & ~15;
+                    { s32 t = scene[13] + 0x400; base = t + scene[15]; }
+                }
+                *bufp = base;
+                size = NuStrLen(name);
+                str = *bufp;
+                {
+                    s32 t = str + 4;
+                    *bufp = t + size;
+                }
+                NuStrCpy((char*)str, name);
+                scene[11] = str;
             } else {
-                item->value = *(s32*)((u8*)character + 0x50);
+                *bufp += size;
             }
+        } else {
+            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
+            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], 0);
+            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], 0);
+            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], 0);
+            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], 0);
+            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
+            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
+            *bufp += size;
+        }
+        if ((u32)*bufp > (u32)*endp) {
+            fn_80009948("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x41c)("Cutscene %s buffer overrun by %d bytes", name, *bufp - *endp);
+            return (s32)scene;
+        }
+    } else {
+        if (scene[0] > 2) {
+            fn_80009948("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x428)("Out of date version of cutscene <%s>, you have version <%d>", name, scene[0]);
+        }
+        scene[1] = (s32)scene - scene[1];
+        if (scene[0] > 1) {
+            animDelta = scene[10] = (s32)scene - scene[10];
+        } else {
+            animDelta = scene[1];
+        }
+        if (scene[0] <= 1 || !(scene[14] & 0x10000000)) {
+            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
+            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], animDelta);
+            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
+            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
+            if (scene[0] > 1 && scene[14] < 0 && noAlloc == 0) {
+                base = 0;
+                if (scene[4] && ((s32*)scene[4])[2]) {
+                    base = ((s32*)scene[4])[2];
+                } else if (scene[5] && (*(s32**)scene[5])[19]) {
+                    base = (*(s32**)scene[5])[19];
+                } else if (scene[6]) {
+                    s32* chr = *(s32**)scene[6];
+                    if (chr[17]) {
+                        base = chr[17];
+                    } else if (chr[18]) {
+                        base = chr[18];
+                    }
+                }
+                if (scene[19]) {
+                    base = *bufp + scene[19];
+                }
+                scene[12] = (base + 15) & ~15;
+                { s32 t = scene[12] + 0x400; base = t + scene[15]; }
+                if (lbl_80408178 == 0) {
+                    scene[13] = (base + 15) & ~15;
+                    { s32 t = scene[13] + 0x400; base = t + scene[15]; }
+                }
+                *bufp = base;
+                size = NuStrLen(name);
+                str = *bufp;
+                {
+                    s32 t = str + 4;
+                    *bufp = t + size;
+                }
+                NuStrCpy((char*)str, name);
+                scene[11] = str;
+            } else {
+                *bufp += size;
+            }
+        } else {
+            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
+            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], 0);
+            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], 0);
+            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], 0);
+            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], 0);
+            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
+            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
+            *bufp += size;
+        }
+        if ((u32)*bufp > (u32)*endp) {
+            fn_80009948("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x47f)("Cutscene %s buffer overrun by %d bytes", name, *bufp - *endp);
+            return (s32)scene;
         }
     }
-    return result;
+    return (s32)scene;
 }
-
-extern s32 fn_800131B8(gcut_rigid_runtime_item*);
-extern void instNuGCutRigidSysEnd(gcut_rigid_view*, f32, gcut_matrix*);
-extern void fn_8000D134(gcut_matrix*, gcut_matrix*, gcut_matrix*);
-void instNuGCutRigidSysStart(gcut_instance_view* instance, f32 frame)
-{
-    gcut_rigid_system* system = (gcut_rigid_system*)((s32*)instance->scene)[5];
-    gcut_rigid_runtime* runtime = *(gcut_rigid_runtime**)((u8*)instance + 0xa0);
-    u8 visible;
-    gcut_matrix matrix;
-    s32 i;
-    for (i = 0; i < system->count; i++) {
-        gcut_rigid_view* rigid = &system->rigids[i];
-        gcut_rigid_runtime_item* item = &runtime->items[i];
-        if (*((u8*)rigid + 0x58) & 4) {
-          if (!(*((u8*)rigid + 0x58) & 2)) {
-            if (rigid->state && fn_800407F4(rigid->state, (gcut_trigger_byte*)&item->a, &visible, frame)) {
-                if (visible)
-                    fn_80013200(item, 1);
-                else
-                    fn_80013200(item, 0);
-            }
-            if (fn_800131B8(item)) {
-                instNuGCutRigidSysEnd(rigid, frame, &matrix);
-                if (instance->flags & 0x1000000)
-                    fn_8000D134(&matrix, &matrix, &instance->matrix);
-                fn_80013454(item, (gcut_rigid_view*)&matrix);
-            }
-          }
-        }
-    }
-}
-
-extern void NuAnimDataFixPtrs(gcut_instance_view*);
-extern s16 lbl_80346FFC[];
-extern s32 fn_80044AE8(s32);
-extern void fn_80044AF0(s32);
-extern void fn_80044B20(s32);
 void fn_8003AA94(gcut_instance_view* instance)
 {
     gcut_instance_view* previous;
@@ -956,38 +585,6 @@ void fn_8003AA94(gcut_instance_view* instance)
             fn_80044B20(*(s16*)((u8*)instance + 0xda));
     }
 }
-
-typedef struct gcut_events { s32 count; f32* times; u8* values; } gcut_events;
-extern char lbl_801935D0[];
-s32 fn_800407F4(void* events_ptr, gcut_trigger_byte* state, u8* output, f32 frame)
-{
-    gcut_events* events = events_ptr;
-    s32 changed = 0;
-    if (state->value < events->count) do {
-        if (!(frame >= events->times[state->value]))
-            break;
-        *output = events->values[state->value];
-        changed = 1;
-        state->value++;
-    } while (state->value < events->count);
-    if (!changed) {
-        if (state->value) do {
-            if (!(frame < events->times[state->value - 1]))
-                break;
-            state->value--;
-            if (state->value)
-                *output = events->values[state->value - 1];
-            else {
-                fn_80009970(lbl_8019308C, 0x13d3)(lbl_801935D0);
-                *output = events->values[0];
-            }
-            changed = 1;
-        } while (state->value);
-    }
-    return changed;
-}
-
-extern void fn_80044D0C(void);
 void fn_8003ABC4(gcut_instance_view* instance)
 {
     s32 flags = instance->flags;
@@ -1011,138 +608,9 @@ void fn_8003ABC4(gcut_instance_view* instance)
         }
     }
 }
-
-gcut_locator_runtime* NuCGutLocatorSysCreateInst(gcut_locator_system* system, u32* memory)
-{
-    gcut_locator_runtime* result = 0;
-    s32 i;
-    if (system && system->count && memory) {
-        gcut_locator_runtime* aligned = (gcut_locator_runtime*)((*memory + 15) & ~15);
-        result = aligned;
-        *memory = (u32)(result + 1);
-        result->items = 0;
-        *memory = (*memory + 15) & ~15;
-        result->items = (gcut_locator_runtime_item*)*memory;
-        *memory += system->count * sizeof(gcut_locator_runtime_item);
-        memset(result->items, 0, system->count * sizeof(gcut_locator_runtime_item));
-        for (i = 0; i < system->count; i++) {
-            gcut_locator_record* record = &system->records[i];
-            gcut_locator_event* event = &system->events[record->event];
-            gcut_locator_runtime_item* item = &aligned->items[i];
-            if (!(event->flags & 1)) {
-                if (!(event->flags & 2)) {
-                    if (event->flags & 4) {
-                        *memory = (*memory + 15) & ~15;
-                        *(void**)((u8*)item + 4) = (void*)*memory;
-                        *memory += 16;
-                        memset(*(void**)((u8*)item + 4), 0, 16);
-                    }
-                }
-            }
-        }
-    }
-    return result;
-}
-
-extern f32 lbl_80193440, lbl_80193444, lbl_80193448;
-extern void NuVecMtxRotate(f32*, f32*, gcut_matrix*);
-void instNuGCutLocatorUpdate(u32 axis, gcut_matrix* matrix, f32* vector)
-{
-    s32 rotate = 0;
-    switch (axis) {
-    case 0:
-    case 1:
-        vector[2] = 0.0f;
-        vector[0] = 0.0f;
-        vector[1] = 1.0f;
-        break;
-    case 2:
-        vector[2] = 0.0f;
-        vector[0] = 0.0f;
-        vector[1] = -1.0f;
-        break;
-    case 3:
-        rotate = 1;
-        vector[0] = -1.0f;
-        vector[1] = 0.0f;
-        vector[2] = 0.0f;
-        break;
-    case 4:
-        rotate = 1;
-        vector[0] = 1.0f;
-        vector[1] = 0.0f;
-        vector[2] = 0.0f;
-        break;
-    case 5:
-        rotate = 1;
-        vector[0] = 0.0f;
-        vector[1] = -1.0f;
-        vector[2] = 0.0f;
-        break;
-    case 6:
-        rotate = 1;
-        vector[0] = 0.0f;
-        vector[1] = 1.0f;
-        vector[2] = 0.0f;
-        break;
-    case 7:
-        rotate = 1;
-        vector[0] = 0.0f;
-        vector[1] = 0.0f;
-        vector[2] = 1.0f;
-        break;
-    case 8:
-        rotate = 1;
-        vector[0] = 0.0f;
-        vector[1] = 0.0f;
-        vector[2] = -1.0f;
-        break;
-    }
-    if (rotate)
-        NuVecMtxRotate(vector, vector, matrix);
-}
-
-extern void fn_8000D010(gcut_matrix*, s32*);
-extern void NuMtxSetIdentity(gcut_matrix*);
-extern void NuMtxPreScale(gcut_matrix*, f32*);
-extern void NuMtxTranslate(gcut_matrix*, f32*);
-void instNuGCutRigidSysReset(gcut_rigid_view* rigid, gcut_matrix* matrix)
-{
-    f32* values = fn_8001BFC4((gcut_anim*)rigid->anim, 0);
-    u8 flags = **(u8**)((u8*)rigid->anim + 0x34);
-    f32 translation[9];
-    f32 angles[3];
-    s32 rotation[3];
-    f32 scale[3];
-    if (flags & 1) {
-        angles[0] = values[3];
-        angles[1] = values[4];
-        angles[2] = values[5];
-        rotation[0] = (s32)(angles[0] * 10430.3779296875f);
-        rotation[1] = (s32)(angles[1] * 10430.3779296875f);
-        rotation[2] = (s32)(angles[2] * 10430.3779296875f);
-        fn_8000D010(matrix, rotation);
-    } else {
-        NuMtxSetIdentity(matrix);
-    }
-    if (flags & 8) {
-        scale[0] = values[6];
-        scale[1] = values[7];
-        scale[2] = values[8];
-        NuMtxPreScale(matrix, scale);
-    }
-    translation[6] = values[0];
-    translation[7] = values[1];
-    translation[8] = values[2];
-    NuMtxTranslate(matrix, &translation[6]);
-    matrix->m[2] = -matrix->m[2];
-    matrix->m[6] = -matrix->m[6];
-    matrix->m[8] = -matrix->m[8];
-    matrix->m[9] = -matrix->m[9];
-    matrix->m[11] = -matrix->m[11];
-    matrix->m[14] = -matrix->m[14];
-    NuMtxTranslate(matrix, (f32*)((u8*)rigid + 0x30));
-}
+/* Retail .rodata before fn_8003AD00's pool: stripped data (rodata_layout.py placeholders). */
+static const char unk_80193120[] = "Out of buffer space fixing up cutscene.";
+static const u32 unk_80193148[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
 
 void fn_8003AD00(gcut_instance_view* instance)
 {
@@ -1174,39 +642,116 @@ void fn_8003AD00(gcut_instance_view* instance)
         }
     }
 }
-
-extern s32 lbl_80408184, lbl_80408188, lbl_8040818C;
-extern void fn_8003E328(gcut_instance_view*, f32, s32);
-void fn_8003C754(gcut_instance_view* instance, s32 arg)
+void fn_8003AEA4(gcut_instance_view* instance)
 {
     s32* words = (s32*)instance;
-    if (!(instance->flags & 0x100000)) {
-      if (instance->flags & 0x40000000) {
-       if (instance->flags & 0x200000) {
-        if (instance->flags & 0x2000) {
-            if (lbl_80408184 && words[0xa0/4])
-                fn_8003E328(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x94), arg);
-            if (lbl_80408188 && words[0xa4/4])
-                NuSetCutSceneFindCharactersFn(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x94), arg);
-            if ((words[0x8c/4] & 0x2000000) && *(f32*)((u8*)instance + 0x90) == *(f32*)((u8*)instance->scene + 8) - 1.0f)
-                return;
-            if (!(instance->flags & 2) && lbl_8040818C && words[0xa8/4])
-                instNuGCutLocatorSysUpdate(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x94), arg);
+    *(f32*)((u8*)instance + 0x90) = 1.0f;
+    *(f32*)((u8*)instance + 0x94) = 1.0f;
+    {
+    instance->flags |= 0x40000000;
+    instance->flags &= ~0x80000000;
+    instance->flags &= ~0x80000;
+    }
+    words[0x8c/4] &= ~0x80000;
+    if (*(f32*)((u8*)instance + 0x98) < 0.0f)
+        *(f32*)((u8*)instance + 0x98) = -*(f32*)((u8*)instance + 0x98);
+    if (words[0x9c/4])
+        instNuGCutCamSysStart((gcut_cam_runtime*)words[0x9c/4], (gcut_cam_data*)((s32*)instance->scene)[4]);
+    if (words[0xa0/4])
+        instNuGCutRigidSysRender((gcut_rigid_runtime*)words[0xa0/4], (gcut_rigid_system*)((s32*)instance->scene)[5]);
+    if (words[0xa8/4])
+        NuGCutLocatorIsVisble((gcut_float_array*)words[0xa8/4], (gcut_count8*)((s32*)instance->scene)[7]);
+    if (words[0xac/4])
+        fn_800407B0(instance);
+    if (*(s16*)((u8*)instance + 0xd8) && !*((u8*)instance + 0xdf)) {
+        instance->flags |= 2;
+        ((gcut_high_nibble*)((u8*)instance + 0x8c))->high = 10;
+        if (*(s16*)((u8*)instance + 0xda)) {
+            fn_80044D10(*(s16*)((u8*)instance + 0xd8), *(s8*)((u8*)instance + 0xde), *(s8*)((u8*)instance + 0xde), lbl_804081F0 * 16383 / 100, 0, 0, 1, 0, 16);
+            fn_80044D10(*(s16*)((u8*)instance + 0xda), *(s8*)((u8*)instance + 0xde) + 1, *(s8*)((u8*)instance + 0xde) + 1, 0, lbl_804081F0 * 16383 / 100, 0, 1, 0, 16);
+            lbl_80346FFC[*(s8*)((u8*)instance + 0xde)] = *(s16*)((u8*)instance + 0xd8);
+            lbl_80346FFC[*(s8*)((u8*)instance + 0xde) + 1] = *(s16*)((u8*)instance + 0xda);
+            fn_80044D18(*(s8*)((u8*)instance + 0xde), *(s8*)((u8*)instance + 0xde) + 1, *(s16*)((u8*)instance + 0xd4));
+            if (!(words[0x8c/4] & 0x100000)) {
+                fn_80044D48();
+                words[0x8c/4] |= 0x100000;
+            }
         } else {
-            if (lbl_80408184 && words[0xa0/4])
-                fn_8003E328(instance, *(f32*)((u8*)instance + 0x94), arg);
-            if (lbl_80408188 && words[0xa4/4])
-                NuSetCutSceneFindCharactersFn(instance, *(f32*)((u8*)instance + 0x94), arg);
-            if ((words[0x8c/4] & 0x2000000) && *(f32*)((u8*)instance + 0x90) == *(f32*)((u8*)instance->scene + 8) - 1.0f)
-                return;
-            if (!(instance->flags & 2) && lbl_8040818C && words[0xa8/4])
-                instNuGCutLocatorSysUpdate(instance, *(f32*)((u8*)instance + 0x94), arg);
+            s32 volume = lbl_804081F0 * 16383 / 100;
+            fn_80044D10(*(s16*)((u8*)instance + 0xd8), *(s8*)((u8*)instance + 0xde), *(s8*)((u8*)instance + 0xde), volume, volume, *(s16*)((u8*)instance + 0xd4), 1, 0, 16);
+            lbl_80346FFC[*(s8*)((u8*)instance + 0xde)] = *(s16*)((u8*)instance + 0xd8);
         }
     }
-  }
- }
 }
+void NuAnimDataFixPtrs(gcut_instance_view* instance)
+{
+    s32* words = (s32*)instance;
+    s32* scene = (s32*)instance->scene;
+    u32 flags = words[0x88/4] & ~0x40000000;
+    *(f32*)((u8*)instance + 0x90) = *(f32*)((u8*)scene + 8);
+    flags |= 0x80000;
+    *(f32*)((u8*)instance + 0x94) = *(f32*)((u8*)scene + 8);
+    words[0x88/4] = flags;
+    words[0x8c/4] &= ~0x2000000;
+    *(f32*)((u8*)instance + 0x90) = *(f32*)((u8*)scene + 8);
+    words[0x88/4] = flags | 0x80000;
+    lbl_80407CC8 = 1;
+    if (instance->flags & 0x2000) {
+        if (scene[5])
+            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
+        if (words[0xa4/4])
+            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
+        if (words[0xa8/4])
+            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
+    } else {
+        if (scene[5])
+            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance + 0x90));
+        if (words[0xa4/4])
+            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance + 0x90));
+        if (words[0xa8/4])
+            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance + 0x90));
+    }
+    lbl_80407CC8 = 0;
+    if (*(s16*)((u8*)instance + 0xd8)) {
+        if (lbl_80346FFC[*(s8*)((u8*)instance + 0xde)] == *(s16*)((u8*)instance + 0xd8) && fn_80044AE8(*(s8*)((u8*)instance + 0xde)) == *(s16*)((u8*)instance + 0xd8))
+            fn_80044AF0(*(s8*)((u8*)instance + 0xde));
+        if (*(s16*)((u8*)instance + 0xda) && lbl_80346FFC[*(s8*)((u8*)instance + 0xde) + 1] == *(s16*)((u8*)instance + 0xda) && fn_80044AE8(*(s8*)((u8*)instance + 0xde) + 1) == *(s16*)((u8*)instance + 0xda))
+            fn_80044AF0(*(s8*)((u8*)instance + 0xde) + 1);
+        if (!*(u8*)((u8*)instance + 0xde) && (*(s32*)((u8*)instance + 0x8c) & 0x100000)) {
+            fn_80044D0C();
+            *(s32*)((u8*)instance + 0x8c) &= ~0x100000;
+        }
+    }
+}
+/* Retail .rodata before fn_8003B310's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_8019315C[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
 
+void fn_8003B310(gcut_instance_view* instance)
+{
+    s32* words = (s32*)instance;
+    s32 flags = words[0x88/4];
+    s32* scene = (s32*)instance->scene;
+    words[0x88/4] = flags & ~0x40000000;
+    words[0x88/4] &= ~0x80000;
+    *(f32*)((u8*)instance + 0x90) = 1.0f;
+    words[0x8c/4] &= ~0x2000000;
+    *(f32*)((u8*)instance + 0x94) = 1.0f;
+    if (flags & 0x2000) {
+        if (scene[5])
+            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
+        if (words[0xa4/4])
+            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
+        if (words[0xa8/4])
+            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
+    } else {
+        if (scene[5])
+            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance + 0x90));
+        if (words[0xa4/4])
+            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance + 0x90));
+        if (words[0xa8/4])
+            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance + 0x90));
+    }
+}
 void copyAnims(s32* dest, s32* src)
 {
     s32* dst_camera = (s32*)dest[4];
@@ -1268,9 +813,62 @@ void copyAnims(s32* dest, s32* src)
     }
     *(f32*)&dest[2] = *(f32*)&src[2];
 }
+/* Retail .rodata before fn_8003B5F8's pool: stripped data (rodata_layout.py placeholders). */
+static const char unk_80193168[] = "instNuGCutSceneSetRepeat: <%d> exceeds max num of repeats <32>";
+static const char unk_801931A8[] = "Streaming cutscene chain error.";
+static const char unk_801931C8[] = "instNuGCutSceneFind: Failed to find <%s>";
 
-extern s32 lbl_804081A8;
-extern void fn_8003AEA4(gcut_instance_view*);
+void fn_8003B5F8(void)
+{
+    char name[256];
+    char suffix[8];
+    s32 data;
+    s32 end;
+    s32 value;
+    char* p;
+    u8* inst;
+    s32 tens;
+    s32 ones;
+    if (lbl_804081A8 && !(value = lbl_804081F8)) {
+        NuStrCpy(name, (char*)((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[11]);
+        p = NuStrStr(name, ".");
+        NuStrCpy(suffix, p);
+        tens = (*((volatile u8*)lbl_804081A8 + 0xdf) + 1) / 10;
+        ones = (*((volatile u8*)lbl_804081A8 + 0xdf) + 1) % 10;
+        if (tens) {
+            *p = tens + '0';
+            p++;
+        }
+        *p = ones + '0';
+        NuStrCpy(p + 1, suffix);
+        inst = (u8*)lbl_804081A8;
+        data = *(s32*)(inst + 0xe4);
+        *(s32*)(inst + 0xe4) = value;
+        if (!data) {
+            fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x84a)(lbl_804081B4, "Load buffer locked streaming cutscene %s", name);
+            return;
+        }
+        inst[0x8c] |= 1;
+        end = data + ((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[15];
+        fn_80009970("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x855)("Loading streaming cutscene %s to %x", name, data);
+        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x857)(lbl_804081B4, "Loading streaming cutscene %s", name);
+        fn_8003A244(name, &data, &end, 1);
+        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x859)(lbl_804081B4, "Load complete streaming cutscene %s", name);
+        *((u8*)lbl_804081A8 + 0x8b) |= 0x10;
+        if (*((u8*)lbl_804081A8 + 0xdf) == 0 && (((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[14] & 0x10000000)) {
+            fn_80040974((gcut_instance_view*)lbl_804081A8, 1);
+            copyAnims((s32*)((gcut_instance_view*)lbl_804081A8)->scene, (s32*)((s32*)((volatile gcut_instance_view*)lbl_804081A8)->scene)[13]);
+            ((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[14] &= ~0x10000000;
+            *((u8*)lbl_804081A8 + 0x8b) &= ~0x10;
+            *((u8*)lbl_804081A8 + 0xdf) = 1;
+        }
+        *((u8*)lbl_804081A8 + 0x8c) &= ~1;
+        lbl_804081A8 = 0;
+    }
+}
+/* Retail .rodata before fn_8003B874's pool: stripped data (rodata_layout.py placeholders). */
+static const char unk_8019328C[] = "Trying to pre-load a non-preloadable cutscene.";
+
 void fn_8003B874(gcut_instance_view* instance, f32 delta)
 {
     s32* words = (s32*)instance;
@@ -1282,9 +880,9 @@ void fn_8003B874(gcut_instance_view* instance, f32 delta)
     if (!pending) {
         if (*((u8*)instance + 0xdf) == *((u8*)instance->scene + 0x40) - 1) {
             if (words[0x8c/4] & 0x1000000) {
-                fn_80009984(lbl_8019308C, 0x8aa)(lbl_804081B4, lbl_801932BC, ((s32*)instance->scene)[11]);
+                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8aa)(lbl_804081B4, "Trying to swap buffers before loaded in streaming cutscene %s", ((s32*)instance->scene)[11]);
             } else if (words[0xe4/4]) {
-                fn_80009984(lbl_8019308C, 0x8b1)(lbl_804081B4, lbl_801932FC, ((s32*)instance->scene)[11]);
+                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8b1)(lbl_804081B4, "Trying to swap buffers before buffer locked in streaming cutscene %s", ((s32*)instance->scene)[11]);
             } else {
                 if (instance->flags & 8) {
                     words[0xe4/4] = words[0xc0/4];
@@ -1293,7 +891,7 @@ void fn_8003B874(gcut_instance_view* instance, f32 delta)
                     words[0xe4/4] = words[0xbc/4];
                     instance->flags |= 8;
                 }
-                fn_80009984(lbl_8019308C, 0x8c1)(lbl_804081B4, lbl_80193344, ((s32*)instance->scene)[11]);
+                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, "Swapped buffers for streaming cutscene %s", ((s32*)instance->scene)[11]);
             }
             if (instance->flags & 8)
                 copyAnims((s32*)instance->scene, (s32*)words[0xc0/4]);
@@ -1312,447 +910,148 @@ void fn_8003B874(gcut_instance_view* instance, f32 delta)
         }
     }
  }
+ {
+    /* Retail emits this string between this function's strings and its float pool (placeholder). */
+    static const char unk_80193370[] = "Streaming cutscene %s could not load in time, use bigger chunks.";
+ }
 }
+/* Retail .rodata before fn_8003C754's pool: fn_8003BA5C's float pool (fn_8003BA5C is still assembly; rodata_layout.py placeholders). */
+static const u32 unk_801933B8[3] = { 0, 0x3F800000, 0x40000000 };
 
-typedef struct gcut_data208 { u8 bytes[208]; } gcut_data208;
-typedef struct gcut_data80 { u8 bytes[80]; } gcut_data80;
-typedef struct gcut_model { u8 pad0[0x24]; gcut_data80* meshes; u8 pad28[0x178]; struct gcut_model_extra* extra; } gcut_model;
-typedef struct gcut_model_extra { u8 pad[0x70]; gcut_data208* entries; } gcut_model_extra;
-extern char str_instNuCGutRigidSysCreate_CannotReferenceRigid[];
-gcut_rigid_runtime* instNuCGutRigidSysCreate(s32* scene, gcut_model* model, u32* memory)
-{
-    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
-    gcut_rigid_runtime* result = 0;
-    s32 i;
-    if (system && system->count && memory) {
-        gcut_rigid_runtime* aligned = (gcut_rigid_runtime*)((*memory + 15) & ~15);
-        result = aligned;
-        *memory = (u32)(result + 1);
-        result->items = 0;
-        *memory = (*memory + 15) & ~15;
-        result->items = (gcut_rigid_runtime_item*)*memory;
-        *memory += system->count * sizeof(gcut_rigid_runtime_item);
-        memset(result->items, 0, system->count * sizeof(gcut_rigid_runtime_item));
-        for (i = 0; i < system->count; i++) {
-            gcut_rigid_view* rigid = &system->rigids[i];
-            gcut_rigid_runtime_item* item = &aligned->items[i];
-            if (model && model != *(gcut_model**)((u8*)rigid + 0x44)) {
-                if (*(void**)((u8*)rigid + 0x48)) {
-                    gcut_model_extra* extra;
-                    *(gcut_model**)item = model;
-                    extra = model->extra;
-                    if (extra) {
-                        gcut_data208* base = extra->entries;
-                        gcut_data208* original = (*(gcut_model**)((u8*)rigid + 0x44))->extra->entries;
-                        gcut_data208* ptr = *(gcut_data208**)((u8*)rigid + 0x48);
-                        *(void**)((u8*)item + 4) = 0;
-                        *(gcut_data208**)((u8*)item + 8) = base + (ptr - original);
-                    } else {
-                        gcut_data80* base = model->meshes;
-                        gcut_data80* original = (*(gcut_model**)((u8*)rigid + 0x44))->meshes;
-                        gcut_data80* ptr = *(gcut_data80**)((u8*)rigid + 0x48);
-                        *(void**)((u8*)item + 8) = extra;
-                        *(gcut_data80**)((u8*)item + 4) = base + (ptr - original);
-                    }
-                    if (*((u8*)rigid + 0x58) & 2)
-                        item->b = *((u8*)rigid + 0x58) & 1;
-                } else {
-                    fn_80009970(lbl_8019308C, 0xf26)(str_instNuCGutRigidSysCreate_CannotReferenceRigid, rigid->name);
-                }
-            } else {
-                *(gcut_model**)item = *(gcut_model**)((u8*)rigid + 0x44);
-                if (*(gcut_model**)item && (*(gcut_model**)item)->extra) {
-                    *(void**)((u8*)item + 4) = 0;
-                    *(void**)((u8*)item + 8) = *(void**)((u8*)rigid + 0x48);
-                } else {
-                    void* value = *(void**)((u8*)rigid + 0x48);
-                    *(void**)((u8*)item + 8) = 0;
-                    *(void**)((u8*)item + 4) = value;
-                }
-            }
-        }
-    }
-    return result;
-}
-
-extern s32 lbl_804081F0;
-extern void fn_80044D10(s32,s32,s32,s32,s32,s32,s32,s32,s32);
-extern void fn_80044D18(s32,s32,s32);
-extern void fn_80044D48(void);
-typedef struct { unsigned int high:4; unsigned int rest:28; } gcut_high_nibble;
-void fn_8003AEA4(gcut_instance_view* instance)
+void fn_8003C754(gcut_instance_view* instance, s32 arg)
 {
     s32* words = (s32*)instance;
-    *(f32*)((u8*)instance + 0x90) = 1.0f;
-    *(f32*)((u8*)instance + 0x94) = 1.0f;
-    {
-    instance->flags |= 0x40000000;
-    instance->flags &= ~0x80000000;
-    instance->flags &= ~0x80000;
+    if (!(instance->flags & 0x100000)) {
+      if (instance->flags & 0x40000000) {
+       if (instance->flags & 0x200000) {
+        if (instance->flags & 0x2000) {
+            if (lbl_80408184 && words[0xa0/4])
+                fn_8003E328(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x94), arg);
+            if (lbl_80408188 && words[0xa4/4])
+                NuSetCutSceneFindCharactersFn(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x94), arg);
+            if ((words[0x8c/4] & 0x2000000) && *(f32*)((u8*)instance + 0x90) == *(f32*)((u8*)instance->scene + 8) - 1.0f)
+                return;
+            if (!(instance->flags & 2) && lbl_8040818C && words[0xa8/4])
+                instNuGCutLocatorSysUpdate(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x94), arg);
+        } else {
+            if (lbl_80408184 && words[0xa0/4])
+                fn_8003E328(instance, *(f32*)((u8*)instance + 0x94), arg);
+            if (lbl_80408188 && words[0xa4/4])
+                NuSetCutSceneFindCharactersFn(instance, *(f32*)((u8*)instance + 0x94), arg);
+            if ((words[0x8c/4] & 0x2000000) && *(f32*)((u8*)instance + 0x90) == *(f32*)((u8*)instance->scene + 8) - 1.0f)
+                return;
+            if (!(instance->flags & 2) && lbl_8040818C && words[0xa8/4])
+                instNuGCutLocatorSysUpdate(instance, *(f32*)((u8*)instance + 0x94), arg);
+        }
     }
-    words[0x8c/4] &= ~0x80000;
-    if (*(f32*)((u8*)instance + 0x98) < 0.0f)
-        *(f32*)((u8*)instance + 0x98) = -*(f32*)((u8*)instance + 0x98);
-    if (words[0x9c/4])
-        instNuGCutCamSysStart((gcut_cam_runtime*)words[0x9c/4], (gcut_cam_data*)((s32*)instance->scene)[4]);
-    if (words[0xa0/4])
-        instNuGCutRigidSysRender((gcut_rigid_runtime*)words[0xa0/4], (gcut_rigid_system*)((s32*)instance->scene)[5]);
-    if (words[0xa8/4])
-        NuGCutLocatorIsVisble((gcut_float_array*)words[0xa8/4], (gcut_count8*)((s32*)instance->scene)[7]);
-    if (words[0xac/4])
-        fn_800407B0(instance);
-    if (*(s16*)((u8*)instance + 0xd8) && !*((u8*)instance + 0xdf)) {
-        instance->flags |= 2;
-        ((gcut_high_nibble*)((u8*)instance + 0x8c))->high = 10;
-        if (*(s16*)((u8*)instance + 0xda)) {
-            fn_80044D10(*(s16*)((u8*)instance + 0xd8), *(s8*)((u8*)instance + 0xde), *(s8*)((u8*)instance + 0xde), lbl_804081F0 * 16383 / 100, 0, 0, 1, 0, 16);
-            fn_80044D10(*(s16*)((u8*)instance + 0xda), *(s8*)((u8*)instance + 0xde) + 1, *(s8*)((u8*)instance + 0xde) + 1, 0, lbl_804081F0 * 16383 / 100, 0, 1, 0, 16);
-            lbl_80346FFC[*(s8*)((u8*)instance + 0xde)] = *(s16*)((u8*)instance + 0xd8);
-            lbl_80346FFC[*(s8*)((u8*)instance + 0xde) + 1] = *(s16*)((u8*)instance + 0xda);
-            fn_80044D18(*(s8*)((u8*)instance + 0xde), *(s8*)((u8*)instance + 0xde) + 1, *(s16*)((u8*)instance + 0xd4));
-            if (!(words[0x8c/4] & 0x100000)) {
-                fn_80044D48();
-                words[0x8c/4] |= 0x100000;
+  }
+ }
+}
+void instNuGCutCamSysUpdate(gcut_instance_view* instance, f32 frame)
+{
+    u8 time[24];
+    gcut_matrix matrix;
+    f32 from[4];
+    f32 to[4];
+    f32 result[4];
+    gcut_vec3 saved;
+    u8 value;
+    s32* words = (s32*)instance;
+    gcut_cam_runtime* runtime = (gcut_cam_runtime*)words[0x9c/4];
+    gcut_cam_data* system = (gcut_cam_data*)((s32*)instance->scene)[4];
+    gcut_events* events;
+    gcut_cam_cut* cut;
+    gcut_cam_state* state;
+
+    if (system->events) {
+        if (fn_800407F4(system->events, (gcut_trigger_byte*)&runtime->a, &value, frame)) {
+            runtime->b = value;
+            words[0x8c/4] |= 0x80000;
+            lbl_8040819C = 1;
+        }
+        events = system->events;
+        if (runtime->a < events->count) {
+            f32 t = events->times[runtime->a];
+            if (t - frame < 1.0f && events->values[runtime->a] != runtime->b) {
+                *(f32*)((u8*)instance + 0x94) = t - 1.0f;
+                if (words[0x88/4] & 0x2000)
+                    *(f32*)((u8*)instance + 0x94) = *(f32*)((u8*)instance->scene + 8) - (t - 1.0f);
+                if (*(f32*)((u8*)instance + 0x94) < 1.0f)
+                    *(f32*)((u8*)instance + 0x94) = 1.0f;
             }
-        } else {
-            s32 volume = lbl_804081F0 * 16383 / 100;
-            fn_80044D10(*(s16*)((u8*)instance + 0xd8), *(s8*)((u8*)instance + 0xde), *(s8*)((u8*)instance + 0xde), volume, volume, *(s16*)((u8*)instance + 0xd4), 1, 0, 16);
-            lbl_80346FFC[*(s8*)((u8*)instance + 0xde)] = *(s16*)((u8*)instance + 0xd8);
         }
     }
-}
-
-extern void NuMtxGetScale(f32*, gcut_matrix*);
-void fn_8003E6EC(u8* object, gcut_matrix* matrix, s32* visible, s32* id, f32* x, f32* y, f32* z, s32* extra)
-{
-    gcut_anim* anim = *(gcut_anim**)(object + 0x44);
-    f32* values = fn_8001BFC4(anim, 0);
-    u8 flags = **(u8**)((u8*)anim + 0x34);
-    u16 count = *(u16*)((u8*)anim + 0xc);
-    s32 rotation[9];
-    f32 scale[3];
-    if (count > 6)
-        *visible = (s32)(values[6] + 0.1f);
-    else
-        *visible = object[0x5c] & 1;
-    if (id) {
-        if (*(u16*)((u8*)anim + 0xc) > 7)
-            *id = (s32)(values[7] + 0.5f);
-        else
-            *id = object[0x5d];
-        if (z && *id && *id != 0xff) {
-            if (*(u16*)((u8*)anim + 0xc) > 10)
-                *z = values[10];
-            else
-                *z = (s8)object[0x63];
-        }
+    while (runtime->c < runtime->count && frame >= runtime->cuts[runtime->c].start) {
+        cut = &runtime->cuts[runtime->c];
+        state = &runtime->states[system->map[cut->camera]];
+        state->flags |= 2;
+        state->value = runtime->c;
+        runtime->c++;
     }
-    if (*visible) {
-        if (extra) {
-            if (*(u16*)((u8*)anim + 0xc) > 11)
-                *extra = (s32)values[11];
-            else
-                *extra = -1;
-        }
-        if (flags & 1) {
-            rotation[6] = (s32)(values[3] * 10430.3779296875f);
-            rotation[7] = (s32)(values[4] * 10430.3779296875f);
-            rotation[8] = (s32)(values[5] * 10430.3779296875f);
-            fn_8000D010(matrix, &rotation[6]);
-        } else {
-            NuMtxSetIdentity(matrix);
-        }
-        NuMtxTranslate(matrix, values);
-        matrix->m[2] = -matrix->m[2];
-        matrix->m[6] = -matrix->m[6];
-        matrix->m[8] = -matrix->m[8];
-        matrix->m[9] = -matrix->m[9];
-        matrix->m[11] = -matrix->m[11];
-        matrix->m[14] = -matrix->m[14];
-        NuMtxGetScale(scale, (gcut_matrix*)object);
-        NuMtxPreScale(matrix, scale);
-        if (x) {
-            if (*(u16*)((u8*)anim + 0xc) > 9)
-                *x = values[9];
-            else
-                *x = *(f32*)(object + 0x58);
-        }
-        if (y) {
-            if (*(u16*)((u8*)anim + 0xc) > 8)
-                *y = values[8];
-            else
-                *y = object[0x61];
-        }
+    while (runtime->c != 0 && frame < runtime->cuts[runtime->c - 1].start) {
+        runtime->c--;
+        cut = &runtime->cuts[runtime->c];
+        state = &runtime->states[system->map[cut->camera]];
+        state->flags |= 2;
+        state->value = runtime->c;
     }
-}
-
-extern void NuAnimData2CalcTime(gcut_anim*, void*, f32);
-#define GCUT_SAMPLE(dst, n) ((dst) = types[n] == 0 ? curves[n] : NuAnimCurve2CalcVal(&curves[n], time, types[n]))
-void instNuGCutRigidSysEnd(gcut_rigid_view* rigid, f32 frame, gcut_matrix* matrix)
-{
-    gcut_anim* anim = (gcut_anim*)rigid->anim;
-    if (anim) {
-        if (anim->magic == 0x414e4934) {
-            instNuGCutRigidSysReset(rigid, matrix);
-        } else {
-            f32* curves = anim->curves;
-            s8* types = anim->types;
-            s8 flags = **(s8**)((u8*)anim + 0x14);
-            u8 time[24];
-            f32 translate[3];
-            f32 angles[3];
-            s32 rotation[3];
-            f32 scale[3];
-            NuAnimData2CalcTime(anim, time, frame);
-            if (flags & 1) {
-                GCUT_SAMPLE(angles[0], 3);
-                GCUT_SAMPLE(angles[1], 4);
-                GCUT_SAMPLE(angles[2], 5);
-                rotation[0] = (s32)(angles[0] * 10430.3779296875f);
-                rotation[1] = (s32)(angles[1] * 10430.3779296875f);
-                rotation[2] = (s32)(angles[2] * 10430.3779296875f);
-                fn_8000D010(matrix, rotation);
+    if (runtime->b >= 0) {
+        gcut_cam_view* camera;
+        if ((u32)runtime->b >= system->count)
+            fn_80009948("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0xb7e)("instNuGCutCamSysUpdate: internal error");
+        state = &runtime->states[runtime->b];
+        camera = &system->cameras[runtime->b];
+        if ((camera->flags & 1) && camera->index < NuAnimData2GetEnd(system->anim)) {
+            if (system->anim->magic == 0x414e4934) {
+                fn_8001BE94(system->anim, camera->index, &lbl_8034701C, *(f32*)((u8*)instance + 0x94));
             } else {
-                NuMtxSetIdentity(matrix);
+                gcut_anim* anim;
+                ((void (*)(gcut_anim*, f32, void*))NuAnimData2CalcTime)(system->anim, *(f32*)((u8*)instance + 0x94), time);
+                anim = system->anim;
+                NuAnimCurve2SetApplyToMatrix(&anim->curves[*(s16*)((u8*)anim + 6) * camera->index],
+                                             &anim->types[*(s16*)((u8*)anim + 6) * camera->index],
+                                             (*(s8**)((u8*)anim + 0x14))[camera->index], time, &lbl_8034701C);
             }
-            if (flags & 8) {
-                GCUT_SAMPLE(scale[0], 6);
-                GCUT_SAMPLE(scale[1], 7);
-                GCUT_SAMPLE(scale[2], 8);
-                NuMtxPreScale(matrix, scale);
-            }
-            GCUT_SAMPLE(translate[0], 0);
-            GCUT_SAMPLE(translate[1], 1);
-            GCUT_SAMPLE(translate[2], 2);
-            NuMtxTranslate(matrix, translate);
-            matrix->m[2] = -matrix->m[2];
-            matrix->m[6] = -matrix->m[6];
-            matrix->m[8] = -matrix->m[8];
-            matrix->m[9] = -matrix->m[9];
-            matrix->m[11] = -matrix->m[11];
-            matrix->m[14] = -matrix->m[14];
-            NuMtxTranslate(matrix, (f32*)((u8*)rigid + 0x30));
+        } else {
+            lbl_8034701C = camera->matrix;
         }
-    } else {
-        *matrix = *(gcut_matrix*)rigid;
-    }
-}
-#undef GCUT_SAMPLE
-
-typedef struct gcut_lfx_event { char* name; u8 flags; u8 pad5; u16 index; u8 pad8[4]; } gcut_lfx_event;
-typedef struct gcut_lfx_system { u8 pad[4]; gcut_lfx_event* events; u8 pad8; u8 count; } gcut_lfx_system;
-typedef struct gcut_lfx_name { char* name; u8 pad[0x10]; } gcut_lfx_name;
-extern u16 fn_800633A4(char*, s8);
-extern u16 (*lbl_804081E0)(char*);
-extern char str_NuGCutLocatorSysFixUp_CannotFixupLocator[];
-void NuGCutLocatorSysFixUp(s32* scene, s32 arg)
-{
-    u32 i;
-    gcut_lfx_system* system = (gcut_lfx_system*)scene[7];
-    for (i = 0; i < system->count; i++) {
-        gcut_lfx_event* event = &system->events[i];
-        if (event->flags & 1) {
-            event->index = fn_800633A4(event->name, arg);
-        } else if (event->flags & 2) {
-            s32 j = 0;
-            s32 r;
-            char* name = event->name;
-            s32 t = lbl_804081EC;
-            s32 a;
-            s32 b;
-            if (t && *(s32*)t) {
-                a = 0;
-                b = 0;
-                do {
-                    if (strcasecmp(name, *(char**)(b + t)) == 0) {
-                        r = j;
-                        goto store;
-                    }
-                    t = lbl_804081EC;
-                    a += 0x14;
-                    b += 0x14;
-                    j++;
-                } while (*(s32*)(a + t) != 0);
-            }
-            r = -1;
-store:
-            event->index = r;
-        } else if ((event->flags & 4) && lbl_804081E0) {
-            event->index = lbl_804081E0(event->name);
-            if (event->index == 0xFFFF) goto fail;
-            scene[14] |= 0x20000000;
-        }
-        if (event->index == 0xFFFF) {
-fail:
-            fn_80009970(lbl_8019308C, 0xdaf)(str_NuGCutLocatorSysFixUp_CannotFixupLocator, event->name);
-        }
-    }
-}
-
-void fn_8003E0B4(gcut_instance_view* instance, f32 frame, s32 skip)
-{
-    s32* scene = (s32*)instance->scene;
-    gcut_rigid_runtime* runtime = *(gcut_rigid_runtime**)((u8*)instance + 0xa0);
-    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
-    u8 visible;
-    gcut_matrix matrix;
-    s32 i;
-    for (i = 0; i < system->count; i++) {
-        gcut_rigid_runtime_item* item = &runtime->items[i];
-        gcut_rigid_view* rigid = &system->rigids[i];
-        if (*((u8*)rigid + 0x58) & 2) continue;
-        if (!(*((u8*)rigid + 0x58) & 4)) continue;
-        if (rigid->state && fn_800407F4(rigid->state, (gcut_trigger_byte*)&item->a, &visible, frame)) {
-            if (visible)
-                fn_80013200(item, 1);
-            else
-                fn_80013200(item, 0);
-        }
-        if (fn_800131B8(item)) {
-            instNuGCutRigidSysEnd(rigid, frame, &matrix);
-            if (instance->flags & 0x1000000)
-                fn_8000D134(&matrix, &matrix, &instance->matrix);
-            fn_80013454(item, (gcut_rigid_view*)&matrix);
-            if (fn_800131B8(item) && *((u8*)rigid + 0x5a) != 0xff) {
-                s32 j;
-                gcut_locator_system* locsys = (gcut_locator_system*)scene[7];
-                gcut_locator_runtime* locrt = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
-                for (j = 0; j < *((u8*)rigid + 0x59); j++) {
-                    s32 k = *((u8*)rigid + 0x5a) + j;
-                    s32 arg = (s32)&matrix;
-                    gcut_locator_runtime_item* litem = (gcut_locator_runtime_item*)(k * 8 + (s32)locrt->items);
-                    gcut_locator_record* record = (gcut_locator_record*)(k * 0x64 + (s32)locsys->records);
-                    gcut_locator_event* event = &locsys->events[record->event];
-                    if (event->flags & 1) {
-                        if (!skip)
-                            instNuGCutDebrisLocatorUpdate(locsys, litem, record, frame, arg);
-                    } else if (event->flags & 2) {
-                        s32 callback = *(s32*)((u8*)&((gcut_event_callback*)lbl_804081EC)[event->index] + 0x10);
-                        if (callback && event->index != 0xffff)
-                            ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))callback)(instance, locsys, litem, record, frame, arg, skip);
-                    } else if ((event->flags & 4) && lbl_804081E4 && *(f32*)((u8*)instance + 0x98) != 0.0f) {
-                        ((void (*)(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))lbl_804081E4)(locsys, litem, record, frame, arg, skip);
-                    }
+        if (words[0x88/4] & 0x1000000)
+            fn_8000D134(&lbl_8034701C, &lbl_8034701C, &instance->matrix);
+        lbl_80408198 = 1;
+        if (state->flags & 2) {
+            s32 reverse = 0;
+            f32 blend;
+            f32 duration;
+            cut = &runtime->cuts[state->value];
+            duration = fn_8000ED40(cut->duration);
+            if (fn_8000B234(cut->duration) < 0.0f)
+                reverse = 1;
+            if (reverse && frame >= cut->start + duration) {
+                state->flags &= 0xfd;
+            } else {
+                saved = *(gcut_vec3*)&lbl_8034701C.m[12];
+                matrix = lbl_8034701C;
+                NuMtxLookAtZ(&matrix, cut->target);
+                if (duration > 0.01f) {
+                    blend = (frame - cut->start) / duration;
+                    if (blend > 1.0f)
+                        reverse = 1;
+                    else if (blend < 0.0f)
+                        reverse = 0;
+                } else {
+                    blend = 1.0f;
                 }
+                if (reverse)
+                    blend = 1.0f - blend;
+                NuMtxMulR(&matrix, to);
+                NuMtxMulR(&lbl_8034701C, from);
+                fn_8000BAFC(result, from, to, blend);
+                fn_8000B518(result, &lbl_8034701C);
+                *(gcut_vec3*)&lbl_8034701C.m[12] = saved;
             }
         }
     }
 }
-
-extern char* NuStrCpy(char*, char*);
-extern char* NuStrStr(char*, char*);
-extern s32 fn_8003A244(char*, s32*, s32*, s32);
-extern char lbl_801931F4[];
-extern char lbl_801931F8[];
-extern char lbl_80193224[];
-extern char lbl_80193248[];
-extern char lbl_80193268[];
-extern s32 lbl_804081F8;
-void fn_8003B5F8(void)
-{
-    char name[256];
-    char suffix[8];
-    s32 data;
-    s32 end;
-    s32 value;
-    char* p;
-    u8* inst;
-    s32 tens;
-    s32 ones;
-    if (lbl_804081A8 && !(value = lbl_804081F8)) {
-        NuStrCpy(name, (char*)((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[11]);
-        p = NuStrStr(name, lbl_801931F4);
-        NuStrCpy(suffix, p);
-        tens = (*((volatile u8*)lbl_804081A8 + 0xdf) + 1) / 10;
-        ones = (*((volatile u8*)lbl_804081A8 + 0xdf) + 1) % 10;
-        if (tens) {
-            *p = tens + '0';
-            p++;
-        }
-        *p = ones + '0';
-        NuStrCpy(p + 1, suffix);
-        inst = (u8*)lbl_804081A8;
-        data = *(s32*)(inst + 0xe4);
-        *(s32*)(inst + 0xe4) = value;
-        if (!data) {
-            fn_80009984(lbl_8019308C, 0x84a)(lbl_804081B4, lbl_801931F8, name);
-            return;
-        }
-        inst[0x8c] |= 1;
-        end = data + ((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[15];
-        fn_80009970(lbl_8019308C, 0x855)(lbl_80193224, name, data);
-        fn_80009984(lbl_8019308C, 0x857)(lbl_804081B4, lbl_80193248, name);
-        fn_8003A244(name, &data, &end, 1);
-        fn_80009984(lbl_8019308C, 0x859)(lbl_804081B4, lbl_80193268, name);
-        *((u8*)lbl_804081A8 + 0x8b) |= 0x10;
-        if (*((u8*)lbl_804081A8 + 0xdf) == 0 && (((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[14] & 0x10000000)) {
-            fn_80040974((gcut_instance_view*)lbl_804081A8, 1);
-            copyAnims((s32*)((gcut_instance_view*)lbl_804081A8)->scene, (s32*)((s32*)((volatile gcut_instance_view*)lbl_804081A8)->scene)[13]);
-            ((s32*)((gcut_instance_view*)lbl_804081A8)->scene)[14] &= ~0x10000000;
-            *((u8*)lbl_804081A8 + 0x8b) &= ~0x10;
-            *((u8*)lbl_804081A8 + 0xdf) = 1;
-        }
-        *((u8*)lbl_804081A8 + 0x8c) &= ~1;
-        lbl_804081A8 = 0;
-    }
-}
-
-extern void NuSpecialFindMultiWC(gcut_rigid_runtime_item*, gcut_matrix*);
-extern s32 lbl_804081D8;
-void fn_8003E328(gcut_instance_view* instance, f32 frame, s32 skip)
-{
-    s32* scene = (s32*)instance->scene;
-    gcut_rigid_runtime* runtime = *(gcut_rigid_runtime**)((u8*)instance + 0xa0);
-    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
-    s8 visible;
-    gcut_matrix matrix;
-    s32 i;
-    for (i = 0; i < system->count; i++) {
-        gcut_rigid_runtime_item* item = &runtime->items[i];
-        gcut_rigid_view* rigid = &system->rigids[i];
-        if (!(*((u8*)rigid + 0x58) & 2)) continue;
-        if (!(*((u8*)rigid + 0x58) & 4)) continue;
-        if (rigid->state && fn_800407F4(rigid->state, (gcut_trigger_byte*)&item->a, &visible, frame)) {
-            if (visible)
-                item->b = 1;
-            else
-                item->b = 0;
-        }
-        if (item->b) {
-            instNuGCutRigidSysEnd(rigid, frame, &matrix);
-            if (instance->flags & 0x1000000)
-                fn_8000D134(&matrix, &matrix, &instance->matrix);
-            NuSpecialFindMultiWC(item, &matrix);
-            if (lbl_804081DC && (*(s32*)((u8*)rigid + 0x58) & 0x18000000))
-                ((void (*)(gcut_rigid_view*, gcut_rigid_runtime_item*, gcut_matrix*))lbl_804081DC)(rigid, item, &matrix);
-            if (lbl_804081D8)
-                ((void (*)(gcut_rigid_view*, gcut_matrix*))lbl_804081D8)(rigid, &matrix);
-            if (*((u8*)rigid + 0x5a) != 0xff) {
-                s32 j;
-                gcut_locator_system* locsys = (gcut_locator_system*)scene[7];
-                gcut_locator_runtime* locrt = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
-                for (j = 0; j < *((u8*)rigid + 0x59); j++) {
-                    s32 k = *((u8*)rigid + 0x5a) + j;
-                    s32 arg = (s32)&matrix;
-                    gcut_locator_runtime_item* litem = (gcut_locator_runtime_item*)(k * 8 + (s32)locrt->items);
-                    gcut_locator_record* record = (gcut_locator_record*)(k * 0x64 + (s32)locsys->records);
-                    gcut_locator_event* event = &locsys->events[record->event];
-                    if (event->flags & 1) {
-                        if (!skip)
-                            instNuGCutDebrisLocatorUpdate(locsys, litem, record, frame, arg);
-                    } else if (event->flags & 2) {
-                        s32 callback = *(s32*)((u8*)&((gcut_event_callback*)lbl_804081EC)[event->index] + 0x10);
-                        if (callback && event->index != 0xffff)
-                            ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))callback)(instance, locsys, litem, record, frame, arg, skip);
-                    } else if ((event->flags & 4) && lbl_804081E4 && *(f32*)((u8*)instance + 0x98) != 0.0f) {
-                        ((void (*)(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))lbl_804081E4)(locsys, litem, record, frame, arg, skip);
-                    }
-                }
-            }
-        }
-    }
-}
-
 void fn_8003CEE0(gcut_rigid_view* rigid, gcut_matrix* matrix, void* time, f32 frame)
 {
     gcut_anim* anim = *(gcut_anim**)((u8*)rigid + 0x50);
@@ -1818,52 +1117,134 @@ void fn_8003CEE0(gcut_rigid_view* rigid, gcut_matrix* matrix, void* time, f32 fr
         *matrix = *(gcut_matrix*)rigid;
     }
 }
-
-typedef struct gcut_debris { u8 pad[0x14]; s16 rate; } gcut_debris;
-extern gcut_debris** lbl_804083FC;
-extern f32 lbl_804083C8;
-extern char str_instNuGCutDebrisLocatorUpdate_CannotSeeDebris[];
-extern void NuMtxPreTranslate(gcut_matrix*, f32*);
-extern f32 NuAtan2(f32, f32);
-extern s32 NuAngSub(s32, s32);
-extern f32 NuFsqrt(f32);
-extern void fn_80063E14(s32*, s32, f32*, s32);
-extern void fn_80064730(s32, s32, s32, s32);
-extern void fn_80064088(s32, f32*, s32, s32, s32, f32);
-typedef struct gcut_debris_item { f32 accum; s32 active; } gcut_debris_item;
-static inline s32 gcut_debris_clip(gcut_locator_record* locator, void* time, f32* scale, f32 frame)
+gcut_locator_runtime* NuCGutLocatorSysCreateInst(gcut_locator_system* system, u32* memory)
 {
-    gcut_anim* anim = *(gcut_anim**)((u8*)locator + 0x50);
-    s32 visible;
-    if (anim) {
-        if (anim->magic == 0x414e4934) {
-            f32* values = ((f32* (*)(gcut_anim*, s32, f32))fn_8001BFC4)(anim, 0, frame);
-            s32 result = (s32)values[7];
-            if (result)
-                *scale = values[6];
-            return result;
-        } else {
-            s8* types = anim->types;
-            f32* curves = anim->curves;
-            if (types[7] == 0)
-                visible = (s32)curves[7];
-            else
-                visible = (s32)NuAnimCurve2CalcVal(&curves[7], time, types[7]);
-            if (visible && scale) {
-                f32 value;
-                if (types[6] == 0)
-                    value = curves[6];
-                else
-                    value = NuAnimCurve2CalcVal(&curves[6], time, types[6]);
-                *scale = value;
+    gcut_locator_runtime* result = 0;
+    s32 i;
+    if (system && system->count && memory) {
+        gcut_locator_runtime* aligned = (gcut_locator_runtime*)((*memory + 15) & ~15);
+        result = aligned;
+        *memory = (u32)(result + 1);
+        result->items = 0;
+        *memory = (*memory + 15) & ~15;
+        result->items = (gcut_locator_runtime_item*)*memory;
+        *memory += system->count * sizeof(gcut_locator_runtime_item);
+        memset(result->items, 0, system->count * sizeof(gcut_locator_runtime_item));
+        for (i = 0; i < system->count; i++) {
+            gcut_locator_record* record = &system->records[i];
+            gcut_locator_event* event = &system->events[record->event];
+            gcut_locator_runtime_item* item = &aligned->items[i];
+            if (!(event->flags & 1)) {
+                if (!(event->flags & 2)) {
+                    if (event->flags & 4) {
+                        *memory = (*memory + 15) & ~15;
+                        *(void**)((u8*)item + 4) = (void*)*memory;
+                        *memory += 16;
+                        memset(*(void**)((u8*)item + 4), 0, 16);
+                    }
+                }
             }
         }
-    } else {
-        visible = *((u8*)locator + 0x58) & 8;
-        if (visible)
-            *scale = *(f32*)((u8*)locator + 0x4c);
     }
-    return visible;
+    return result;
+}
+void NuGCutLocatorSysFixUp(s32* scene, s32 arg)
+{
+    u32 i;
+    gcut_lfx_system* system = (gcut_lfx_system*)scene[7];
+    for (i = 0; i < system->count; i++) {
+        gcut_lfx_event* event = &system->events[i];
+        if (event->flags & 1) {
+            event->index = fn_800633A4(event->name, arg);
+        } else if (event->flags & 2) {
+            s32 j = 0;
+            s32 r;
+            char* name = event->name;
+            s32 t = lbl_804081EC;
+            s32 a;
+            s32 b;
+            if (t && *(s32*)t) {
+                a = 0;
+                b = 0;
+                do {
+                    if (strcasecmp(name, *(char**)(b + t)) == 0) {
+                        r = j;
+                        goto store;
+                    }
+                    t = lbl_804081EC;
+                    a += 0x14;
+                    b += 0x14;
+                    j++;
+                } while (*(s32*)(a + t) != 0);
+            }
+            r = -1;
+store:
+            event->index = r;
+        } else if ((event->flags & 4) && lbl_804081E0) {
+            event->index = lbl_804081E0(event->name);
+            if (event->index == 0xFFFF) goto fail;
+            scene[14] |= 0x20000000;
+        }
+        if (event->index == 0xFFFF) {
+fail:
+            fn_80009970("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0xdaf)("NuGCutLocatorSysFixUp: cannot fixup locator <%s> in cutscene", event->name);
+        }
+    }
+}
+void instNuGCutLocatorUpdate(u32 axis, gcut_matrix* matrix, f32* vector)
+{
+    s32 rotate = 0;
+    switch (axis) {
+    case 0:
+    case 1:
+        vector[2] = 0.0f;
+        vector[0] = 0.0f;
+        vector[1] = 1.0f;
+        break;
+    case 2:
+        vector[2] = 0.0f;
+        vector[0] = 0.0f;
+        vector[1] = -1.0f;
+        break;
+    case 3:
+        rotate = 1;
+        vector[0] = -1.0f;
+        vector[1] = 0.0f;
+        vector[2] = 0.0f;
+        break;
+    case 4:
+        rotate = 1;
+        vector[0] = 1.0f;
+        vector[1] = 0.0f;
+        vector[2] = 0.0f;
+        break;
+    case 5:
+        rotate = 1;
+        vector[0] = 0.0f;
+        vector[1] = -1.0f;
+        vector[2] = 0.0f;
+        break;
+    case 6:
+        rotate = 1;
+        vector[0] = 0.0f;
+        vector[1] = 1.0f;
+        vector[2] = 0.0f;
+        break;
+    case 7:
+        rotate = 1;
+        vector[0] = 0.0f;
+        vector[1] = 0.0f;
+        vector[2] = 1.0f;
+        break;
+    case 8:
+        rotate = 1;
+        vector[0] = 0.0f;
+        vector[1] = 0.0f;
+        vector[2] = -1.0f;
+        break;
+    }
+    if (rotate)
+        NuVecMtxRotate(vector, vector, matrix);
 }
 void instNuGCutDebrisLocatorUpdate(gcut_locator_system* system, gcut_locator_runtime_item* item_,
                                    gcut_locator_record* record, f32 frame, s32 arg)
@@ -1882,7 +1263,7 @@ void instNuGCutDebrisLocatorUpdate(gcut_locator_system* system, gcut_locator_run
     if (index == 0xffff)
         return;
     if (lbl_804083FC[index] == 0)
-        fn_80009948(lbl_8019308C, 0xe31)(str_instNuGCutDebrisLocatorUpdate_CannotSeeDebris,
+        fn_80009948("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0xe31)("instNuGCutDebrisLocatorUpdate: Can no longer see debris effect %s",
                                          *(char**)&events[record->event]);
     if (*(gcut_anim**)((u8*)record + 0x50))
         ((void (*)(gcut_anim*, f32, void*))NuAnimData2CalcTime)(*(gcut_anim**)((u8*)record + 0x50), frame, time);
@@ -1928,8 +1309,390 @@ void instNuGCutDebrisLocatorUpdate(gcut_locator_system* system, gcut_locator_run
         item->accum = 0.0f;
     }
 }
-
-#define GCUT_SAMPLE(dst, n) ((dst) = types[n] == 0 ? curves[n] : NuAnimCurve2CalcVal(&curves[n], time, types[n]))
+inline void NuGCutSceneFixUp(s32* scene, s32 area, s32 flags, s32 id)
+{
+    if (scene) {
+        if (scene[0] > 1) {
+            scene[17] = area;
+            scene[18] = flags;
+        }
+        if (scene[5]) {
+            NuGCutRigidSysFixUp(scene, area);
+        }
+        if (scene[6]) {
+            NuGCutCharSysFixUp(scene);
+        }
+        if (scene[7]) {
+            NuGCutLocatorSysFixUp(scene, id);
+        }
+        if (scene[9] && flags) {
+            NuGCutTriggerSysFixUp(scene, flags);
+        }
+    }
+}
+inline void NuGCutRigidSysFixUp(s32* scene, s32 lookup)
+{
+    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
+    gcut_locator_system* locators = (gcut_locator_system*)scene[7];
+    s32 i;
+    if (lookup) {
+        for (i = 0; i < system->count; i++) {
+            gcut_special_result special;
+            gcut_rigid_view* rigid = &system->rigids[i];
+            u8* bytes = (u8*)rigid;
+            if (NuSpecialFind((void*)lookup, &special, (char*)rigid->name, 1)) {
+                bytes[0x58] |= 4;
+                *(s32*)(bytes + 0x44) = special.a;
+                if (special.c)
+                    *(s32*)(bytes + 0x48) = special.c;
+                else
+                    *(s32*)(bytes + 0x48) = special.b;
+            } else {
+                fn_80009970("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0xeb7)("NuGCutRigidSysFixUp: cannot fixup rigid object <%s> in cutscene", rigid->name);
+            }
+            if (bytes[0x59] && *(s32*)(bytes + 0x54) <= 0xfe) {
+                bytes[0x5a] = bytes[0x57];
+                *(s32*)(bytes + 0x54) = (s32)&locators->records[*(s32*)(bytes + 0x54)];
+            } else {
+                bytes[0x5a] = 0xff;
+            }
+        }
+    }
+}
+gcut_rigid_runtime* instNuCGutRigidSysCreate(s32* scene, gcut_model* model, u32* memory)
+{
+    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
+    gcut_rigid_runtime* result = 0;
+    s32 i;
+    if (system && system->count && memory) {
+        gcut_rigid_runtime* aligned = (gcut_rigid_runtime*)((*memory + 15) & ~15);
+        result = aligned;
+        *memory = (u32)(result + 1);
+        result->items = 0;
+        *memory = (*memory + 15) & ~15;
+        result->items = (gcut_rigid_runtime_item*)*memory;
+        *memory += system->count * sizeof(gcut_rigid_runtime_item);
+        memset(result->items, 0, system->count * sizeof(gcut_rigid_runtime_item));
+        for (i = 0; i < system->count; i++) {
+            gcut_rigid_view* rigid = &system->rigids[i];
+            gcut_rigid_runtime_item* item = &aligned->items[i];
+            if (model && model != *(gcut_model**)((u8*)rigid + 0x44)) {
+                if (*(void**)((u8*)rigid + 0x48)) {
+                    gcut_model_extra* extra;
+                    *(gcut_model**)item = model;
+                    extra = model->extra;
+                    if (extra) {
+                        gcut_data208* base = extra->entries;
+                        gcut_data208* original = (*(gcut_model**)((u8*)rigid + 0x44))->extra->entries;
+                        gcut_data208* ptr = *(gcut_data208**)((u8*)rigid + 0x48);
+                        *(void**)((u8*)item + 4) = 0;
+                        *(gcut_data208**)((u8*)item + 8) = base + (ptr - original);
+                    } else {
+                        gcut_data80* base = model->meshes;
+                        gcut_data80* original = (*(gcut_model**)((u8*)rigid + 0x44))->meshes;
+                        gcut_data80* ptr = *(gcut_data80**)((u8*)rigid + 0x48);
+                        *(void**)((u8*)item + 8) = extra;
+                        *(gcut_data80**)((u8*)item + 4) = base + (ptr - original);
+                    }
+                    if (*((u8*)rigid + 0x58) & 2)
+                        item->b = *((u8*)rigid + 0x58) & 1;
+                } else {
+                    fn_80009970("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0xf26)("instNuCGutRigidSysCreate: cannot reference rigid object <%s>, object was not fixed up", rigid->name);
+                }
+            } else {
+                *(gcut_model**)item = *(gcut_model**)((u8*)rigid + 0x44);
+                if (*(gcut_model**)item && (*(gcut_model**)item)->extra) {
+                    *(void**)((u8*)item + 4) = 0;
+                    *(void**)((u8*)item + 8) = *(void**)((u8*)rigid + 0x48);
+                } else {
+                    void* value = *(void**)((u8*)rigid + 0x48);
+                    *(void**)((u8*)item + 8) = 0;
+                    *(void**)((u8*)item + 4) = value;
+                }
+            }
+        }
+    }
+    return result;
+}
+void instNuGCutRigidSysReset(gcut_rigid_view* rigid, gcut_matrix* matrix)
+{
+    f32* values = fn_8001BFC4((gcut_anim*)rigid->anim, 0);
+    u8 flags = **(u8**)((u8*)rigid->anim + 0x34);
+    f32 translation[9];
+    f32 angles[3];
+    s32 rotation[3];
+    f32 scale[3];
+    if (flags & 1) {
+        angles[0] = values[3];
+        angles[1] = values[4];
+        angles[2] = values[5];
+        rotation[0] = (s32)(angles[0] * 10430.3779296875f);
+        rotation[1] = (s32)(angles[1] * 10430.3779296875f);
+        rotation[2] = (s32)(angles[2] * 10430.3779296875f);
+        fn_8000D010(matrix, rotation);
+    } else {
+        NuMtxSetIdentity(matrix);
+    }
+    if (flags & 8) {
+        scale[0] = values[6];
+        scale[1] = values[7];
+        scale[2] = values[8];
+        NuMtxPreScale(matrix, scale);
+    }
+    translation[6] = values[0];
+    translation[7] = values[1];
+    translation[8] = values[2];
+    NuMtxTranslate(matrix, &translation[6]);
+    matrix->m[2] = -matrix->m[2];
+    matrix->m[6] = -matrix->m[6];
+    matrix->m[8] = -matrix->m[8];
+    matrix->m[9] = -matrix->m[9];
+    matrix->m[11] = -matrix->m[11];
+    matrix->m[14] = -matrix->m[14];
+    NuMtxTranslate(matrix, (f32*)((u8*)rigid + 0x30));
+}
+void instNuGCutRigidSysEnd(gcut_rigid_view* rigid, f32 frame, gcut_matrix* matrix)
+{
+    gcut_anim* anim = (gcut_anim*)rigid->anim;
+    if (anim) {
+        if (anim->magic == 0x414e4934) {
+            instNuGCutRigidSysReset(rigid, matrix);
+        } else {
+            f32* curves = anim->curves;
+            s8* types = anim->types;
+            s8 flags = **(s8**)((u8*)anim + 0x14);
+            u8 time[24];
+            f32 translate[3];
+            f32 angles[3];
+            s32 rotation[3];
+            f32 scale[3];
+            NuAnimData2CalcTime(anim, time, frame);
+            if (flags & 1) {
+                GCUT_SAMPLE(angles[0], 3);
+                GCUT_SAMPLE(angles[1], 4);
+                GCUT_SAMPLE(angles[2], 5);
+                rotation[0] = (s32)(angles[0] * 10430.3779296875f);
+                rotation[1] = (s32)(angles[1] * 10430.3779296875f);
+                rotation[2] = (s32)(angles[2] * 10430.3779296875f);
+                fn_8000D010(matrix, rotation);
+            } else {
+                NuMtxSetIdentity(matrix);
+            }
+            if (flags & 8) {
+                GCUT_SAMPLE(scale[0], 6);
+                GCUT_SAMPLE(scale[1], 7);
+                GCUT_SAMPLE(scale[2], 8);
+                NuMtxPreScale(matrix, scale);
+            }
+            GCUT_SAMPLE(translate[0], 0);
+            GCUT_SAMPLE(translate[1], 1);
+            GCUT_SAMPLE(translate[2], 2);
+            NuMtxTranslate(matrix, translate);
+            matrix->m[2] = -matrix->m[2];
+            matrix->m[6] = -matrix->m[6];
+            matrix->m[8] = -matrix->m[8];
+            matrix->m[9] = -matrix->m[9];
+            matrix->m[11] = -matrix->m[11];
+            matrix->m[14] = -matrix->m[14];
+            NuMtxTranslate(matrix, (f32*)((u8*)rigid + 0x30));
+        }
+    } else {
+        *matrix = *(gcut_matrix*)rigid;
+    }
+}
+void fn_8003E0B4(gcut_instance_view* instance, f32 frame, s32 skip)
+{
+    s32* scene = (s32*)instance->scene;
+    gcut_rigid_runtime* runtime = *(gcut_rigid_runtime**)((u8*)instance + 0xa0);
+    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
+    u8 visible;
+    gcut_matrix matrix;
+    s32 i;
+    for (i = 0; i < system->count; i++) {
+        gcut_rigid_runtime_item* item = &runtime->items[i];
+        gcut_rigid_view* rigid = &system->rigids[i];
+        if (*((u8*)rigid + 0x58) & 2) continue;
+        if (!(*((u8*)rigid + 0x58) & 4)) continue;
+        if (rigid->state && fn_800407F4(rigid->state, (gcut_trigger_byte*)&item->a, &visible, frame)) {
+            if (visible)
+                fn_80013200(item, 1);
+            else
+                fn_80013200(item, 0);
+        }
+        if (fn_800131B8(item)) {
+            instNuGCutRigidSysEnd(rigid, frame, &matrix);
+            if (instance->flags & 0x1000000)
+                fn_8000D134(&matrix, &matrix, &instance->matrix);
+            fn_80013454(item, (gcut_rigid_view*)&matrix);
+            if (fn_800131B8(item) && *((u8*)rigid + 0x5a) != 0xff) {
+                s32 j;
+                gcut_locator_system* locsys = (gcut_locator_system*)scene[7];
+                gcut_locator_runtime* locrt = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
+                for (j = 0; j < *((u8*)rigid + 0x59); j++) {
+                    s32 k = *((u8*)rigid + 0x5a) + j;
+                    s32 arg = (s32)&matrix;
+                    gcut_locator_runtime_item* litem = (gcut_locator_runtime_item*)(k * 8 + (s32)locrt->items);
+                    gcut_locator_record* record = (gcut_locator_record*)(k * 0x64 + (s32)locsys->records);
+                    gcut_locator_event* event = &locsys->events[record->event];
+                    if (event->flags & 1) {
+                        if (!skip)
+                            instNuGCutDebrisLocatorUpdate(locsys, litem, record, frame, arg);
+                    } else if (event->flags & 2) {
+                        s32 callback = *(s32*)((u8*)&((gcut_event_callback*)lbl_804081EC)[event->index] + 0x10);
+                        if (callback && event->index != 0xffff)
+                            ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))callback)(instance, locsys, litem, record, frame, arg, skip);
+                    } else if ((event->flags & 4) && lbl_804081E4 && *(f32*)((u8*)instance + 0x98) != 0.0f) {
+                        ((void (*)(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))lbl_804081E4)(locsys, litem, record, frame, arg, skip);
+                    }
+                }
+            }
+        }
+    }
+}
+void fn_8003E328(gcut_instance_view* instance, f32 frame, s32 skip)
+{
+    s32* scene = (s32*)instance->scene;
+    gcut_rigid_runtime* runtime = *(gcut_rigid_runtime**)((u8*)instance + 0xa0);
+    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
+    s8 visible;
+    gcut_matrix matrix;
+    s32 i;
+    for (i = 0; i < system->count; i++) {
+        gcut_rigid_runtime_item* item = &runtime->items[i];
+        gcut_rigid_view* rigid = &system->rigids[i];
+        if (!(*((u8*)rigid + 0x58) & 2)) continue;
+        if (!(*((u8*)rigid + 0x58) & 4)) continue;
+        if (rigid->state && fn_800407F4(rigid->state, (gcut_trigger_byte*)&item->a, &visible, frame)) {
+            if (visible)
+                item->b = 1;
+            else
+                item->b = 0;
+        }
+        if (item->b) {
+            instNuGCutRigidSysEnd(rigid, frame, &matrix);
+            if (instance->flags & 0x1000000)
+                fn_8000D134(&matrix, &matrix, &instance->matrix);
+            NuSpecialFindMultiWC(item, &matrix);
+            if (lbl_804081DC && (*(s32*)((u8*)rigid + 0x58) & 0x18000000))
+                ((void (*)(gcut_rigid_view*, gcut_rigid_runtime_item*, gcut_matrix*))lbl_804081DC)(rigid, item, &matrix);
+            if (lbl_804081D8)
+                ((void (*)(gcut_rigid_view*, gcut_matrix*))lbl_804081D8)(rigid, &matrix);
+            if (*((u8*)rigid + 0x5a) != 0xff) {
+                s32 j;
+                gcut_locator_system* locsys = (gcut_locator_system*)scene[7];
+                gcut_locator_runtime* locrt = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
+                for (j = 0; j < *((u8*)rigid + 0x59); j++) {
+                    s32 k = *((u8*)rigid + 0x5a) + j;
+                    s32 arg = (s32)&matrix;
+                    gcut_locator_runtime_item* litem = (gcut_locator_runtime_item*)(k * 8 + (s32)locrt->items);
+                    gcut_locator_record* record = (gcut_locator_record*)(k * 0x64 + (s32)locsys->records);
+                    gcut_locator_event* event = &locsys->events[record->event];
+                    if (event->flags & 1) {
+                        if (!skip)
+                            instNuGCutDebrisLocatorUpdate(locsys, litem, record, frame, arg);
+                    } else if (event->flags & 2) {
+                        s32 callback = *(s32*)((u8*)&((gcut_event_callback*)lbl_804081EC)[event->index] + 0x10);
+                        if (callback && event->index != 0xffff)
+                            ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))callback)(instance, locsys, litem, record, frame, arg, skip);
+                    } else if ((event->flags & 4) && lbl_804081E4 && *(f32*)((u8*)instance + 0x98) != 0.0f) {
+                        ((void (*)(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, f32, s32, s32))lbl_804081E4)(locsys, litem, record, frame, arg, skip);
+                    }
+                }
+            }
+        }
+    }
+}
+gcut_character_runtime* instNuCGutCharSysCreate(s32* scene, u32* memory)
+{
+    gcut_character_system* system = (gcut_character_system*)scene[6];
+    gcut_character_runtime* result = 0;
+    s32 i;
+    if (system && system->count && memory) {
+        gcut_character_runtime* aligned = (gcut_character_runtime*)((*memory + 15) & ~15);
+        result = aligned;
+        *memory = (u32)(result + 1);
+        result->items = 0;
+        *memory = (*memory + 15) & ~15;
+        result->items = (gcut_character_runtime_item*)*memory;
+        *memory += system->count * sizeof(gcut_character_runtime_item);
+        memset(result->items, 0, system->count * sizeof(gcut_character_runtime_item));
+        for (i = 0; i < system->count; i++) {
+            gcut_character_view* character = &system->characters[i];
+            gcut_character_runtime_item* item = &aligned->items[i];
+            ((u8*)item)[0x16] = 0xff;
+            ((u8*)item)[0x15] = 0xff;
+            if (((u8*)character)[0x5c] & 2) {
+                if (lbl_804081D0)
+                    ((void (*)(gcut_character_view*, gcut_character_runtime_item*, u32*))lbl_804081D0)(character, item, memory);
+            } else {
+                item->value = *(s32*)((u8*)character + 0x50);
+            }
+        }
+    }
+    return result;
+}
+void fn_8003E6EC(u8* object, gcut_matrix* matrix, s32* visible, s32* id, f32* x, f32* y, f32* z, s32* extra)
+{
+    gcut_anim* anim = *(gcut_anim**)(object + 0x44);
+    f32* values = fn_8001BFC4(anim, 0);
+    u8 flags = **(u8**)((u8*)anim + 0x34);
+    u16 count = *(u16*)((u8*)anim + 0xc);
+    s32 rotation[9];
+    f32 scale[3];
+    if (count > 6)
+        *visible = (s32)(values[6] + 0.1f);
+    else
+        *visible = object[0x5c] & 1;
+    if (id) {
+        if (*(u16*)((u8*)anim + 0xc) > 7)
+            *id = (s32)(values[7] + 0.5f);
+        else
+            *id = object[0x5d];
+        if (z && *id && *id != 0xff) {
+            if (*(u16*)((u8*)anim + 0xc) > 10)
+                *z = values[10];
+            else
+                *z = (s8)object[0x63];
+        }
+    }
+    if (*visible) {
+        if (extra) {
+            if (*(u16*)((u8*)anim + 0xc) > 11)
+                *extra = (s32)values[11];
+            else
+                *extra = -1;
+        }
+        if (flags & 1) {
+            rotation[6] = (s32)(values[3] * 10430.3779296875f);
+            rotation[7] = (s32)(values[4] * 10430.3779296875f);
+            rotation[8] = (s32)(values[5] * 10430.3779296875f);
+            fn_8000D010(matrix, &rotation[6]);
+        } else {
+            NuMtxSetIdentity(matrix);
+        }
+        NuMtxTranslate(matrix, values);
+        matrix->m[2] = -matrix->m[2];
+        matrix->m[6] = -matrix->m[6];
+        matrix->m[8] = -matrix->m[8];
+        matrix->m[9] = -matrix->m[9];
+        matrix->m[11] = -matrix->m[11];
+        matrix->m[14] = -matrix->m[14];
+        NuMtxGetScale(scale, (gcut_matrix*)object);
+        NuMtxPreScale(matrix, scale);
+        if (x) {
+            if (*(u16*)((u8*)anim + 0xc) > 9)
+                *x = values[9];
+            else
+                *x = *(f32*)(object + 0x58);
+        }
+        if (y) {
+            if (*(u16*)((u8*)anim + 0xc) > 8)
+                *y = values[8];
+            else
+                *y = object[0x61];
+        }
+    }
+}
 void fn_8003E9B8(u8* object, gcut_matrix* matrix, s32* visible, s32* id, f32* x, f32* y, f32* z, s32* extra, f32 frame)
 {
     gcut_anim* anim = *(gcut_anim**)(object + 0x44);
@@ -2029,304 +1792,626 @@ void fn_8003E9B8(u8* object, gcut_matrix* matrix, s32* visible, s32* id, f32* x,
         }
     }
 }
-#undef GCUT_SAMPLE
-
-extern gcut_matrix lbl_8034701C;
-extern s32 lbl_80408198;
-extern char str_instNuGCutCamSysUpdate_InternalError[];
-extern s32 NuAnimData2GetEnd(gcut_anim*);
-extern void fn_8001BE94(gcut_anim*, s32, gcut_matrix*, f32);
-extern void NuAnimCurve2SetApplyToMatrix(f32*, s8*, s32, void*, gcut_matrix*);
-extern f32 fn_8000ED40(f32);
-extern f32 fn_8000B234(f32);
-extern void NuMtxLookAtZ(gcut_matrix*, f32*);
-extern void NuMtxMulR(gcut_matrix*, f32*);
-extern void fn_8000BAFC(f32*, f32*, f32*, f32);
-extern void fn_8000B518(f32*, gcut_matrix*);
-typedef struct gcut_vec3 { f32 x, y, z; } gcut_vec3;
-void instNuGCutCamSysUpdate(gcut_instance_view* instance, f32 frame)
+inline void instNuGCutRigidSysStart(gcut_instance_view* instance, f32 frame)
 {
-    u8 time[24];
+    gcut_rigid_system* system = (gcut_rigid_system*)((s32*)instance->scene)[5];
+    gcut_rigid_runtime* runtime = *(gcut_rigid_runtime**)((u8*)instance + 0xa0);
+    u8 visible;
     gcut_matrix matrix;
-    f32 from[4];
-    f32 to[4];
-    f32 result[4];
-    gcut_vec3 saved;
-    u8 value;
-    s32* words = (s32*)instance;
-    gcut_cam_runtime* runtime = (gcut_cam_runtime*)words[0x9c/4];
-    gcut_cam_data* system = (gcut_cam_data*)((s32*)instance->scene)[4];
-    gcut_events* events;
-    gcut_cam_cut* cut;
-    gcut_cam_state* state;
-
-    if (system->events) {
-        if (fn_800407F4(system->events, (gcut_trigger_byte*)&runtime->a, &value, frame)) {
-            runtime->b = value;
-            words[0x8c/4] |= 0x80000;
-            lbl_8040819C = 1;
-        }
-        events = system->events;
-        if (runtime->a < events->count) {
-            f32 t = events->times[runtime->a];
-            if (t - frame < 1.0f && events->values[runtime->a] != runtime->b) {
-                *(f32*)((u8*)instance + 0x94) = t - 1.0f;
-                if (words[0x88/4] & 0x2000)
-                    *(f32*)((u8*)instance + 0x94) = *(f32*)((u8*)instance->scene + 8) - (t - 1.0f);
-                if (*(f32*)((u8*)instance + 0x94) < 1.0f)
-                    *(f32*)((u8*)instance + 0x94) = 1.0f;
+    s32 i;
+    for (i = 0; i < system->count; i++) {
+        gcut_rigid_view* rigid = &system->rigids[i];
+        gcut_rigid_runtime_item* item = &runtime->items[i];
+        if (*((u8*)rigid + 0x58) & 4) {
+          if (!(*((u8*)rigid + 0x58) & 2)) {
+            if (rigid->state && fn_800407F4(rigid->state, (gcut_trigger_byte*)&item->a, &visible, frame)) {
+                if (visible)
+                    fn_80013200(item, 1);
+                else
+                    fn_80013200(item, 0);
             }
+            if (fn_800131B8(item)) {
+                instNuGCutRigidSysEnd(rigid, frame, &matrix);
+                if (instance->flags & 0x1000000)
+                    fn_8000D134(&matrix, &matrix, &instance->matrix);
+                fn_80013454(item, (gcut_rigid_view*)&matrix);
+            }
+          }
         }
     }
-    while (runtime->c < runtime->count && frame >= runtime->cuts[runtime->c].start) {
-        cut = &runtime->cuts[runtime->c];
-        state = &runtime->states[system->map[cut->camera]];
-        state->flags |= 2;
-        state->value = runtime->c;
-        runtime->c++;
+}
+inline void fn_800406C8(gcut_instance_view* instance, f32 frame)
+{
+    gcut_trigger_system* system = (gcut_trigger_system*)((s32*)instance->scene)[9];
+    gcut_trigger_runtime* runtime = *(gcut_trigger_runtime**)((u8*)instance + 0xac);
+    s32 i;
+    for (i = 0; i < system->count; i++) {
+        u8 value;
+        gcut_trigger_event* event = &system->events[i];
+        if (event->anim && fn_800407F4(event->anim, &runtime->states[i], &value, frame)) {
+            if (value)
+                runtime->scene->flags[*(s16*)event].flags |= 1;
+            else
+                runtime->scene->flags[*(s16*)event].flags &= ~1;
+        }
     }
-    while (runtime->c != 0 && frame < runtime->cuts[runtime->c - 1].start) {
-        runtime->c--;
-        cut = &runtime->cuts[runtime->c];
-        state = &runtime->states[system->map[cut->camera]];
-        state->flags |= 2;
-        state->value = runtime->c;
-    }
-    if (runtime->b >= 0) {
-        gcut_cam_view* camera;
-        if ((u32)runtime->b >= system->count)
-            fn_80009948(lbl_8019308C, 0xb7e)(str_instNuGCutCamSysUpdate_InternalError);
-        state = &runtime->states[runtime->b];
-        camera = &system->cameras[runtime->b];
-        if ((camera->flags & 1) && camera->index < NuAnimData2GetEnd(system->anim)) {
-            if (system->anim->magic == 0x414e4934) {
-                fn_8001BE94(system->anim, camera->index, &lbl_8034701C, *(f32*)((u8*)instance + 0x94));
-            } else {
-                gcut_anim* anim;
-                ((void (*)(gcut_anim*, f32, void*))NuAnimData2CalcTime)(system->anim, *(f32*)((u8*)instance + 0x94), time);
-                anim = system->anim;
-                NuAnimCurve2SetApplyToMatrix(&anim->curves[*(s16*)((u8*)anim + 6) * camera->index],
-                                             &anim->types[*(s16*)((u8*)anim + 6) * camera->index],
-                                             (*(s8**)((u8*)anim + 0x14))[camera->index], time, &lbl_8034701C);
+}
+inline void NuGCutTriggerSysFixUp(s32* scene, s32 area_value)
+{
+    gcut_trigger_system* system = (gcut_trigger_system*)scene[9];
+    gcut_area* area = (gcut_area*)area_value;
+    s32 i, j;
+    for (i = 0; i < system->count; i++) {
+        gcut_trigger_event* event = &system->events[i];
+        for (j = 0; j < area->count; j++) {
+            *(s16*)event = -1;
+            if (strcasecmp((char*)event->name, area->entries[j].name) == 0) {
+                *(s16*)event = j;
+                break;
             }
+        }
+        if (*(s16*)event == -1)
+            fn_80009948("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x1345)("NuGCutTriggerSysFixUp: Unable to find trigger <%s>", event->name);
+    }
+}
+void fn_8003EF38(gcut_instance_view* instance)
+{
+    gcut_trigger_system* system = (gcut_trigger_system*)((s32*)instance->scene)[9];
+    gcut_trigger_runtime* runtime = *(gcut_trigger_runtime**)((u8*)instance + 0xac);
+    s32 i;
+    for (i = 0; i < system->count; i++) {
+        u8 value;
+        gcut_trigger_event* event = &system->events[i];
+        gcut_trigger_byte* state = &runtime->states[i];
+        state->value = 0;
+        if (fn_800407F4(event->anim, state, &value, 1.0f)) {
+            if (value)
+                runtime->scene->flags[*(s16*)event].flags |= 1;
+            else
+                runtime->scene->flags[*(s16*)event].flags &= ~1;
+        }
+    }
+}
+inline s32 fn_800407F4(void* events_ptr, gcut_trigger_byte* state, u8* output, f32 frame)
+{
+    gcut_events* events = events_ptr;
+    s32 changed = 0;
+    if (state->value < events->count) do {
+        if (!(frame >= events->times[state->value]))
+            break;
+        *output = events->values[state->value];
+        changed = 1;
+        state->value++;
+    } while (state->value < events->count);
+    if (!changed) {
+        if (state->value) do {
+            if (!(frame < events->times[state->value - 1]))
+                break;
+            state->value--;
+            if (state->value)
+                *output = events->values[state->value - 1];
+            else {
+                fn_80009970("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x13d3)("StateAnimEvaluate problem, see Glyn");
+                *output = events->values[0];
+            }
+            changed = 1;
+        } while (state->value);
+    }
+    return changed;
+}
+inline void NuGCutSceneSysInit(s32 a)
+{
+    lbl_804081EC = a;
+    lbl_8040A428 = 0;
+    lbl_8040A42C = 0;
+}
+inline void NuGCutSceneSysUpdate(s32 paused, s32 skip, f32 elapsed)
+{
+    gcut_instance_view* instance = (gcut_instance_view*)lbl_8040A42C;
+    lbl_80408190++;
+    if (lbl_80408190 > 255) {
+        lbl_80408190 = 1;
+    }
+    lbl_804081A0 = 0;
+    lbl_804081A4 = 0;
+    lbl_804081AC = 0;
+    lbl_8040819C = 0;
+    if (paused) {
+        skip = 0;
+    }
+    for (; instance; instance = instance->next) {
+        if ((instance->flags << 19 >> 24) != lbl_80408190)
+            fn_8003BA5C(instance, paused, skip, elapsed);
+    }
+}
+inline void NuGCutSceneSysRender(s32 arg)
+{
+    gcut_instance_view* instance = (gcut_instance_view*)lbl_8040A42C;
+    for (; instance; instance = instance->next)
+        fn_8003C754(instance, arg);
+}
+inline void fn_8003F178(s32 a)
+{
+    lbl_804081B8 = a;
+}
+inline void fn_8003F180(s32 a)
+{
+    lbl_804081C0 = a;
+}
+inline void fn_8003F188(s32 a)
+{
+    lbl_804081C4 = a;
+}
+inline void fn_8003F190(s32 a)
+{
+    lbl_804081CC = a;
+}
+inline void fn_8003F198(s32 a)
+{
+    lbl_804081D0 = a;
+}
+inline void fn_8003F1A0(s32 a)
+{
+    lbl_804081DC = a;
+}
+inline void NuGCutSceneDestroy(s32* scene)
+{
+    if (scene[6])
+        NuGCutCharSysDestroy(scene);
+}
+inline void instNuGCutSceneCreate(s32* scene, void* lookup)
+{
+    if (scene && scene[5])
+        NuGCutRigidCalcMtx(scene, lookup);
+}
+inline s32 instNuGCutSceneDestroy(gcut_instance_view* instance)
+{
+    return (instance->flags << 12) >> 31;
+}
+inline void instNuGCutSceneStart(gcut_instance_view* instance, s32 value)
+{
+    ((gcut_flag_bits*)&instance->flags)->flag = value;
+}
+inline void instNuGCutSceneEnd(gcut_instance_view* instance)
+{
+    instance->flags |= 0x1000000;
+    fn_8000DC80(&instance->matrix);
+    instNuGCutSceneCalculateCentre(instance, &instance->matrix);
+}
+inline void instNuGCutSceneSetEndCallback(gcut_instance_view* instance, gcut_matrix* matrix)
+{
+    instance->flags |= 0x1000000;
+    instance->matrix = *matrix;
+    instNuGCutSceneCalculateCentre(instance, &instance->matrix);
+}
+inline s32 instNuGCutSceneClipTest(gcut_locator_record* locator, void* time, f32* scale)
+{
+    gcut_anim* anim = *(gcut_anim**)((u8*)locator + 0x50);
+    s32 visible;
+    if (anim) {
+        if (anim->magic == 0x414e4934) {
+            f32* values = fn_8001BFC4(anim, 0);
+            s32 result = (s32)values[7];
+            if (result) {
+                if (scale)
+                    *scale = values[6];
+            }
+            return result;
         } else {
-            lbl_8034701C = camera->matrix;
+            s8* types = anim->types;
+            f32* curves = anim->curves;
+            if (types[7] == 0)
+                visible = (s32)curves[7];
+            else
+                visible = (s32)NuAnimCurve2CalcVal(&curves[7], time, types[7]);
+            if (visible && scale) {
+                f32 value;
+                if (types[6] == 0)
+                    value = curves[6];
+                else
+                    value = NuAnimCurve2CalcVal(&curves[6], time, types[6]);
+                *scale = value;
+            }
         }
-        if (words[0x88/4] & 0x1000000)
-            fn_8000D134(&lbl_8034701C, &lbl_8034701C, &instance->matrix);
-        lbl_80408198 = 1;
-        if (state->flags & 2) {
-            s32 reverse = 0;
-            f32 blend;
-            f32 duration;
-            cut = &runtime->cuts[state->value];
-            duration = fn_8000ED40(cut->duration);
-            if (fn_8000B234(cut->duration) < 0.0f)
-                reverse = 1;
-            if (reverse && frame >= cut->start + duration) {
-                state->flags &= 0xfd;
-            } else {
-                saved = *(gcut_vec3*)&lbl_8034701C.m[12];
-                matrix = lbl_8034701C;
-                NuMtxLookAtZ(&matrix, cut->target);
-                if (duration > 0.01f) {
-                    blend = (frame - cut->start) / duration;
-                    if (blend > 1.0f)
-                        reverse = 1;
-                    else if (blend < 0.0f)
-                        reverse = 0;
+    } else {
+        visible = *((u8*)locator + 0x58) & 8;
+        if (visible && scale)
+            *scale = *(f32*)((u8*)locator + 0x4c);
+    }
+    return visible;
+}
+inline void NuGCutCamsSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
+{
+    if (scene[4]) {
+        s32* camera = (s32*)(scene[4] + delta);
+        scene[4] = (s32)camera;
+        camera[1] = camera[1] ? camera[1] + delta : 0;
+        if (animDelta) {
+            if (camera[2]) {
+                camera[2] = (s32)fn_8001678C((void*)camera[2], animDelta);
+            }
+            camera[3] = (s32)StateAnimFixPtrs((void*)camera[3], animDelta);
+        }
+    }
+}
+inline void instNuGCutSceneCalculateCentre(gcut_instance_view* instance, gcut_matrix* matrix)
+{
+    gcut_scene_view* scene = instance->scene;
+    if (scene->bounds) {
+        instance->centre[0] = (scene->bounds->max[0] + scene->bounds->min[0]) * 0.5f;
+        instance->centre[1] = (scene->bounds->max[1] + scene->bounds->min[1]) * 0.5f;
+        instance->centre[2] = (scene->bounds->max[2] + scene->bounds->min[2]) * 0.5f;
+    } else {
+        instance->centre[0] = 0.0f;
+        instance->centre[1] = 0.0f;
+        instance->centre[2] = 0.0f;
+    }
+    if (matrix) {
+        NuVecMtxTransform(instance->centre, instance->centre, matrix);
+    }
+}
+inline gcut_camera_instance* instNuCGutCamSysCreate(s32* camera, u32* buffer)
+{
+    gcut_camera_instance* result = 0;
+    if (camera && *camera && buffer) {
+        result = (gcut_camera_instance*)((*buffer + 15) & ~15);
+        *buffer = (u32)(result + 1);
+        memset(result, 0, 16);
+        *buffer = (*buffer + 15) & ~15;
+        result->states = (void*)*buffer;
+        *buffer += *camera * 4;
+        memset(result->states, 0, *camera * 4);
+    }
+    return result;
+}
+inline void instNuGCutCamSysStart(gcut_cam_runtime* runtime, gcut_cam_data* data)
+{
+    u32 i;
+    runtime->a = 0;
+    runtime->b = data->value;
+    runtime->c = 0;
+    for (i = 0; i < data->count; i++) {
+        gcut_cam_state* state = &runtime->states[i];
+        state->flags &= 0xfd;
+        state->value = 0;
+    }
+}
+inline void NuGCutLocatorSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
+{
+    if (scene[7]) {
+        gcut_locator_system* system = (gcut_locator_system*)(scene[7] + delta);
+        s32 i;
+        scene[7] = (s32)system;
+        system->records = system->records ? (gcut_locator_record*)((s32)system->records + delta) : 0;
+        if (system->records && animDelta) {
+            for (i = 0; i < system->count; i++) {
+                gcut_locator_record* record = &system->records[i];
+                void** anim = (void**)((u8*)record + 0x50);
+                if (*anim)
+                    *anim = fn_8001678C(*anim, animDelta);
+            }
+        }
+        system->events = system->events ? (gcut_locator_event*)((s32)system->events + delta) : 0;
+        if (system->events) {
+            for (i = 0; i < *((u8*)system + 9); i++) {
+                s32* name = (s32*)&system->events[i];
+                *name = scene[3] + *name - 1;
+            }
+        }
+    }
+}
+inline void NuGCutLocatorCalcMtx(gcut_float_array* out, gcut_count8* count)
+{
+    u32 i;
+    gcut_float_pair* values;
+    f32* dest;
+    for (i = 0; i < count->count; i++) {
+        values = out->values;
+        *(dest = (f32*)((u32)values + i * 8)) = 0.0f;
+    }
+}
+inline void NuGCutLocatorIsVisble(gcut_float_array* out, gcut_count8* count)
+{
+    u32 i;
+    gcut_float_pair* values;
+    f32* dest;
+    for (i = 0; i < count->count; i++) {
+        values = out->values;
+        *(dest = (f32*)((u32)values + i * 8)) = 0.0f;
+    }
+}
+inline void instNuGCutLocatorSysUpdate(gcut_instance_view* instance, f32 frame, s32 skip)
+{
+    u32 i;
+    gcut_locator_system* system = (gcut_locator_system*)((s32*)instance->scene)[7];
+    gcut_locator_runtime* runtime = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
+    for (i = 0; i < system->count; i++) {
+        gcut_locator_record* record = &system->records[i];
+        if (*((u8*)record + 0x58) & 1) continue;
+        if (*((u8*)record + 0x58) & 2) continue;
+        {
+            if (instance->flags & 0x1000000)
+                instNuGCutSceneUpdate(instance, system, &runtime->items[i], record, frame, (s32)&instance->matrix, skip);
+            else
+                instNuGCutSceneUpdate(instance, system, &runtime->items[i], record, frame, 0, skip);
+        }
+    }
+}
+inline void instNuGCutSceneUpdate(gcut_instance_view* instance, gcut_locator_system* system,
+                          gcut_locator_runtime_item* item, gcut_locator_record* record,
+                          f32 frame, s32 arg, s32 skip)
+{
+    gcut_locator_event* event = &system->events[record->event];
+    if (event->flags & 1) {
+        if (!skip)
+            instNuGCutDebrisLocatorUpdate(system, item, record, frame, arg);
+    } else if (event->flags & 2) {
+        s32 callback = *(s32*)((u8*)&((gcut_event_callback*)lbl_804081EC)[event->index] + 0x10);
+        if (callback && event->index != 0xffff)
+            ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, s32, s32, f32))callback)(instance, system, item, record, arg, skip, frame);
+    } else if ((event->flags & 4) && lbl_804081E4 && *(f32*)((u8*)instance + 0x98) != 0.0f) {
+        ((void (*)(gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*, s32, s32, f32))lbl_804081E4)(system, item, record, arg, skip, frame);
+    }
+}
+inline void instNuGCutLocatorSysStart(gcut_instance_view* instance)
+{
+    u32 i;
+    gcut_locator_system* system = (gcut_locator_system*)((s32*)instance->scene)[7];
+    gcut_locator_runtime* runtime = *(gcut_locator_runtime**)((u8*)instance + 0xa8);
+    for (i = 0; i < system->count; i++) {
+        gcut_locator_runtime_item* item = &runtime->items[i];
+        gcut_locator_record* record = &system->records[i];
+        gcut_locator_event* event = &system->events[record->event];
+        if ((event->flags & 2) && event->index != 0xffff) {
+            s32 callback = ((gcut_event_callback*)lbl_804081EC)[event->index].callback;
+            if (callback)
+                ((void (*)(gcut_instance_view*, gcut_locator_system*, gcut_locator_runtime_item*, gcut_locator_record*))callback)(instance, system, item, record);
+        }
+    }
+}
+inline void NuGCutRigidSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
+{
+    if (scene[5]) {
+        gcut_rigid_system* sys = (gcut_rigid_system*)(scene[5] + delta);
+        s32 i;
+        scene[5] = (s32)sys;
+        sys->rigids = sys->rigids ? (gcut_rigid_view*)((s32)sys->rigids + delta) : 0;
+        if (sys->rigids) {
+            for (i = 0; i < sys->count; i++) {
+                gcut_rigid_view* rigid = &sys->rigids[i];
+                if (rigid->name) {
+                    rigid->name = scene[3] + rigid->name - 1;
+                }
+                if (animDelta) {
+                    if (rigid->anim) {
+                        rigid->anim = fn_8001678C(rigid->anim, animDelta);
+                    }
+                    rigid->state = StateAnimFixPtrs(rigid->state, animDelta);
+                }
+            }
+        }
+    }
+}
+inline void NuGCutRigidCalcMtx(s32* scene, void* lookup)
+{
+    gcut_rigid_system* system = (gcut_rigid_system*)scene[5];
+    s32 i;
+    if (lookup) {
+        for (i = 0; i < system->count; i++) {
+            gcut_special_result special;
+            gcut_rigid_view* rigid = &system->rigids[i];
+            if (!(*((u8*)rigid + 0x58) & 4)) {
+                if (NuSpecialFind(lookup, &special, (char*)rigid->name, 1)) {
+                    *((u8*)rigid + 0x58) |= 4;
+                    *(s32*)((u8*)rigid + 0x44) = special.a;
+                    if (special.c) {
+                        *(s32*)((u8*)rigid + 0x48) = special.c;
+                        continue;
+                    }
+                    *(s32*)((u8*)rigid + 0x48) = special.b;
                 } else {
-                    blend = 1.0f;
+                    fn_80009970("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0xee7)("NuGCutRigidSysFixUp: cannot fixup rigid object <%s> in cutscene", rigid->name);
                 }
-                if (reverse)
-                    blend = 1.0f - blend;
-                NuMtxMulR(&matrix, to);
-                NuMtxMulR(&lbl_8034701C, from);
-                fn_8000BAFC(result, from, to, blend);
-                fn_8000B518(result, &lbl_8034701C);
-                *(gcut_vec3*)&lbl_8034701C.m[12] = saved;
             }
         }
     }
 }
-
-extern s8 lbl_80407CC8;
-void NuAnimDataFixPtrs(gcut_instance_view* instance)
+inline void instNuGCutRigidSysUpdate(gcut_rigid_runtime* runtime, gcut_rigid_system* system)
 {
-    s32* words = (s32*)instance;
-    s32* scene = (s32*)instance->scene;
-    u32 flags = words[0x88/4] & ~0x40000000;
-    *(f32*)((u8*)instance + 0x90) = *(f32*)((u8*)scene + 8);
-    flags |= 0x80000;
-    *(f32*)((u8*)instance + 0x94) = *(f32*)((u8*)scene + 8);
-    words[0x88/4] = flags;
-    words[0x8c/4] &= ~0x2000000;
-    *(f32*)((u8*)instance + 0x90) = *(f32*)((u8*)scene + 8);
-    words[0x88/4] = flags | 0x80000;
-    lbl_80407CC8 = 1;
-    if (instance->flags & 0x2000) {
-        if (scene[5])
-            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
-        if (words[0xa4/4])
-            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
-        if (words[0xa8/4])
-            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance->scene + 8) - *(f32*)((u8*)instance + 0x90));
-    } else {
-        if (scene[5])
-            instNuGCutRigidSysStart(instance, *(f32*)((u8*)instance + 0x90));
-        if (words[0xa4/4])
-            NuGCutCharAnimProcess(instance, *(f32*)((u8*)instance + 0x90));
-        if (words[0xa8/4])
-            ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance + 0x90));
-    }
-    lbl_80407CC8 = 0;
-    if (*(s16*)((u8*)instance + 0xd8)) {
-        if (lbl_80346FFC[*(s8*)((u8*)instance + 0xde)] == *(s16*)((u8*)instance + 0xd8) && fn_80044AE8(*(s8*)((u8*)instance + 0xde)) == *(s16*)((u8*)instance + 0xd8))
-            fn_80044AF0(*(s8*)((u8*)instance + 0xde));
-        if (*(s16*)((u8*)instance + 0xda) && lbl_80346FFC[*(s8*)((u8*)instance + 0xde) + 1] == *(s16*)((u8*)instance + 0xda) && fn_80044AE8(*(s8*)((u8*)instance + 0xde) + 1) == *(s16*)((u8*)instance + 0xda))
-            fn_80044AF0(*(s8*)((u8*)instance + 0xde) + 1);
-        if (!*(u8*)((u8*)instance + 0xde) && (*(s32*)((u8*)instance + 0x8c) & 0x100000)) {
-            fn_80044D0C();
-            *(s32*)((u8*)instance + 0x8c) &= ~0x100000;
+    u32 i;
+    for (i = 0; i < system->count; i++) {
+        gcut_rigid_view* rigid = &system->rigids[i];
+        gcut_rigid_runtime_item* item = &runtime->items[i];
+        item->a = 0;
+        if (*((u8*)rigid + 0x58) & 4) {
+            if (*((u8*)rigid + 0x58) & 2)
+                item->b = *((u8*)rigid + 0x58) & 1;
+            else {
+                if (*((u8*)rigid + 0x58) & 1)
+                    fn_80013200(item, 1);
+                else
+                    fn_80013200(item, 0);
+                fn_80013454(item, rigid);
+            }
         }
     }
 }
-
-extern s32 NuFileLoadBuffer(char* name, s32 buf, s32 size);
-extern s32 NuStrLen(char*);
-extern char lbl_801930BC[];
-extern char lbl_801930E4[];
-extern s32 lbl_80408178;
-s32 fn_8003A244(char* name, s32* bufp, s32* endp, s32 noAlloc)
+inline void instNuGCutRigidSysRender(gcut_rigid_runtime* runtime, gcut_rigid_system* system)
 {
-    s32 buf;
-    s32 size;
-    s32* scene;
-    s32 animDelta;
-    s32 base;
-    s32 str;
-    s32 end;
-
-    buf = *bufp;
-    end = *endp;
-    *bufp = (buf + 15) & ~15;
-    size = NuFileLoadBuffer(name, *bufp, end - buf);
-    if (size == 0) {
-        return 0;
+    u32 i;
+    for (i = 0; i < system->count; i++) {
+        gcut_rigid_view* rigid = &system->rigids[i];
+        gcut_rigid_runtime_item* item = &runtime->items[i];
+        u32 flags;
+        item->a = 0;
+        flags = *(u32*)((u8*)rigid + 0x58);
+        if ((flags & 0x06000000) == 0x06000000)
+            item->b = *((u8*)rigid + 0x58) & 1;
     }
-    scene = (s32*)*bufp;
-    if (scene[0] == 10) {
-        scene[1] = (s32)scene - scene[1];
-        animDelta = scene[10] = (s32)scene - scene[10];
-        if (!(scene[14] & 0x10000000)) {
-            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
-            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
-            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
-            if (scene[14] < 0 && noAlloc == 0) {
-                base = *bufp + scene[19];
-                scene[12] = (base + 15) & ~15;
-                { s32 t = scene[12] + 0x400; base = t + scene[15]; }
-                if (lbl_80408178 == 0) {
-                    scene[13] = (base + 15) & ~15;
-                    { s32 t = scene[13] + 0x400; base = t + scene[15]; }
+}
+inline void NuGCutCharSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
+{
+    if (scene[6]) {
+        gcut_character_system* sys = (gcut_character_system*)(scene[6] + delta);
+        s32 i;
+        scene[6] = (s32)sys;
+        sys->characters = sys->characters ? (gcut_character_view*)((s32)sys->characters + delta) : 0;
+        if (sys->characters) {
+            for (i = 0; i < sys->count; i++) {
+                gcut_character_view* character = &sys->characters[i];
+                if (character->name) {
+                    character->name = scene[3] + character->name - 1;
                 }
-                *bufp = base;
-                size = NuStrLen(name);
-                str = *bufp;
-                {
-                    s32 t = str + 4;
-                    *bufp = t + size;
-                }
-                NuStrCpy((char*)str, name);
-                scene[11] = str;
-            } else {
-                *bufp += size;
-            }
-        } else {
-            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
-            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], 0);
-            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], 0);
-            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], 0);
-            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], 0);
-            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
-            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
-            *bufp += size;
-        }
-        if ((u32)*bufp > (u32)*endp) {
-            fn_80009948(lbl_8019308C, 0x41c)(lbl_801930BC, name, *bufp - *endp);
-            return (s32)scene;
-        }
-    } else {
-        if (scene[0] > 2) {
-            fn_80009948(lbl_8019308C, 0x428)(lbl_801930E4, name, scene[0]);
-        }
-        scene[1] = (s32)scene - scene[1];
-        if (scene[0] > 1) {
-            animDelta = scene[10] = (s32)scene - scene[10];
-        } else {
-            animDelta = scene[1];
-        }
-        if (scene[0] <= 1 || !(scene[14] & 0x10000000)) {
-            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
-            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], animDelta);
-            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
-            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
-            if (scene[0] > 1 && scene[14] < 0 && noAlloc == 0) {
-                base = 0;
-                if (scene[4] && ((s32*)scene[4])[2]) {
-                    base = ((s32*)scene[4])[2];
-                } else if (scene[5] && (*(s32**)scene[5])[19]) {
-                    base = (*(s32**)scene[5])[19];
-                } else if (scene[6]) {
-                    s32* chr = *(s32**)scene[6];
-                    if (chr[17]) {
-                        base = chr[17];
-                    } else if (chr[18]) {
-                        base = chr[18];
+                if (animDelta) {
+                    if (character->anim) {
+                        character->anim = fn_8001678C(character->anim, animDelta);
+                    }
+                    if (character->face) {
+                        character->face = fn_8001678C(character->face, animDelta);
+                    }
+                    if (character->extra) {
+                        character->extra = fn_8001678C(character->extra, animDelta);
                     }
                 }
-                if (scene[19]) {
-                    base = *bufp + scene[19];
-                }
-                scene[12] = (base + 15) & ~15;
-                { s32 t = scene[12] + 0x400; base = t + scene[15]; }
-                if (lbl_80408178 == 0) {
-                    scene[13] = (base + 15) & ~15;
-                    { s32 t = scene[13] + 0x400; base = t + scene[15]; }
-                }
-                *bufp = base;
-                size = NuStrLen(name);
-                str = *bufp;
-                {
-                    s32 t = str + 4;
-                    *bufp = t + size;
-                }
-                NuStrCpy((char*)str, name);
-                scene[11] = str;
-            } else {
-                *bufp += size;
             }
-        } else {
-            scene[3] = scene[3] ? scene[3] + scene[1] : 0;
-            if (scene[4]) NuGCutCamsSysFixPtrs(scene, scene[1], 0);
-            if (scene[7]) NuGCutLocatorSysFixPtrs(scene, scene[1], 0);
-            if (scene[5]) NuGCutRigidSysFixPtrs(scene, scene[1], 0);
-            if (scene[6]) NuGCutCharSysFixPtrs(scene, scene[1], 0);
-            if (scene[9]) NuGCutTriggerSysFixPtrs(scene, scene[1]);
-            scene[8] = scene[8] ? scene[8] + scene[1] : 0;
-            *bufp += size;
-        }
-        if ((u32)*bufp > (u32)*endp) {
-            fn_80009948(lbl_8019308C, 0x47f)(lbl_801930BC, name, *bufp - *endp);
-            return (s32)scene;
         }
     }
-    return (s32)scene;
+}
+inline void NuGCutCharSysFixUp(s32* scene)
+{
+    if (lbl_804081C4)
+        ((void (*)(s32*))lbl_804081C4)(scene);
+}
+inline void NuGCutCharSysDestroy(s32* scene)
+{
+    if (lbl_804081C8)
+        ((void (*)(s32*))lbl_804081C8)(scene);
+}
+inline void instNuGCutCharSysRender(gcut_instance_view* instance)
+{
+    s32 i;
+    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
+    gcut_character_system* system = (gcut_character_system*)((s32*)instance->scene)[6];
+    if (system && system->count) {
+        for (i = 0; i < system->count; i++) {
+            gcut_character_view* character = &system->characters[i];
+            gcut_character_runtime_item* item = &runtime->items[i];
+            if ((*((u8*)character + 0x5c) & 2) && lbl_804081D4)
+                ((void (*)(gcut_character_view*, gcut_character_runtime_item*))lbl_804081D4)(character, item);
+        }
+    }
+}
+inline void NuGCutCharAnimProcess(gcut_instance_view* instance, f32 frame)
+{
+    s32 i;
+    gcut_scene_view* scene = instance->scene;
+    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
+    gcut_character_system* system = (gcut_character_system*)((s32*)scene)[6];
+    for (i = 0; i < system->count; i++) {
+        gcut_character_view* character = &system->characters[i];
+        gcut_character_runtime_item* item = &runtime->items[i];
+        if (item->value) {
+            if (!(*((u8*)character + 0x5c) & 2) && lbl_804081C0)
+                ((void (*)(gcut_instance_view*, gcut_scene_view*, gcut_character_runtime_item*, gcut_character_view*, f32))lbl_804081C0)(instance, scene, item, character, frame);
+            if (!lbl_8040810C && lbl_804081BC)
+                ((void (*)(gcut_character_runtime_item*, gcut_character_view*))lbl_804081BC)(item, character);
+        }
+    }
+}
+inline void NuSetCutSceneCharacterRenderFn(gcut_instance_view* instance)
+{
+    s32 i;
+    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
+    gcut_character_system* system = (gcut_character_system*)((s32*)instance->scene)[6];
+    for (i = 0; i < system->count; i++) {
+        gcut_character_view* character = &system->characters[i];
+        gcut_character_runtime_item* item = &runtime->items[i];
+        if (item->value && lbl_804081BC)
+            ((void (*)(gcut_character_runtime_item*, gcut_character_view*))lbl_804081BC)(item, character);
+    }
+}
+inline void NuSetCutSceneFindCharactersFn(gcut_instance_view* instance, f32 frame, s32 arg)
+{
+    s32 i;
+    gcut_character_runtime* runtime = *(gcut_character_runtime**)((u8*)instance + 0xa4);
+    gcut_scene_view* scene = instance->scene;
+    gcut_character_system* system = (gcut_character_system*)((s32*)scene)[6];
+    if (lbl_804081B8) {
+        for (i = 0; i < system->count; i++) {
+            gcut_character_view* character = &system->characters[i];
+            gcut_character_runtime_item* item = &runtime->items[i];
+            if (item->value)
+                ((void (*)(gcut_instance_view*, gcut_scene_view*, gcut_character_runtime_item*, gcut_character_view*, f32, s32))lbl_804081B8)(instance, scene, item, character, frame, arg);
+        }
+    }
+}
+inline void NuGCutTriggerSysFixPtrs(s32* scene, s32 delta)
+{
+    if (scene[9]) {
+        gcut_trigger_system* sys = (gcut_trigger_system*)(scene[9] + delta);
+        s32 i;
+        scene[9] = (s32)sys;
+        sys->events = sys->events ? (gcut_trigger_event*)((s32)sys->events + delta) : 0;
+        if (sys->events) {
+            for (i = 0; i < sys->count; i++) {
+                gcut_trigger_event* event = &sys->events[i];
+                event->name = event->name ? event->name + delta : 0;
+                event->anim = StateAnimFixPtrs(event->anim, delta);
+            }
+        }
+    }
+}
+inline gcut_trigger_instance* instNuCGutTriggerSysCreate(s32* scene, void* instance, u32* buffer)
+{
+    s32 count = *(s32*)scene[9];
+    gcut_trigger_instance* result = (gcut_trigger_instance*)((*buffer + 15) & ~15);
+    *buffer = (u32)(result + 1);
+    memset(result, 0, 8);
+    result->scene = instance;
+    result->states = (void*)*buffer;
+    *buffer += count * 4;
+    memset(result->states, 0, count * 4);
+    return result;
+}
+inline void fn_800407B0(gcut_instance_view* instance)
+{
+    s32 i;
+    s32* system = (s32*)instance->scene;
+    s32* trigger = (s32*)system[9];
+    gcut_trigger_state* state = *(gcut_trigger_state**)((u8*)instance + 0xac);
+    for (i = 0; i < *trigger; i++) {
+        gcut_trigger_byte* values = state->values;
+        u8* dest;
+        *(dest = (u8*)((u32)values + i * 4)) = 0;
+    }
+}
+inline void* StateAnimFixPtrs(void* state, s32 delta)
+{
+    s32* result = state ? (s32*)((u32)state + delta) : 0;
+    if (result) {
+        result[1] = result[1] ? result[1] + delta : 0;
+        result[2] = result[2] ? result[2] + delta : 0;
+    }
+    return result;
+}
+inline s32 fn_80040974(gcut_instance_view* instance, s32 arg)
+{
+    s32* words = (s32*)instance;
+    if ((words[0x8c / 4] & 0x1000000) && !arg) {
+        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8aa)(lbl_804081B4, "Trying to swap buffers before loaded in streaming cutscene %s", ((s32*)instance->scene)[11]);
+        return 0;
+    }
+    if (words[0xe4 / 4]) {
+        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8b1)(lbl_804081B4, "Trying to swap buffers before buffer locked in streaming cutscene %s", ((s32*)instance->scene)[11]);
+        return 0;
+    }
+    if (instance->flags & 8) {
+        words[0xe4 / 4] = words[0xc0 / 4];
+        instance->flags &= ~8;
+    } else {
+        words[0xe4 / 4] = words[0xbc / 4];
+        instance->flags |= 8;
+    }
+    fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, "Swapped buffers for streaming cutscene %s", ((s32*)instance->scene)[11]);
+    return 1;
 }

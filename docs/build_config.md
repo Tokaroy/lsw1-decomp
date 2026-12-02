@@ -359,6 +359,9 @@ ProDG 3.9.3 rules, from compiler probes and reproduced byte for byte in four uni
   TU that includes it **starts** its `.rodata` with the stub's two strings (`0x49`
   bytes, 8-aligned by the zero padding that ends the previous TU). A copy marks the
   start of a TU, not the end of the one before it.
+- When a function's strings sit among earlier functions' pools but its code and float
+  pool come at the end of the unit, it is a deferred inline; see
+  [deferred inline functions](#deferred-inline-functions).
 
 The mechanism, in the order the matching rules prefer:
 
@@ -408,6 +411,24 @@ string's own size: objdiff compares the target symbol's bytes, so a `lbl_8018D91
 spans the whole stripped run scores `fn_800081CC` at 99.8%. A one-byte `"."` must be a
 `u32 __attribute__((section(".rodata")))` (`0x2E000000`); as a `char` array the compiler
 folds it away.
+
+### Deferred inline functions
+
+ProDG GCC 2.95 defers a public (non-`static`) `inline` function to the end of the file
+(checked with a test compile; `gcutscn`, 2026-12-01):
+
+- Its string literals are emitted where it is defined; its float pool is emitted at the
+  end of the file, when the function is output.
+- Deferred functions are output in **first-declaration (prototype) order**, not
+  definition order.
+- A deferred function is inlined into any caller defined after it, even with
+  `__attribute__((noinline))`. Calls through a cast function pointer are not inlined.
+- `static` and `static __attribute__((noinline))` functions are not deferred.
+
+To reproduce such a layout, mark the deferred functions `inline`, define each one after
+all of its direct callers, and declare their prototypes in retail `.text` order. A string
+retail emits between a function's strings and its float pool comes from a function-scope
+`static const char[]` declared at the end of that body.
 
 ### Podrace investigation (Phase 3)
 
