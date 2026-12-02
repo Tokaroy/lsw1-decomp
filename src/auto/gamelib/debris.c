@@ -1445,11 +1445,11 @@ debparticle_s *fn_8005B0BC(debinst_s *inst, debdef_s *def, f32 time) {
     NuVecScale(&base, &def->unk64, time - inst->unk160);
     NuVecAdd(&base, &base, (struct nuvec_s *)&def->unk58);
 
+    rot_y = (s32)((f32)inst->unk150 + base.y);
+    rot_z = (s32)((f32)inst->unk152 + base.z);
     v.z = 0.0f;
     v.y = base.x;
     v.x = 0.0f;
-    rot_y = (s32)((f32)inst->unk150 + base.y);
-    rot_z = (s32)((f32)inst->unk152 + base.z);
     NuVecRotateZ(&v, &v, rot_z);
     NuVecRotateY(&v, &v, rot_y);
     NuVecMtxTransform(&v, &v, &inst->mtx);
@@ -1511,8 +1511,6 @@ debparticle_s *fn_8005B0BC(debinst_s *inst, debdef_s *def, f32 time) {
 }
 
 
-/* Retail .rodata 0x801954D0..0x801954D4 (4/8B pool gap). */
-static inline const char *unk_801954D0_stub(void) { return "001"; }
 
 debparticle_s *fn_8005B56C(debinst_s *inst, debdef_s *def, f32 time) {
     struct nuvec_s v;
@@ -2168,11 +2166,130 @@ void fn_8005ECC8(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801955E4..0x8019560C (stripped/unmatched pool). */
-static const u32 unk_801955E4[10] = {
-    0, 0x47000000, 0, 0x43300000, 0x80000000, 0x42700000, 0, 0x43300000,
-    0x80000000, 0x42700000,
+/* Retail .rodata 0x801955E4..0x80195600 (stripped/unmatched pool). */
+static const u32 unk_801955E4[7] = {
+    0, 0x47000000, 0, 0x43300000, 0x80000000, 0x42700000, 0,
 };
+
+typedef struct debris_e2ec_s {
+    void *objs[32];
+    struct numtx_s mat80;
+    u8 padC0[0x40];
+    s16 unk100;
+    s16 unk102;
+    u8 pad104[0x0C];
+    struct nuvec_s vec110;
+    u8 pad11C[0x1D0];
+} debris_e2ec_s;
+
+typedef struct debrisinfo_e2ec_s {
+    u8 pad00[0x2E];
+    s8 unk2e;
+    u8 pad2f[0x75];
+    f32 unkA4;
+    u8 padA8[0x245];
+    u8 unk2ed;
+    u8 pad2ee[0xDA];
+    s16 unk3c8[8];
+    u8 pad3d8[0x30];
+    s16 unk408;
+    u8 pad40a[2];
+    f32 unk40c;
+} debrisinfo_e2ec_s;
+
+typedef struct debristrash_e2ec_s {
+    void *obj;
+    void *owner;
+    s32 state;
+    struct numtx_s mat0c;
+    struct nuvec_s vec4c;
+    struct debristrash_e2ec_s *prev;
+    struct debristrash_e2ec_s *next;
+    u8 pad60[4];
+} debristrash_e2ec_s;
+
+void fn_8005E2EC(s32 *arg0) {
+    s32 i;
+    s16 type;
+    if (*arg0 != -1) {
+        for (i = lbl_8040AEB4; i < lbl_804083F0; i++) {
+            if (lbl_804083E0[i] == *arg0) {
+                *arg0 = -1;
+                return;
+            }
+        }
+        type = ((debris_e2ec_s *)lbl_80408404)[*arg0].unk102;
+        if (type != 0) {
+            debrisinfo_e2ec_s *info = ((debrisinfo_e2ec_s **)lbl_804083FC)[type];
+            void **p;
+            if (((debris_e2ec_s *)lbl_80408404)[*arg0].unk100 != 0) {
+                for (i = 0; i < ((debris_e2ec_s *)lbl_80408404)[*arg0].unk100; i++) {
+                    s32 q, slot;
+                    debriscmd_s *cmd;
+                    s32 qidx;
+                    debrisinfo_e2ec_s *info2;
+                    void *obj = ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[i];
+                    for (q = 0; q < 2; q++) {
+                        for (slot = 0; slot < 32; slot++) {
+                            debriscmd_s *cur = lbl_8038E5D8[q][slot];
+                            while (cur != NULL) {
+                                debriscmd_s *nxt = cur->next;
+                                if (cur->obj == obj) {
+                                    cmd_unlink(&lbl_8038E5D8[q][slot], cur);
+                                    lbl_8040AE78[--lbl_8040AE74] = cur;
+                                    cur->obj = NULL;
+                                }
+                                cur = nxt;
+                            }
+                        }
+                    }
+                    lbl_8040AE78[lbl_8040AE74]->obj = ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[i];
+                    info2 = ((debrisinfo_e2ec_s **)lbl_804083FC)[((debris_e2ec_s *)lbl_80408404)[*arg0].unk102];
+                    lbl_8040AE78[lbl_8040AE74]->unk04 = (s32)((info2->unk408 * info2->unk40c + info2->unkA4) * 60.0f);
+                    if (info->unk2e == 7) {
+                        lbl_8040AE78[lbl_8040AE74]->unk08 = 7;
+                    } else {
+                        lbl_8040AE78[lbl_8040AE74]->unk08 = 0;
+                    }
+                    lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
+                    cmd = lbl_8040AE78[lbl_8040AE74];
+                    qidx = (info->unk2ed == 4);
+                    cmd_append(&lbl_8038E5D8[qidx][lbl_8040AE7C[qidx]], cmd);
+                    lbl_8040AE74++;
+                }
+                for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
+                    debristrash_e2ec_s *tr = &((debristrash_e2ec_s *)lbl_8040AE90)[i];
+                    if (tr->obj == ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[0]) {
+                        tr->state = 0;
+                        tr->owner = info;
+                        tr->mat0c = ((debris_e2ec_s *)lbl_80408404)[*arg0].mat80;
+                        tr->vec4c.x = ((debris_e2ec_s *)lbl_80408404)[*arg0].vec110.x;
+                        tr->vec4c.y = ((debris_e2ec_s *)lbl_80408404)[*arg0].vec110.y;
+                        tr->vec4c.z = ((debris_e2ec_s *)lbl_80408404)[*arg0].vec110.z;
+                        break;
+                    }
+                }
+            }
+            p = fn_80064BF4(lbl_80408404 + (*arg0) * 0x2ec);
+            if (p != NULL) {
+                fn_80064C54((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
+            }
+            for (i = 0; i < 8; i++) {
+                if (info->unk3c8[i] == *arg0) {
+                    info->unk3c8[i] = -1;
+                }
+            }
+            for (i = 0; i < ((debris_e2ec_s *)lbl_80408404)[*arg0].unk100; i++) {
+                ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[i] = NULL;
+            }
+            ((debris_e2ec_s *)lbl_80408404)[*arg0].unk100 = 0;
+            ((debris_e2ec_s *)lbl_80408404)[*arg0].unk102 = 0;
+            lbl_8040AEB4--;
+            lbl_804083E0[lbl_8040AEB4] = *arg0;
+            *arg0 = -1;
+        }
+    }
+}
 
 void fn_8005EF6C(s32 arg0, f32 farg0) {
     debris_ef6c_s *deb = (debris_ef6c_s *)arg0;
@@ -3413,124 +3530,4 @@ void fn_80065AE0(s32 set, s32 index) {
         strcpy(lbl_8038E840[set].names2[i], lbl_8038E840[set].names2[i + 1]);
     }
     lbl_8038E840[set].count2--;
-}
-
-typedef struct debris_e2ec_s {
-    void *objs[32];
-    struct numtx_s mat80;
-    u8 padC0[0x40];
-    s16 unk100;
-    s16 unk102;
-    u8 pad104[0x0C];
-    struct nuvec_s vec110;
-    u8 pad11C[0x1D0];
-} debris_e2ec_s;
-
-typedef struct debrisinfo_e2ec_s {
-    u8 pad00[0x2E];
-    s8 unk2e;
-    u8 pad2f[0x75];
-    f32 unkA4;
-    u8 padA8[0x245];
-    u8 unk2ed;
-    u8 pad2ee[0xDA];
-    s16 unk3c8[8];
-    u8 pad3d8[0x30];
-    s16 unk408;
-    u8 pad40a[2];
-    f32 unk40c;
-} debrisinfo_e2ec_s;
-
-typedef struct debristrash_e2ec_s {
-    void *obj;
-    void *owner;
-    s32 state;
-    struct numtx_s mat0c;
-    struct nuvec_s vec4c;
-    struct debristrash_e2ec_s *prev;
-    struct debristrash_e2ec_s *next;
-    u8 pad60[4];
-} debristrash_e2ec_s;
-
-void fn_8005E2EC(s32 *arg0) {
-    s32 i;
-    s16 type;
-    if (*arg0 != -1) {
-        for (i = lbl_8040AEB4; i < lbl_804083F0; i++) {
-            if (lbl_804083E0[i] == *arg0) {
-                *arg0 = -1;
-                return;
-            }
-        }
-        type = ((debris_e2ec_s *)lbl_80408404)[*arg0].unk102;
-        if (type != 0) {
-            debrisinfo_e2ec_s *info = ((debrisinfo_e2ec_s **)lbl_804083FC)[type];
-            void **p;
-            if (((debris_e2ec_s *)lbl_80408404)[*arg0].unk100 != 0) {
-                for (i = 0; i < ((debris_e2ec_s *)lbl_80408404)[*arg0].unk100; i++) {
-                    s32 q, slot;
-                    debriscmd_s *cmd;
-                    s32 qidx;
-                    debrisinfo_e2ec_s *info2;
-                    void *obj = ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[i];
-                    for (q = 0; q < 2; q++) {
-                        for (slot = 0; slot < 32; slot++) {
-                            debriscmd_s *cur = lbl_8038E5D8[q][slot];
-                            while (cur != NULL) {
-                                debriscmd_s *nxt = cur->next;
-                                if (cur->obj == obj) {
-                                    cmd_unlink(&lbl_8038E5D8[q][slot], cur);
-                                    lbl_8040AE78[--lbl_8040AE74] = cur;
-                                    cur->obj = NULL;
-                                }
-                                cur = nxt;
-                            }
-                        }
-                    }
-                    lbl_8040AE78[lbl_8040AE74]->obj = ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[i];
-                    info2 = ((debrisinfo_e2ec_s **)lbl_804083FC)[((debris_e2ec_s *)lbl_80408404)[*arg0].unk102];
-                    lbl_8040AE78[lbl_8040AE74]->unk04 = (s32)((info2->unk408 * info2->unk40c + info2->unkA4) * 60.0f);
-                    if (info->unk2e == 7) {
-                        lbl_8040AE78[lbl_8040AE74]->unk08 = 7;
-                    } else {
-                        lbl_8040AE78[lbl_8040AE74]->unk08 = 0;
-                    }
-                    lbl_8040AE78[lbl_8040AE74]->unk0c = 0;
-                    cmd = lbl_8040AE78[lbl_8040AE74];
-                    qidx = (info->unk2ed == 4);
-                    cmd_append(&lbl_8038E5D8[qidx][lbl_8040AE7C[qidx]], cmd);
-                    lbl_8040AE74++;
-                }
-                for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
-                    debristrash_e2ec_s *tr = &((debristrash_e2ec_s *)lbl_8040AE90)[i];
-                    if (tr->obj == ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[0]) {
-                        tr->state = 0;
-                        tr->owner = info;
-                        tr->mat0c = ((debris_e2ec_s *)lbl_80408404)[*arg0].mat80;
-                        tr->vec4c.x = ((debris_e2ec_s *)lbl_80408404)[*arg0].vec110.x;
-                        tr->vec4c.y = ((debris_e2ec_s *)lbl_80408404)[*arg0].vec110.y;
-                        tr->vec4c.z = ((debris_e2ec_s *)lbl_80408404)[*arg0].vec110.z;
-                        break;
-                    }
-                }
-            }
-            p = fn_80064BF4(lbl_80408404 + (*arg0) * 0x2ec);
-            if (p != NULL) {
-                fn_80064C54((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
-            }
-            for (i = 0; i < 8; i++) {
-                if (info->unk3c8[i] == *arg0) {
-                    info->unk3c8[i] = -1;
-                }
-            }
-            for (i = 0; i < ((debris_e2ec_s *)lbl_80408404)[*arg0].unk100; i++) {
-                ((debris_e2ec_s *)lbl_80408404)[*arg0].objs[i] = NULL;
-            }
-            ((debris_e2ec_s *)lbl_80408404)[*arg0].unk100 = 0;
-            ((debris_e2ec_s *)lbl_80408404)[*arg0].unk102 = 0;
-            lbl_8040AEB4--;
-            lbl_804083E0[lbl_8040AEB4] = *arg0;
-            *arg0 = -1;
-        }
-    }
 }

@@ -77,6 +77,8 @@ The lane skips these units. Remove a row when its blocker is gone.
 | `sn/libc/stdlib/sn_stdlib` | Retail's pool double sits at section offset `0x204`. An 8-aligned ProDG object puts it at `0x200`, and GNU `as` cannot align at link time ([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)). |
 | `auto/nu3d/ngc/nugscn` | Its `.rodata` references interleave with `nufont_ngc` and `nuhgobj`. It needs three `.text` cuts that have retail evidence, but the reference-less stubs between them have none ([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)). |
 | `auto/nu3d/ngc/nufont_ngc` | The same `.text` cuts as `nugscn`. |
+| `auto/game/obstacle` | Its `.rodata` (0x45E0 B) holds six retail TUs: the first piece has no `VuMath.h` header copy, and copies sit at +0x170, +0x364, +0x6A0, +0x36DC and +0x442C. `order --write` lowered literals at retail offsets from 133/219 to 121/219. Its 16 strict-only functions miss only pool relocations, most of them in the +0x36DC piece, whose pools belong to asm-only functions (`ApplyGravity`, `fn_800E8B1C`, `MovePlayer_*`). Next: split the unit at those copies in an interactive thread, then order each piece. |
+| `auto/game/levels` | Its `.rodata` (0x5658 B) holds seven retail TUs: `VuMath.h` header copies sit at +0x3E4, +0x19A8, +0x4EAC, +0x4F5C, +0x520C and +0x54E8. `order --write` lowered literals at retail offsets from 197/285 to 180/285, and the 14 strict-only functions miss only pool relocations. Next: split the unit at those copies in an interactive thread (`boundaries` evidence), then order each piece. |
 
 ## Pitfalls seen
 
