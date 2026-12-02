@@ -142,8 +142,18 @@ def regress(old: dict, new: dict) -> list[tuple[str, str, float, float]]:
         return {(u["name"], f["name"]): f.get("fuzzy_match_percent", 0.0)
                 for u in report.get("units", []) for f in u.get("functions", [])}
     a, b = scores(old), scores(new)
-    return sorted((u, f, a[(u, f)], b.get((u, f), 0.0)) for u, f in a
-                  if b.get((u, f), 0.0) < a[(u, f)] - 1e-6)
+    # A split change moves functions between units; follow a function to its new unit
+    # when its name is unique in the new report, so a moved function is compared, not lost.
+    by_name: dict[str, list[float]] = defaultdict(list)
+    for (_, f), v in b.items():
+        by_name[f].append(v)
+
+    def after(u, f):
+        if (u, f) in b:
+            return b[(u, f)]
+        return by_name[f][0] if len(by_name.get(f, ())) == 1 else 0.0
+    return sorted((u, f, a[(u, f)], after(u, f)) for u, f in a
+                  if after(u, f) < a[(u, f)] - 1e-6)
 
 
 def _print(rows: list[dict]) -> None:

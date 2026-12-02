@@ -485,6 +485,7 @@ config.libs = [
             Object(NonMatching, "auto/nu3d/ngc/nustream.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/nufmv/ngc/nufmvmtl.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(Matching, "auto/nufmv/ngc/HVQM4PlayerEx.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
+            Object(NonMatching, "auto/nufmv/ngc/HVQM4PlayerEx_2.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(Matching, "auto/gamelib/glutils.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/effects/objects/part.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/nungc/ngcapi.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),

@@ -223,9 +223,13 @@ auto/nufmv/ngc/HVQM4PlayerEx.c:
 	.text       start:0x80049AFC end:0x80049DC0
 	.rodata     start:0x80194B0C end:0x80194C0B
 
+auto/nufmv/ngc/HVQM4PlayerEx_2.c:
+	.text       start:0x80049DC0 end:0x8004C118
+	.rodata     start:0x80194C0C end:0x80194C48
+
 auto/gamelib/terrain.c:
-	.text       start:0x80049DC0 end:0x8005A3F8
-	.rodata     start:0x80194C0C end:0x80195408
+	.text       start:0x8004C118 end:0x8005A3F8
+	.rodata     start:0x80194C48 end:0x80195408
 
 auto/gamelib/debris.c:
 	.text       start:0x8005A3F8 end:0x8006624C

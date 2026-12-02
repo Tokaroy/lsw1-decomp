@@ -339,7 +339,8 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #349 | `sn_vfprintf` `.rodata` `0x801B01F0..0x801B032C`; per-instantiation string copies | +10,040 | 303 / 174,196 B → 301 / 164,156 B |
 | #351 | `config`: `fn_8010C570` first (retail `.text` order), placeholders for the next TU's `VuMath.h` copy and demo movie names | +1,192 | 301 / 164,156 B → 298 / 162,964 B |
 | #352 | `audio`: `.rodata` starts at its `VuMath.h` copy (`0x801969F8`, was 4 mod 8), `fn_80066524`/`fn_80067114`/`fn_80067294` first (retail `.text` order), interior `.bss` labels merged into `lbl_80399DAC[64]` and `lbl_8039B1AC[64]` | +3,716 | 298 / 162,964 B → 295 / 159,248 B |
-| this PR | `audio`: every source definition in retail `.text` order; placeholders for the pools of asm-only `fnAudioSample`/`fn_8006A6C8` and stripped strings; `fn_8006DDC4`'s `__FILE__` and message, and `fnAudioSample`'s shared `".wav"`, as named file-scope strings; literals instead of extern pool labels; `0.5f`/`15.0f` first-use order in `fn_8006B328`; retail's own `lbl_801BB464` label in `fn_8006D1BC` | +11,980 | 304 / 164,276 B → 290 / 152,296 B (main after #344) |
+| #354 | `audio`: every source definition in retail `.text` order; placeholders for the pools of asm-only `fnAudioSample`/`fn_8006A6C8` and stripped strings; `fn_8006DDC4`'s `__FILE__` and message, and `fnAudioSample`'s shared `".wav"`, as named file-scope strings; literals instead of extern pool labels; `0.5f`/`15.0f` first-use order in `fn_8006B328`; retail's own `lbl_801BB464` label in `fn_8006D1BC` | +11,980 | 304 / 164,276 B → 290 / 152,296 B (main after #344) |
+| this PR | `terrain`: new unit `auto/nufmv/ngc/HVQM4PlayerEx_2.c` takes `.text` `0x80049DC0..0x8004C118` and `.rodata` `0x80194C0C..0x80194C48` (terrain now starts at `ReadTerrain` and its `VuMath.h` copy, which makes every retail double 8-aligned in the object); terrain definitions in retail `.text` order; `ReadTerrain`'s strings and `__FILE__` as named file-scope strings; placeholders for asm-only and stripped pools; literals instead of extern pool labels | +9,164 | 168 / 92,268 B → 157 / 83,104 B (main after #354) |
 
 Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
 objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of
@@ -352,7 +353,9 @@ same `VuMath.h`/`__FILE__` evidence pass over the remaining range-less units.
 reports the unit's own reference span, its link-order neighbour bounds, the `VuMath.h`
 header copy and the `__FILE__` string. It proposes a range only when no other unit's
 reference falls inside the span. `regress OLD NEW` lists functions whose objdiff score
-fell between two reports. Result at `5fa9dc0` (after #349):
+fell between two reports. When a split change moves a function to another unit, `regress`
+follows it by name (if the name is unique) instead of reporting it as fallen to 0; before
+this, the terrain split listed 42 moved functions as regressions, after it 0. Result at `5fa9dc0` (after #349):
 
 - All 32 ranged units hold all of their own references. What is left there is layout
   work (`rodata_layout.py survey`), not boundaries.

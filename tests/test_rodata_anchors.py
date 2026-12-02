@@ -53,6 +53,15 @@ class RegressTests(unittest.TestCase):
                                                      {"name": "g", "fuzzy_match_percent": 60.0}]}]}
         self.assertEqual(ra.regress(old, new), [("u", "f", 99.0, 98.0)])
 
+    def test_follows_function_moved_to_another_unit(self):
+        old = {"units": [{"name": "u", "functions": [{"name": "f", "fuzzy_match_percent": 100.0},
+                                                     {"name": "g", "fuzzy_match_percent": 100.0}]}]}
+        new = {"units": [{"name": "u", "functions": [{"name": "g", "fuzzy_match_percent": 100.0}]},
+                         {"name": "v", "functions": [{"name": "f", "fuzzy_match_percent": 100.0}]}]}
+        self.assertEqual(ra.regress(old, new), [])
+        new["units"][1]["functions"][0]["fuzzy_match_percent"] = 90.0
+        self.assertEqual(ra.regress(old, new), [("u", "f", 100.0, 90.0)])
+
 
 if __name__ == "__main__":
     unittest.main()

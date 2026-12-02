@@ -250,6 +250,21 @@ a pool, `fn_8006E3E0`'s and an unreferenced string table, so they are candidate 
 inside audio's `.text`. They stay unsplit until `fn_8006E3E0` is matched and the `.text`
 side has evidence too.
 
+`terrain` was a TU absorbed into its neighbour. Its provisional range began at
+`0x80049DC0`, but the code up to `0x8004C118` is HVQM4 player, buffer queue and DVD
+streaming code (`HVQM4Bufa*`, `HVQM4Bufv*`, `NuFmvNgc_Alloc` and `DVD*` callers), and its
+`.rodata` (`0x80194C0C..0x80194C48`) holds only the two `HVQM4 buf? alloc error` strings. `ReadTerrain`
+(`0x8004C118`) is the first function to load terrain.c's `__FILE__`, and the `VuMath.h`
+copy at `0x80194C48` opens terrain's `.rodata`. With that start every retail double in
+the range is 8-aligned relative to the object, as ProDG emits it; at `0x80194C0C`
+(4 mod 8) none of them could be. The earlier range is now `auto/nufmv/ngc/HVQM4PlayerEx_2.c`
+(it has no path string or header copy, so it may be the tail of `HVQM4PlayerEx.c`'s
+original TU, which stays separate because that unit is promoted), and `lbl_80194C28` was
+shrunk to end at the boundary. The relinked DOL is byte-identical. One more ProDG fact
+from terrain: a file-scope string defined between two functions is emitted between
+their pools, so `fn_8005A338`'s message, which retail places right after `ReadTerrain`'s
+pool, is defined after `ReadTerrain`.
+
 Pinned ProDG 3.9.3 (`cc1` SN BUILD v1.76), with the wrapper's `-O2`, gives these
 results for `use("a string", 123.456)`:
 
