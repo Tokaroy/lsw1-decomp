@@ -7,6 +7,7 @@
     python3 tools/kickoff.py --start --item ID    # claim a plan item: audit, queue, baseline, bench
     python3 tools/kickoff.py --start UNIT [FN ...] --off-plan "REASON"           # off-plan unit sprint
     python3 tools/kickoff.py --start-lane sweep|near-misses --off-plan "REASON"  # off-plan lane
+    python3 tools/kickoff.py --start-lane strict-only [--unit UNIT] [--source-only]  # promote a unit
 
 Recommendation: the plan's next item (`tools/plan.py`, config/plan.toml, docs/strategy.md):
 the first free item in `plan.active_items()` order, which ranks items with a quick function
@@ -26,6 +27,13 @@ saved queue. An item another checkout claims needs `--force` as well. The near-m
 is the plan target set's near misses, then the rest of the current stage's (`--all`: global).
 Rerunning `--start` for the same lane, unit and item only adds new queue names; `--restart`
 replaces another lane's baseline. `sprint_finish.py` closes the bench run.
+
+`--start-lane strict-only` needs no `--off-plan` (AGENTS.md runs it before plan items). It takes
+the unit with the most strict-only bytes that no live claim holds and the parked table in
+docs/strict_only_promotion.md does not list (`--unit` names one; `--source-only` skips units
+whose `.rodata` start is wrong, because a split change holds an unattended PR for review),
+claims it as `strict-only-UNIT` so a parallel run takes another, saves the objdiff report to
+`work/report-before-LEAF.json` and prints the playbook commands for it.
 """
 from __future__ import annotations
 
@@ -377,6 +385,91 @@ def strict_only_state() -> dict | None:
             "units": [(u["unit"], u["bytes"], u["unit"] in leads) for u in units[:3]]}
 
 
+STRICT_DOC = ROOT / "docs" / "strict_only_promotion.md"
+STRICT_PREFIX = "strict-only-"
+
+
+def strict_parked(text: str | None = None) -> dict[str, str]:
+    """{unit: reason} from the "Parked units" table of the strict-only playbook."""
+    if text is None:
+        text = STRICT_DOC.read_text() if STRICT_DOC.is_file() else ""
+    out, on = {}, False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            on = line.strip() == "## Parked units"
+        elif on and line.startswith("|"):
+            cells = _cells(line)
+            if len(cells) >= 2 and cells[0].startswith("`"):
+                out[cells[0].strip("`")] = cells[1]
+    return out
+
+
+def strict_key(unit: str) -> str:
+    return STRICT_PREFIX + unit.replace("/", "-")
+
+
+def strict_choose(units: list[dict], leads: dict[str, dict], parked: dict[str, str],
+                  claimed: set[str], want: str | None = None, source_only: bool = False,
+                  force: bool = False) -> tuple[dict | None, str | None]:
+    """(unit row with its boundary lead, or None; why nothing was chosen). UNITS come from
+    rodata_layout.group(), largest first."""
+    if want:
+        row = next((u for u in units if u["unit"] == want), None)
+        if row is None:
+            return None, f"{want} has no strict-only functions"
+        if strict_key(want) in claimed and not force:
+            return None, f"{want} is claimed by another checkout (--force to take it)"
+        return dict(row, lead=leads.get(want)), None
+    skipped = []
+    for u in units:
+        why = ("parked" if u["unit"] in parked else "claimed" if strict_key(u["unit"]) in claimed
+               else "wrong TU start" if source_only and u["unit"] in leads else None)
+        if why is None:
+            return dict(u, lead=leads.get(u["unit"])), None
+        skipped.append(why)
+    counts = ", ".join(f"{skipped.count(w)} {w}" for w in dict.fromkeys(skipped))
+    return None, f"no free strict-only unit ({counts or 'none left'})"
+
+
+def strict_pick(args) -> dict | None:
+    """Choose and describe the unit for --start-lane strict-only; None after printing why not."""
+    import rodata_layout as rl
+    import rodata_promote as rp
+    units = rl.group(rl.gap_rows())
+    leads = {r["unit"]: r for r in rp.boundary_rows()}
+    records = plan.read_records(ROOT, None if args.no_remote else plan.open_pr_heads())
+    me = str(ROOT.resolve())
+    claimed = {r["item"] for r in records if not r.get("stale") and r.get("worktree") != me}
+    row, why = strict_choose(units, leads, strict_parked(), claimed, args.unit, args.source_only, args.force)
+    if row is None:
+        print(f"strict-only lane: {why}; start the plan's next item instead "
+              "(python3 tools/kickoff.py)", file=sys.stderr)
+        return None
+    leaf = row["unit"].rsplit("/", 1)[-1]
+    before = ROOT / "work" / f"report-before-{leaf}.json"
+    before.parent.mkdir(exist_ok=True)
+    if not before.exists() or args.restart:
+        before.write_bytes(rl.REPORT.read_bytes())
+    lead = row["lead"]
+    print(f"strict-only: {row['unit']} ({len(row['functions'])} functions, {row['bytes']:,} B)"
+          + (f"; {lead['kind']}, proposed .rodata start 0x{lead['proposed_start']:08X}" if lead else ""))
+    return dict(row, key=strict_key(row["unit"]), before=before)
+
+
+def strict_steps(strict: dict) -> list[str]:
+    unit, before = strict["unit"], strict["before"].relative_to(ROOT)
+    lines = []
+    if strict.get("lead"):
+        lines.append("  python3 tools/rodata_promote.py boundaries | grep -A3 " + unit
+                     + "    # the boundary fix comes first; its PR waits for review")
+    lines += [f"  python3 tools/rodata_promote.py order {unit} --write    # --inline FN... for deferred functions",
+              f"  python3 tools/rodata_layout.py diff {unit}    # iterate until the functions sit at retail offsets",
+              f"  bash build.sh && python3 tools/rodata_promote.py gate {unit} --base {before} --markdown",
+              "  playbook: docs/strict_only_promotion.md; a unit that will not gate goes in its Parked units table",
+              f"  python3 tools/sprint_finish.py FN... --unit {unit} --merge    # FN...: the gate's newly counted names"]
+    return lines
+
+
 def plan_status(remote: bool) -> dict:
     """plan.status() (a seam for tests)."""
     return plan.status(remote=remote)
@@ -596,6 +689,8 @@ def plan_gate(lane: str, item_id: str | None, args) -> tuple[str | None, dict | 
     nxt = state["next"]
     hint = (f"the plan's next item is {nxt['item']['id']} (python3 tools/kickoff.py --start --item "
             f"{nxt['item']['id']})" if nxt else "the plan has no recommendable item (python3 tools/plan.py)")
+    if lane == "strict-only":
+        return None, None
     if not item_id:
         if not args.off_plan:
             what = f"--start-lane {lane}" if lane != "unit" else "--start UNIT"
@@ -724,6 +819,12 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         missing = ", ".join(k for k in ("asm", "report", "dol") if not build[k])
         print(f"error: build output missing ({missing}); run bash build.sh, then rerun kickoff", file=sys.stderr)
         return 2
+    strict = None
+    if lane == "strict-only":
+        strict = strict_pick(args)
+        if strict is None:
+            return 3
+        unit, names = strict["unit"], strict["functions"]
     try:
         ready_rows, _ = nt.collect(max_size=0x100000)
     except nt.TargetError as exc:
@@ -745,7 +846,7 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         print(f"near misses: plan item {targets['item']}, then the rest of stage {targets['stage_id']} "
               "(--all for the global order)")
     rows, _, _ = load_sweep(args.sweep_dir)
-    queue = build_queue(lane, unit, names, rows, ready_rows, owned, scope)
+    queue = list(names) if strict else build_queue(lane, unit, names, rows, ready_rows, owned, scope)
     tag = {"lane": lane, "unit": unit, "item": item_id}
     extra = dict(tag, **({"off_plan": args.off_plan} if args.off_plan else {}))
     base = json.loads(sf.BASELINE.read_text()) if sf.BASELINE.is_file() else None
@@ -766,6 +867,8 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
                                  matches_per_min(sb.compare(), args.model)):
             print(line)
         print(f"claim: {plan.claim(item_id)}")
+    if strict:
+        print(f"claim: {plan.claim(strict['key'])}")
     timing = ROOT / "work" / "sprint_timing.json"
     if not timing.exists():
         sf.phase(timing, "matching")
@@ -783,7 +886,10 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
     print(f"queue: {len(queue)} names" + (f": {' '.join(queue[:12])}{' ...' if len(queue) > 12 else ''}"
                                           if queue else ""))
     print("\nNext:")
-    if lane == "sweep":
+    if strict:
+        for line in strict_steps(strict):
+            print(line)
+    elif lane == "sweep":
         print("  python3 tools/sweep.py --apply && bash build.sh")
         print("  python3 tools/sprint_finish.py FN... --unit sweep --queue FN... --merge")
     elif lane == "plan" and item_id == plan.FARM_ID:
@@ -1081,7 +1187,11 @@ def main(argv=None) -> int:
     ap.add_argument("--float-probe", type=Path, metavar="NEW_SOURCE",
                     help="with --resume-target: save and score one evidence-backed float-pool candidate")
     ap.add_argument("--item", help="the config/plan.toml item to start (with --start)")
-    ap.add_argument("--start-lane", choices=["sweep", "near-misses"], help="start an automatic lane (off plan)")
+    ap.add_argument("--start-lane", choices=["sweep", "near-misses", "strict-only"],
+                    help="start an automatic lane (sweep and near-misses are off plan)")
+    ap.add_argument("--unit", help="strict-only lane: the unit to promote (default: the top free one)")
+    ap.add_argument("--source-only", action="store_true",
+                    help="strict-only lane: skip units whose .rodata start is wrong (unattended runs)")
     ap.add_argument("--off-plan", metavar="REASON",
                     help="start something other than the plan's next item, recording why")
     ap.add_argument("--all", action="store_true", help="near-miss lane: global order instead of the plan scope")
@@ -1147,6 +1257,8 @@ def main(argv=None) -> int:
         if not args.start:
             ap.error("--start needs --item ID (or, off plan, a UNIT)")
         return start("unit", args.start[0].removeprefix("src/").removesuffix(".c"), args.start[1:], args)
+    if (args.unit or args.source_only) and args.start_lane != "strict-only":
+        ap.error("--unit and --source-only belong to --start-lane strict-only")
     if args.start_lane:
         return start(args.start_lane, None, [], args)
     print_report(gather(args.sweep_dir, remote=not args.no_remote))

@@ -13,11 +13,11 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
 
 ## Loop
 
-1. **Rank.** Run `python3 tools/kickoff.py` (the `strict-only` lane line), or
-   `python3 tools/rodata_layout.py gap` for every unit, and
-   `python3 tools/rodata_promote.py boundaries` for wrong TU starts, ranked by bytes at
-   stake. Save the report before you change anything:
-   `cp build/GL5E4F/report.json work/report-before.json`.
+1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only`. It takes the unit with
+   the most strict-only bytes that no other checkout claims and the parked table below does not
+   list, claims it, saves the objdiff report to `work/report-before-LEAF.json` and prints this
+   loop's commands for the unit. `--unit UNIT` names a unit. `kickoff.py` (the `strict-only` line),
+   `rodata_layout.py gap` and `rodata_promote.py boundaries` show the whole ranking.
 2. **Fix the TU boundaries first** (`boundaries`). A ProDG TU's `.rodata` is 8-aligned and
    opens with a `VuMath.h` header copy (0x4C bytes). Read the output this way:
    - *One header copy late*: the range starts 4 mod 8, and a copy ends right before it.
@@ -52,7 +52,31 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
    every source function in the unit strict-verifies. It also lists the newly counted
    functions and prints the PR evidence block. Ship only when it exits 0.
 8. **Ship.** Open one PR per unit and add a row to gap 9 in
-   [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
+   [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout). Finish with
+   `python3 tools/sprint_finish.py FN... --unit UNIT --merge`, naming the gate's newly counted
+   functions. It marks the claim finished, and the claim keeps the unit from other runs while
+   the PR is open. If the unit will not gate, revert it and add a row
+   to the parked table with the blocker and the next idea.
+
+## Unattended runs
+
+Hillclimb runs add `--source-only`. It skips units whose `.rodata` start is wrong: hillclimb
+holds any PR that changes `config/GL5E4F/splits.txt` or `symbols.txt` until someone reviews
+it, so boundary moves belong to interactive threads, one unit per PR. A run works one unit at
+a time, ships each gated unit as its own PR, and starts the lane again for the next unit while
+`hillclimb budget` allows. When the lane prints that no unit is free, the run takes the plan's
+next item. A unit that only needs a `symbols.txt` string split can still ship; its PR waits for
+review.
+
+## Parked units
+
+The lane skips these units. Remove a row when its blocker is gone.
+
+| Unit | Blocker and next idea |
+|---|---|
+| `sn/libc/stdlib/sn_stdlib` | Retail's pool double sits at section offset `0x204`. An 8-aligned ProDG object puts it at `0x200`, and GNU `as` cannot align at link time ([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)). |
+| `auto/nu3d/ngc/nugscn` | Its `.rodata` references interleave with `nufont_ngc` and `nuhgobj`. It needs three `.text` cuts that have retail evidence, but the reference-less stubs between them have none ([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)). |
+| `auto/nu3d/ngc/nufont_ngc` | The same `.text` cuts as `nugscn`. |
 
 ## Pitfalls seen
 

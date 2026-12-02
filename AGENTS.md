@@ -10,7 +10,8 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
 - Run `python3 tools/kickoff.py` first: it reports checkout, sweep and sibling-worktree state
   (`worktree_cleanup.py --audit` has the detail) and names the plan's next unclaimed item;
   `--start --item ID` claims it and records the baseline.
-- **Promote strict-only bytes first.** When kickoff's `strict-only` line lists units, follow
+- **Promote strict-only bytes first.** When kickoff's `strict-only` line lists units, run
+  `python3 tools/kickoff.py --start-lane strict-only` (it claims a unit) and follow
   [strict-only promotion](docs/strict_only_promotion.md) before hand-matching: retail-evidenced
   TU boundaries and `.rodata` order count whole units at once and ran at about 25 KB per hour,
   far above plan-item hand-matching.

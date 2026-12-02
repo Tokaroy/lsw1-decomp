@@ -394,3 +394,36 @@ class FarmWinLines(unittest.TestCase):
         item = {**item, "farm": False}
         state["plan"]["next"]["item"] = item
         self.assertIn("sweep.py --unit main/game/a --apply", "\n".join(ko.plan_lines(state)))
+
+
+class StrictOnlyLaneTests(unittest.TestCase):
+    UNITS = [{"unit": "auto/a", "functions": ["f1", "f2"], "bytes": 900},
+             {"unit": "auto/b", "functions": ["g1"], "bytes": 500},
+             {"unit": "auto/c", "functions": ["h1"], "bytes": 100}]
+
+    def test_parked_table(self):
+        doc = ("# x\n## Parked units\n\n| Unit | Why |\n|---|---|\n| `auto/a` | needs a .text cut |\n"
+               "## Other\n| `auto/b` | not parked |\n")
+        self.assertEqual(ko.strict_parked(doc), {"auto/a": "needs a .text cut"})
+
+    def test_choose_skips_parked_claimed_and_boundary(self):
+        leads = {"auto/b": {"kind": "one header copy late", "proposed_start": 0x80000000}}
+        row, _ = ko.strict_choose(self.UNITS, leads, {}, set())
+        self.assertEqual(row["unit"], "auto/a")
+        row, _ = ko.strict_choose(self.UNITS, leads, {"auto/a": "x"}, set())
+        self.assertEqual((row["unit"], row["lead"]["kind"]), ("auto/b", "one header copy late"))
+        row, _ = ko.strict_choose(self.UNITS, leads, {"auto/a": "x"}, set(), source_only=True)
+        self.assertEqual(row["unit"], "auto/c")
+        row, why = ko.strict_choose(self.UNITS, leads, {"auto/a": "x"}, {ko.strict_key("auto/c")},
+                                    source_only=True)
+        self.assertIsNone(row)
+        self.assertIn("1 parked, 1 wrong TU start, 1 claimed", why)
+
+    def test_named_unit(self):
+        row, why = ko.strict_choose(self.UNITS, {}, {}, {ko.strict_key("auto/b")}, want="auto/b")
+        self.assertIsNone(row)
+        self.assertIn("claimed", why)
+        row, _ = ko.strict_choose(self.UNITS, {}, {}, {ko.strict_key("auto/b")}, want="auto/b", force=True)
+        self.assertEqual(row["unit"], "auto/b")
+        row, why = ko.strict_choose(self.UNITS, {}, {}, set(), want="auto/z")
+        self.assertIn("no strict-only functions", why)

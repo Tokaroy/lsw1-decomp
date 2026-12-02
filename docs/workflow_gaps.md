@@ -362,6 +362,12 @@ retail `.text` order and checks deferred-inline caller order; `gate UNIT --base 
 boundary leads by hand → 32 ranked rows (13 with strict-only bytes at stake); gate 4 commands → 1. `kickoff.py` lists the
 strict-only lane and its top units. Playbook: [strict-only promotion](strict_only_promotion.md).
 Tests: `tests/test_rodata_promote.py`.
+`kickoff.py --start-lane strict-only` claims a unit (as `strict-only-UNIT`, through plan
+claims) so parallel hillclimb runs cannot take the same one. It skips the playbook's parked
+units, and with `--source-only` it skips wrong TU starts, whose split changes hillclimb holds
+for review. It saves the before-report and prints the unit's commands. Before → after: a
+strict-only unit could be started by two runs at once → one claim per unit. Tests:
+`StrictOnlyLaneTests` in `tests/test_kickoff.py`.
 
 `tools/rodata_anchors.py` runs that pass. For every unit with strict-only functions, it
 reports the unit's own reference span, its link-order neighbour bounds, the `VuMath.h`
