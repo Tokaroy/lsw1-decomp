@@ -3409,3 +3409,7 @@ reason = "best 954/2214 exact from an 821/2214 refreshed sweep seed; byte buffer
 [[parked]]
 function = "edobjConvertPathToAnim"
 reason = "best 1154/1604 (1604/1604 insns, exact -0x58 frame): r26-r29 cyclic regalloc shift and stfsx/add swap on animkeys[i].time across 6 curve loops (ch2 z negates middle diff and key->d); next: match animkeys[i].time store-before-add pattern and r26/r27/r28 live range order at entry"
+
+[[parked]]
+function = "fn_8005DA6C"
+reason = "best 515/544 (98.75% objdiff): s32 return + indexed lbl_8038E6D8 matches frame/regs/Occ2+3; only Occ1 while loop lacks header duplication (5 insns) + r8/r11 swap in Occ2; next: duplicate Occ1 while test or permuter burst"
