@@ -3397,3 +3397,11 @@ reason = "354/516 exact (513 vs 516 insns, -0x260 exact frame): second half (seg
 [[parked]]
 function = "fn_8006A6C8"
 reason = "best 339/401: exact -0x4b0 frame and ver thresholds (>6, >0x15, >0x21, >8, >11, >12, >14, >26) with varargs fn_8006F8A8; remaining diffs in ver<5||ver>0x22 branch layout, lbl_803B6DB8/lbl_8038E820 store order, and cr-spill/base-ptr regalloc; next: match shared return-(-1) block and slot narrowing before voiceCount loop"
+
+[[parked]]
+function = "SockSysCamera"
+reason = "best 587/1201 exact from a 267/1201 refreshed sweep seed; typed stack vectors and 12-byte player stride recover the 0x180 frame, but ProDG saves f21-f31 versus retail f23-f31; next: preserve the two NuVecDist results in stack locals across the second call, then measure float live ranges around the player loop"
+
+[[parked]]
+function = "fn_80098D48"
+reason = "best 954/2214 exact from an 821/2214 refreshed sweep seed; byte buffers and stack-resident parsed floats remove 18 spurious FPR saves, but the frame is 0x248 versus retail 0x238; next: model one float parse with an inline helper and an explicit output pointer, then compare the store/reload at 80098FFC before applying the shape to other fields"
