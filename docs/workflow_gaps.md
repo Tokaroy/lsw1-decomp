@@ -345,6 +345,31 @@ unmatched `fn_800A2498`, `fn_800AC8C8` and `NuHGobjRndrMtxDwa`. `sn_vfprintf`
 the strict-only baseline at `997f500` was 303 / 174,196 B. Next step: the
 same `VuMath.h`/`__FILE__` evidence pass over the remaining range-less units.
 
+`tools/rodata_anchors.py` runs that pass. For every unit with strict-only functions, it
+reports the unit's own reference span, its link-order neighbour bounds, the `VuMath.h`
+header copy and the `__FILE__` string. It proposes a range only when no other unit's
+reference falls inside the span. `regress OLD NEW` lists functions whose objdiff score
+fell between two reports. Result at `5fa9dc0` (after #349):
+
+- All 32 ranged units hold all of their own references. What is left there is layout
+  work (`rodata_layout.py survey`), not boundaries.
+- `sn_stdlib` (`strtod`, 816 B): the evidence gives `0x801AFFD4..0x801B01F0`. The strings
+  are malloc/free plus the stripped realloc/calloc panic texts. The range starts 4 mod 8,
+  and retail's pool double sits at section offset `0x204`. A ProDG object's 8-aligned
+  `.rodata` puts it at `0x200`, the same limit as nustring in
+  [tooling survey](tooling_survey.md) row 3. Parked: emitting that layout needs
+  link-time alignment, which GNU `as` does not do.
+- `nufont_ngc`/`nugscn`/`nuhgobj` (2,400 B): the units' `.rodata` references interleave.
+  - `fn_80028138` (first in `nugscn`'s split) uses `fonts\ariel16` strings inside
+    `nufont_ngc`'s TU, before the `VuMath.h` copy at `0x801917F8`.
+  - `fn_800281EC`/`fn_8002823C` use `0x80191844`/`0x80191850`, a TU with no `__FILE__`
+    between the copies at `0x801917F8` and `0x80191858`.
+  - `nuhgobj`'s `fn_8002A4B0` uses `0x801919E0` inside `nugscn`'s pool.
+  - These are retail evidence for three `.text` cuts: after `fn_80028138`, before
+    `fn_800282E8`, and after `fn_8002A4B0`. The reference-less stubs
+    (`fn_800282D8`–`fn_800282E4`, `fn_8002A5A0`, `fn_8002A5D8`) have no evidence for
+    either side, so the cuts are not applied yet.
+
 ## 10. Verification counts were mistaken for new progress
 
 The 2026-11-12 Nu3d continuation exposed two separate problems. Short passes

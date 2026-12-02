@@ -292,7 +292,10 @@ See [the acceptance procedure](code_matching_workflow.md#per-tu-flag-investigati
 
 ### Stripped constant pools and TU starts
 
-`python3 tools/rodata_layout.py diff UNIT` compares a unit's built `.rodata` with its
+`python3 tools/rodata_anchors.py` ranks units with strict-only functions by the
+`.rodata` evidence retail holds for them (own span, header copy, `__FILE__`, neighbours)
+and proposes ranges for those without one; `regress OLD NEW` checks that no function's
+objdiff score fell. `python3 tools/rodata_layout.py diff UNIT` compares a unit's built `.rodata` with its
 retail range, item by item, and classifies each difference (`survey` runs it on every
 unit with strict-only functions; `gap` lists those functions). On the 2026-11-11 survey
 every affected unit has **stripped** bytes: the SN linker dead-strips unreferenced
