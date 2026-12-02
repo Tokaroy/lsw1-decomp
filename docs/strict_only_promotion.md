@@ -1,0 +1,67 @@
+# Strict-only promotion
+
+A **strict-only** function passes `verify_fn.py --strict-symbols` but scores below 100% in
+objdiff, so `matching_progress.py` does not count it. objdiff counts a literal only when it
+sits at its retail section-relative `.rodata` offset, so the function waits on its unit's
+`.rodata` layout, not on its code. Fixing the layout counts every strict-only function in
+the unit at once, without matching new code.
+
+**Measured rate.** The 2026-12-01 lead thread counted about 52 KB with this lane in seven
+PRs (#349–#358) in about two hours. In the same week, hillclimb hand-matching runs
+typically counted 0–1 functions each. Run this lane before hand-matching whenever
+`kickoff.py` lists strict-only bytes.
+
+## Loop
+
+1. **Rank.** Run `python3 tools/kickoff.py` (the `strict-only` lane line), or
+   `python3 tools/rodata_layout.py gap` for every unit, and
+   `python3 tools/rodata_promote.py boundaries` for wrong TU starts, ranked by bytes at
+   stake. Save the report before you change anything:
+   `cp build/GL5E4F/report.json work/report-before.json`.
+2. **Fix the TU boundaries first** (`boundaries`). A ProDG TU's `.rodata` is 8-aligned and
+   opens with a `VuMath.h` header copy (0x4C bytes). Read the output this way:
+   - *One header copy late*: the range starts 4 mod 8, and a copy ends right before it.
+     Move the `.rodata` start back to the copy, and carry the copy as a placeholder or with
+     `#include "numath/VuMath.h"`. Examples: gcutscn (#358), audio (#352).
+   - *Head belongs to the previous TU*: no copy at the start, and the first copy is inside
+     the range. The functions before that copy (the listed head functions) are the tail of
+     the previous TU; its `__FILE__` names often confirm it. Move `.text` and `.rodata` to
+     the copy, and move those functions into the previous unit's source or a new unit.
+     Example: terrain/HVQM4 (#355).
+   - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
+3. **Retail `.text` order.** Run `python3 tools/rodata_promote.py order UNIT --write`.
+   Pools are emitted in definition order. Placeholder chunks stay with the definition that
+   follows them.
+4. **Deferred inline functions.** When a run of functions has its strings at their
+   definitions but its code and float pools after everything else, mark them public
+   `inline` (`order UNIT --inline FN... --write`). Then fix what it reports: define each
+   one after all of its direct callers, and declare the prototypes in retail `.text` order.
+   See [build configuration](build_config.md#deferred-inline-functions).
+5. **Literals and placeholders.** Use literals instead of `extern lbl_` pool labels.
+   Generate `static const unk_<ADDR>` placeholders for stripped and asm-only pools with
+   `rodata_layout.py placeholders UNIT LO HI`. A string retail emits between a function's
+   strings and its float pool goes in a function-scope `static const char[]` at the end of
+   the body. Iterate with `python3 tools/rodata_layout.py diff UNIT` until the functions you
+   want sit at retail offsets.
+6. **Symbols.** A string symbol sized over several strings makes strict verification
+   report "MATCH (unverified references)". Shrink it to the string's own size, add
+   `data:string`, and add a symbol for each following string.
+7. **Gate.** Run `bash build.sh`, then
+   `python3 tools/rodata_promote.py gate UNIT --base work/report-before.json --markdown`.
+   It checks that the whole DOL is byte-identical, that no function's score fell, and that
+   every source function in the unit strict-verifies. It also lists the newly counted
+   functions and prints the PR evidence block. Ship only when it exits 0.
+8. **Ship.** Open one PR per unit and add a row to gap 9 in
+   [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
+
+## Pitfalls seen
+
+- Hoisting definitions can move a `#undef` above the bodies that use the macro. The call
+  then compiles as an implicit function call (gcutscn `GCUT_SAMPLE`). Leave directives in
+  place.
+- A public `inline` function defined before one of its callers is inlined into it, and
+  `__attribute__((noinline))` does not stop that. `order --inline` reports such callers.
+- A 4-mod-8 range with a retail double inside cannot match from the start of an object:
+  the boundary is wrong. Never pad around it.
+- Code at 100% that refers to an asm-only function's pool still needs that pool's bytes as
+  a placeholder at the asm function's position.

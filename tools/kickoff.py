@@ -355,7 +355,26 @@ def gather(sweep_dir: Path, remote: bool) -> dict:
             "checkout": checkout_state(), "sweep_dir": sweep_dir, "rows": rows,
             "sweep": sweep_status(rows, meta, mtime), "meta": meta, "ready": ready,
             "ready_error": ready_error, "owned": owned, "units": units,
-            "blockers": read_blockers(BLOCKERS), "records": sb.compare(), "worktrees": worktree_summary()}
+            "blockers": read_blockers(BLOCKERS), "records": sb.compare(), "worktrees": worktree_summary(),
+            "strict_only": strict_only_state()}
+
+
+def strict_only_state() -> dict | None:
+    """Strict-only bytes waiting on `.rodata` layout, by unit, plus wrong-TU-start leads.
+
+    None when the build report is missing or the tools fail; kickoff must not depend on it.
+    """
+    try:
+        import rodata_layout as rl
+        import rodata_promote as rp
+        if not rl.REPORT.is_file():
+            return None
+        units = rl.group(rl.gap_rows())
+        leads = {r["unit"] for r in rp.boundary_rows()}
+    except Exception:  # noqa: BLE001 - a lane hint, never a kickoff failure
+        return None
+    return {"bytes": sum(u["bytes"] for u in units), "functions": sum(len(u["functions"]) for u in units),
+            "units": [(u["unit"], u["bytes"], u["unit"] in leads) for u in units[:3]]}
 
 
 def plan_status(remote: bool) -> dict:
@@ -453,6 +472,11 @@ def lane_table(state: dict) -> tuple[list[str], dict, dict | None, dict | None]:
     filt = "" if ready is not None else " (unfiltered: ready list unavailable)"
     if state["rows"] is None:
         filt = " (no sweep yet)"
+    so = state.get("strict_only")
+    if so:
+        top = ", ".join(f"{u} {b:,}" + (" (wrong TU start)" if lead else "") for u, b, lead in so["units"])
+        lines.append(f"  strict-only  {so['functions']} fn, {so['bytes']:,} B verified but not counted; top {top}"
+                     f"  ->  docs/strict_only_promotion.md (python3 tools/rodata_promote.py boundaries)")
     lines.append(f"  near-misses  {len(near)} fn, {near_lane['bytes']:,} B at >=90%{filt}; top {units_of(near)}"
                  f"  ->  python3 tools/sweep_permute.py --apply, or python3 tools/kickoff.py --start-lane near-misses --off-plan REASON")
     hint = (f"python3 tools/score_fn.py {drafts[0]['name']} {drafts[0]['source']} "

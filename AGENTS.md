@@ -10,6 +10,10 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
 - Run `python3 tools/kickoff.py` first: it reports checkout, sweep and sibling-worktree state
   (`worktree_cleanup.py --audit` has the detail) and names the plan's next unclaimed item;
   `--start --item ID` claims it and records the baseline.
+- **Promote strict-only bytes first.** When kickoff's `strict-only` line lists units, follow
+  [strict-only promotion](docs/strict_only_promotion.md) before hand-matching: retail-evidenced
+  TU boundaries and `.rodata` order count whole units at once and ran at about 25 KB per hour,
+  far above plan-item hand-matching.
 - **Work the plan's next item** ([strategy](docs/strategy.md), [`config/plan.toml`](config/plan.toml)).
   Go off plan only when Ellie asks, when a tooling fix unlocks more plan bytes than the item,
   or when Dolphin runtime evidence is asked for or needed to settle an ambiguity; state the

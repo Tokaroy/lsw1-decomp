@@ -342,7 +342,7 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #354 | `audio`: every source definition in retail `.text` order; placeholders for the pools of asm-only `fnAudioSample`/`fn_8006A6C8` and stripped strings; `fn_8006DDC4`'s `__FILE__` and message, and `fnAudioSample`'s shared `".wav"`, as named file-scope strings; literals instead of extern pool labels; `0.5f`/`15.0f` first-use order in `fn_8006B328`; retail's own `lbl_801BB464` label in `fn_8006D1BC` | +11,980 | 304 / 164,276 B → 290 / 152,296 B (main after #344) |
 | #355 | `terrain`: new unit `auto/nufmv/ngc/HVQM4PlayerEx_2.c` takes `.text` `0x80049DC0..0x8004C118` and `.rodata` `0x80194C0C..0x80194C48` (terrain now starts at `ReadTerrain` and its `VuMath.h` copy, which makes every retail double 8-aligned in the object); terrain definitions in retail `.text` order; `ReadTerrain`'s strings and `__FILE__` as named file-scope strings; placeholders for asm-only and stripped pools; literals instead of extern pool labels | +9,164 | 168 / 92,268 B → 157 / 83,104 B (main after #354) |
 | #356 | `apimenu`: 19 functions counted via retail `.rodata` order | +6,896 | |
-| this PR | `gcutscn`: `ps2dma`/`gcutscn` `.rodata` boundary at the `VuMath.h` copy `0x80193040` (was `0x8019308C`, 4 mod 8, exactly one 0x4C copy late); definitions in retail `.text` order, with the 48 functions retail emits after `fn_8003EF38` marked `inline` so GCC defers them ([deferred inline functions](build_config.md#deferred-inline-functions)); placeholders for asm-only and stripped pools; over-sized string symbols split | +9,244 | 138 / 76,208 B → 123 / 66,964 B (main after #356) |
+| #358 | `gcutscn`: `ps2dma`/`gcutscn` `.rodata` boundary at the `VuMath.h` copy `0x80193040` (was `0x8019308C`, 4 mod 8, exactly one 0x4C copy late); definitions in retail `.text` order, with the 48 functions retail emits after `fn_8003EF38` marked `inline` so GCC defers them ([deferred inline functions](build_config.md#deferred-inline-functions)); placeholders for asm-only and stripped pools; over-sized string symbols split | +9,244 | 138 / 76,208 B → 123 / 66,964 B (main after #356) |
 
 Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
 objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of
@@ -350,6 +350,18 @@ unmatched `fn_800A2498`, `fn_800AC8C8` and `NuHGobjRndrMtxDwa`. `sn_vfprintf`
 (10,040 B) now has its range (evidence in [SN runtime](build_config.md#sn-runtime));
 the strict-only baseline at `997f500` was 303 / 174,196 B. Next step: the
 same `VuMath.h`/`__FILE__` evidence pass over the remaining range-less units.
+
+**Promotion workflow (2026-12-02).** The lane above was run by hand: a boundary was found by
+reading hex dumps, definitions were reordered with throwaway scripts, and each PR's gate was
+four commands (whole-image compare, `regress`, strict verification of every function, newly
+counted list). `tools/rodata_promote.py` now does each step: `boundaries` lists every
+wrong TU start (one `VuMath.h` copy late, or a head that belongs to the previous TU) ranked
+by strict-only bytes in about 7 s; `order UNIT --write [--inline FN...]` puts definitions in
+retail `.text` order and checks deferred-inline caller order; `gate UNIT --base OLD
+--markdown` runs the whole gate in one command and prints the PR evidence. Before → after:
+boundary leads by hand → 32 ranked rows (13 with strict-only bytes at stake); gate 4 commands → 1. `kickoff.py` lists the
+strict-only lane and its top units. Playbook: [strict-only promotion](strict_only_promotion.md).
+Tests: `tests/test_rodata_promote.py`.
 
 `tools/rodata_anchors.py` runs that pass. For every unit with strict-only functions, it
 reports the unit's own reference span, its link-order neighbour bounds, the `VuMath.h`
