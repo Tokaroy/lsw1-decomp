@@ -14650,3 +14650,37 @@ void KaminoEReset(void)
         }
     }
 }
+
+struct Fn800C3A24Entry {
+    const char *name;
+    u8 pad04[8];
+    f32 phase;
+    s16 state10;
+    s16 state12;
+};
+
+void fn_800C3A24(s32 *table)
+{
+    s32 i = 0;
+
+    if (*table != 0) {
+        struct Fn800C3A24Entry *entry = (void *)table;
+        s32 *special = lbl_803EAD24;
+
+        do {
+            if (fn_800130F4(special) != 0) {
+                fn_80013200(special, 0);
+                entry->state12 = 0;
+                entry->state10 = 0;
+                if (lbl_80409410->unk198 == 0x4D) {
+                    entry->phase = ((f32)((i / 2) & 1) * 0.1f + 2.5f) + (f32)(i & 1) * 0.1f;
+                } else {
+                    entry->phase = (f32)i * 0.1f;
+                }
+            }
+            entry++;
+            special += 3;
+            i++;
+        } while (entry->name != NULL);
+    }
+}

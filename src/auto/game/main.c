@@ -1996,3 +1996,119 @@ void fn_800A1FF0(void) {
         *a = (*a + 0xF) & ~0xF;
     }
 }
+
+void fn_8006E00C(void);
+void fn_8006E094(void);
+void fn_8009E310(void);
+extern f32 lbl_8019EAA0[];
+extern f32 lbl_8019EAA4[];
+extern f32 lbl_8019EAA8[];
+extern s32 lbl_80408ECC;
+extern s32 lbl_80408F24;
+extern s32 lbl_80408F2C;
+extern s32 lbl_80408F50;
+extern s32 lbl_80408F54;
+extern f32 lbl_8040993C;
+extern s32 lbl_80409944;
+extern s32 lbl_8040AF90;
+extern s32 lbl_8040AF94;
+
+static inline f32 main_reset_transition(void)
+{
+    u8 order[16] = {4, 2, 5, 3, 0, 6, 1, 7, 5, 3, 4, 2, 1, 7, 0, 6};
+
+    fn_80037170();
+    return lbl_8040A63C = 0.0f;
+}
+
+void fn_8009E8B4(void)
+{
+    s32 state = fn_800B2ED4();
+    s32 initialLevel;
+    register s32 level asm("r9");
+    s32 index;
+    s32 active;
+    s32 inLevel;
+    f32 blend;
+    f32 resetBlend;
+
+    if (lbl_80408F20 != 0) {
+        if (lbl_8040AF74 < lbl_8019EAA0[0]) {
+            if (lbl_8040A628 == lbl_8040A62C) {
+                AXFXSetHooks(0xF00, lbl_8040A62C, lbl_8019EAA0[0]);
+            } else {
+                fn_80027668(0xF00, lbl_8040A628, lbl_8040A62C, lbl_8019EAA0[0]);
+            }
+            if (lbl_80408F50 == 0) {
+                fn_800B4A88(lbl_8019EAA0[0] - lbl_8040AF74);
+            }
+        } else {
+            AXFXSetHooks(0x300, 0, lbl_8019EAA0[0]);
+        }
+    }
+    if (lbl_80408F2C != 2) {
+        if (lbl_80408F14 != 0 && lbl_80408F00 > lbl_8019EAA4[0] &&
+            lbl_80408F04 < lbl_8019EAA8[0] && lbl_80408F28 != 0) {
+            fn_8009E310();
+        } else if (lbl_80408F20 != 0 && lbl_80408F28 != 0 && lbl_80408F54 == 0) {
+            fn_8009E6FC();
+        }
+    }
+    if ((lbl_8040912C != 0 && lbl_80408F24 == 0) || lbl_80408F2C != 0) {
+        resetBlend = main_reset_transition();
+        if (lbl_8040912C != 0) {
+            fn_8006E00C();
+        }
+        if (lbl_80408F2C != 1) {
+            lbl_80408F20 = 1;
+        }
+        if (lbl_80408ECC != 0) {
+            lbl_8040993C = resetBlend;
+        }
+    }
+    inLevel = lbl_8040912C;
+    if (inLevel == 0 && lbl_80408F24 != 0) {
+        lbl_80408F20 = inLevel;
+        fn_8006E094();
+    }
+    lbl_80408F24 = lbl_8040912C;
+    if (lbl_8040AF64 != -1 && (lbl_8040AF90 != 0 || lbl_80409944 != 0 || lbl_8040AF94 != 0)) {
+        goto enable;
+    }
+    initialLevel = lbl_804093B0;
+    level = initialLevel;
+    /* Keep the first comparison on the original level load. */
+    asm("" : "+r"(level));
+    if (initialLevel == 0x7E) {
+        goto enable;
+    }
+    if (level == 0x7D && lbl_8040AF98 != 0x14) {
+        goto enable;
+    }
+    if (level == 0x7B) {
+        index = *(s32 *)((u8 *)lbl_80409410 + 0x19C);
+        if (index != -1 && (lbl_801DC074[index].lo & 4)) {
+            goto enable;
+        }
+    }
+    blend = lbl_8040AF74;
+    if (blend > lbl_8019EAA8[0] && blend < lbl_8019EAA0[0]) {
+        goto enable;
+    }
+    if ((u32)(state - 2) > 9) {
+        active = 0;
+        goto set_active;
+    }
+    if (lbl_8040912C == 0) {
+        goto finish;
+    }
+enable:
+    active = 1;
+set_active:
+    lbl_80408F20 = active;
+finish:
+    if (lbl_80408EB4 != 0) {
+        lbl_80408F20 = 0;
+    }
+    lbl_80408F2C = 0;
+}

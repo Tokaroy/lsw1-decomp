@@ -956,3 +956,198 @@ s32 fn_8009098C(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
     }
     return 1;
 }
+
+s32 fn_800902C0(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
+{
+    struct nuvec_s *pa = (struct nuvec_s *)&a->positionX;
+    struct nuvec_s *pb = (struct nuvec_s *)&b->positionX;
+    struct nuvec_s dir;
+    struct nuvec_s va;
+    struct nuvec_s vb;
+    struct nuvec_s avg;
+    s32 touching;
+    f32 f, ra, rb;
+    f32 speed_a, speed_b, k;
+
+    if ((a->contactMask & b->identityMask) || (b->contactMask & a->identityMask)) {
+        touching = 1;
+    } else {
+        touching = 0;
+    }
+    a->contactMask |= b->identityMask;
+    b->contactMask |= a->identityMask;
+    f = a->mass + b->mass;
+    if (f > 0.0f) {
+        ra = 2.0f * (a->mass / f);
+        rb = 2.0f - ra;
+    } else {
+        ra = rb = 1.0f;
+    }
+    if (!touching) {
+        if (a->flags208 & 0x80) {
+            return 2;
+        }
+        if (b->flags208 & 0x80) {
+            return 2;
+        }
+        NuVecSub(&dir, pb, pa);
+        NuVecNorm(&dir, &dir);
+        speed_a = NuFsqrt(a->velocityX * a->velocityX + a->velocityY * a->velocityY + a->velocityZ * a->velocityZ);
+        if (speed_a == 0.0f) {
+            f = 0.0f;
+        } else {
+            f = 1.0f / speed_a;
+        }
+        va.x = a->velocityX * f;
+        va.y = a->velocityY * f;
+        va.z = a->velocityZ * f;
+        speed_b = NuFsqrt(b->velocityX * b->velocityX + b->velocityY * b->velocityY + b->velocityZ * b->velocityZ);
+        if (speed_b == 0.0f) {
+            f = 0.0f;
+        } else {
+            f = 1.0f / speed_b;
+        }
+        vb.x = b->velocityX * f;
+        vb.y = b->velocityY * f;
+        vb.z = b->velocityZ * f;
+        {
+            f32 first_dot;
+            f32 second_dot;
+
+            first_dot = NuVecDot(&va, &dir);
+            second_dot = NuVecDot(&vb, &dir);
+            f = first_dot * speed_a;
+            va.x = dir.x * f;
+            va.y = dir.y * f;
+            va.z = dir.z * f;
+            f = second_dot * speed_b;
+            vb.x = dir.x * f;
+            vb.y = dir.y * f;
+            vb.z = dir.z * f;
+        }
+        if ((a->flags20C & 0x40000000) && !(b->flags20C & 0x40000000)) {
+            b->velocityX += (va.x - vb.x) * ra * 2.0f;
+            b->velocityY += (va.y - vb.y) * ra * 2.0f;
+            b->velocityZ += (va.z - vb.z) * ra * 2.0f;
+        } else if (!(a->flags20C & 0x40000000) && (b->flags20C & 0x40000000)) {
+            a->velocityX += (vb.x - va.x) * rb * 2.0f;
+            a->velocityY += (vb.y - va.y) * rb * 2.0f;
+            a->velocityZ += (vb.z - va.z) * rb * 2.0f;
+        } else {
+            a->velocityX += (vb.x - va.x) * rb;
+            a->velocityY += (vb.y - va.y) * rb;
+            a->velocityZ += (vb.z - va.z) * rb;
+            b->velocityX += (va.x - vb.x) * ra;
+            b->velocityY += (va.y - vb.y) * ra;
+            b->velocityZ += (va.z - vb.z) * ra;
+        }
+        return 2;
+    }
+    if (!(a->flags208 & 0x80) && !(b->flags208 & 0x80)) {
+        avg.x = (a->velocityX + b->velocityX) * 0.5f;
+        avg.y = (a->velocityY + b->velocityY) * 0.5f;
+        avg.z = (a->velocityZ + b->velocityZ) * 0.5f;
+        if (pa->x != pb->x || pa->y != pb->y || pa->z != pb->z) {
+            NuVecSub(&dir, pb, pa);
+            NuVecNorm(&dir, &dir);
+            f = NuFsqrt(avg.x * avg.x + avg.y * avg.y + avg.z * avg.z);
+            if (f < lbl_80408DDC) {
+                f = lbl_80408DDC;
+            } else if (f > lbl_80408DE0) {
+                f = lbl_80408DE0;
+            }
+            k = 3.0f;
+            NuVecScale(&dir, &dir, f * (k / 2.1f));
+            if ((a->flags20C & 0x40000000) && !(b->flags20C & 0x40000000)) {
+                NuVecAdd((struct nuvec_s *)&b->velocityX, &avg, &dir);
+                NuVecAdd((struct nuvec_s *)&b->velocityX, &avg, &dir);
+            } else if (!(a->flags20C & 0x40000000) && (b->flags20C & 0x40000000)) {
+                NuVecSub((struct nuvec_s *)&a->velocityX, &avg, &dir);
+                NuVecSub((struct nuvec_s *)&a->velocityX, &avg, &dir);
+            } else {
+                NuVecSub((struct nuvec_s *)&a->velocityX, &avg, &dir);
+                NuVecAdd((struct nuvec_s *)&b->velocityX, &avg, &dir);
+            }
+        }
+    }
+    return 1;
+}
+
+struct aisight_s {
+    u8 pad0[8];
+    u64 matrix[64];
+    s32 i;
+    s32 j;
+    s32 mode;
+};
+
+extern const f32 lbl_8019DE2C[];
+extern const f32 lbl_8019DE30[];
+
+void fn_8008FCD0(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJECT_s **objsA,
+                 s32 countB, struct NUAPIOBJECT_s **objsB)
+{
+    struct NUAPIOBJECT_s *a, *b;
+    struct nuvec_s d;
+    f32 dist2, ra, rb;
+    s32 aSees, bSees;
+    s32 j0, i0;
+
+    if (sys == NULL || budget == 0 || countA == 0 || countB == 0) return;
+    if (sys->i >= countA) {
+        sys->i = 0;
+        sys->j++;
+    }
+    if (sys->j >= countB) sys->j = 0;
+    j0 = sys->j;
+    i0 = sys->i;
+    do {
+        /* Reload the target cursor separately from the saved starting index. */
+        s32 currentJ = ((volatile struct aisight_s *)sys)->j;
+        b = objsB[currentJ];
+        do {
+            a = objsA[sys->i];
+            NuVecSub(&d, (struct nuvec_s *)&a->collisionX, (struct nuvec_s *)&b->collisionX);
+            dist2 = d.x * d.x + d.y * d.y + d.z * d.z;
+            ra = a->unk234 + b->unk244;
+            rb = b->unk234 + a->unk244;
+            if (a->flags20C & 0x400000) aSees = 1;
+            else if (((a->flags20C & 0x20000) || (b->flags20C & 0x20000))
+                     && ((s32)(sys->matrix[a->sightIndex] >> b->sightIndex) & 1) && dist2 < ra * ra) aSees = 1;
+            else if (dist2 < ra * ra && -d.y < a->unk23C && -d.y > a->unk240) aSees = 1;
+            else aSees = 0;
+            if (b->flags20C & 0x400000) bSees = 1;
+            else if (((b->flags20C & 0x20000) || (a->flags20C & 0x20000))
+                     && ((s32)(sys->matrix[b->sightIndex] >> a->sightIndex) & 1) && dist2 < rb * rb) bSees = 1;
+            else if (dist2 < rb * rb && d.y < b->unk23C && d.y > b->unk240) bSees = 1;
+            else bSees = 0;
+            if (aSees | bSees) {
+                if (sys->mode < 0 || (b->flags20C & 0x200000) || (a->flags20C & 0x200000)) {
+                    if (aSees) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
+                    else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+                    if (bSees) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
+                    else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                } else if (fn_8008FB18((struct nuvec_s *)&b->collisionX, &d, lbl_8019DE2C[0], lbl_8019DE30[0], NULL) == NULL) {
+                    if (aSees) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
+                    else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+                    if (bSees) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
+                    else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                } else {
+                    if (aSees && (a->flags20C & 0x200000)) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
+                    else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+                    if (bSees && (b->flags20C & 0x200000)) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
+                    else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                }
+            } else {
+                sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+            }
+            sys->i++;
+            if (--budget == 0) return;
+            if (i0 == sys->i && j0 == sys->j) return;
+        } while (sys->i < countA);
+        sys->i = 0;
+        sys->j++;
+        if (sys->j >= countB) sys->j = 0;
+    } while (i0 != sys->i || j0 != sys->j);
+}

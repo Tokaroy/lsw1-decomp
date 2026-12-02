@@ -402,7 +402,7 @@ void fn_80109458(u8 *arg0) {
     }
 }
 
-s32 fn_80107BFC(void *, void *, s32);
+void fn_80107BFC(u8 *, u8 *, const char *);
 extern s32 lbl_8040B18C;
 
 void DebugMenu_HandleEntry3(u8 *arg0) {
