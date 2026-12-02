@@ -3423,6 +3423,22 @@ function = "fn_800622F0"
 reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
 
 [[parked]]
+function = "fn_800A5DBC"
+reason = "best 164/236: mismatch (insn count equal 236; and-mask r7 hoist, i-- loop cmp order, 0.0f compare reg, cr7 flag); tried 175 s permuter burst (no gain; arg0 lands in r28 vs target r29, live set differs); next: reorder locals cur/f31/a/b and compute pkt after the first condition"
+
+[[parked]]
+function = "fn_800A55D4"
+reason = "best 185/282 insns (85%+): reg alloc/prologue order (stmw r20 vs r19, hoisted addi temps, sp8 addr in r23); tried for-loop+break (188 but 296 insns) and 170 s permuter burst (best adds bogus obj+0x33C store); next: drop one live temp (def/slot reuse or recompute obj+0x64) and match the bne-to-increment loop shape; needs unprototyped memset"
+
+[[parked]]
+function = "fn_800A647C"
+reason = "best 116/316: stack frame/reg alloc (needs r25-r31 saved, obj in r30), planes use vel ptr CSE; next: tune local layout, float temp ordering, permuter"
+
+[[parked]]
+function = "ResetAICreature"
+reason = "best 189/349 insns: frame 0x68 vs 0x48 and 3 extra saved regs (reduce locals; vec copy via regs, v/zero stack layout); next: restructure locals, permuter"
+
+[[parked]]
 function = "fn_800D05E0"
 reason = "best 103/116 in five ProDG candidates; the box scan coalesces the scene pointers and the final 64-slot scan uses CTR with an updating pointer; next: vary the lifetime of the slot index independently of the address induction and inspect pre-reload RTL for the two scene copies"
 
