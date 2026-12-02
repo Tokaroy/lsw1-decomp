@@ -3405,3 +3405,7 @@ reason = "best 587/1201 exact from a 267/1201 refreshed sweep seed; typed stack 
 [[parked]]
 function = "fn_80098D48"
 reason = "best 954/2214 exact from an 821/2214 refreshed sweep seed; byte buffers and stack-resident parsed floats remove 18 spurious FPR saves, but the frame is 0x248 versus retail 0x238; next: model one float parse with an inline helper and an explicit output pointer, then compare the store/reload at 80098FFC before applying the shape to other fields"
+
+[[parked]]
+function = "edobjConvertPathToAnim"
+reason = "best 1154/1604 (1604/1604 insns, exact -0x58 frame): r26-r29 cyclic regalloc shift and stfsx/add swap on animkeys[i].time across 6 curve loops (ch2 z negates middle diff and key->d); next: match animkeys[i].time store-before-add pattern and r26/r27/r28 live range order at entry"
