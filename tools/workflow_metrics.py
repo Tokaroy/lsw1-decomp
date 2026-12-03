@@ -259,6 +259,12 @@ def measure(segments: list[Segment], all_runs: dict[str, list[dict]] | None = No
         for n in converted(stats):
             conv_names.append(n)
             conv_bytes += stats[n]["target"] * 4
+        for e in s.events:  # promotions: functions the report newly counts (sprint_finish)
+            if e.get("kind") == "finish":
+                for n, size in (e.get("counted") or {}).items():
+                    if n not in conv_names:
+                        conv_names.append(n)
+                        conv_bytes += size
         gain += sum(f["best_exact"] - f["first_exact"] for f in stats.values() if f["first_exact"] is not None)
         for n in unfinished(stats):
             count, exact = distinct_candidates(stats[n])
@@ -413,7 +419,7 @@ def run_rows(runs: dict[str, list[dict]], since=None, until=None) -> list[dict]:
     rows = []
     for run_id, events in runs.items():
         seg = Segment.of(run_id, events, since, until)
-        if not seg.scores():
+        if not seg.scores() and not any(e.get("counted") for e in seg.events if e.get("kind") == "finish"):
             continue
         m = measure([seg], runs)
         rows.append({"run_id": run_id, "model": seg.start.get("model"), "item": seg.start.get("item"),

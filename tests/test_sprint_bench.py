@@ -55,6 +55,14 @@ class BenchTests(unittest.TestCase):
         rows = sb.compare(out.parent)
         self.assertEqual(rows[0]["model"], "model-x")
 
+    def test_promotion_yield_per_hour(self):
+        sb.start("m", "run4", launched_at=None, now=1000, lane="strict-only", unit="u")
+        out = sb.finish({"verified": 3, "verified_bytes": 920, "new_verified": 0, "new_verified_bytes": 0,
+                         "counted": {"f": 920}, "counted_bytes": 920, "yield_bytes": 920, "active_seconds": 1800})
+        row = sb.compare(out.parent)[0]
+        self.assertEqual((row["new_verified_bytes_per_active_hour"], row["yield_bytes_per_active_hour"],
+                          row["counted_bytes"]), (0, 1840, 920))
+
     def test_lane_bytes_and_open_run(self):
         self.assertIsNone(sb.current_start())
         sb.start("m", "run3", launched_at=None, now=1000, lane="near-misses", unit="u")

@@ -81,12 +81,13 @@ def snapshot() -> dict:
     pct = m.get("matched_code_percent")
     # Every function already matched (100% in objdiff) or strict-only at this snapshot: a
     # later strict verification of a name outside this set is new work (new_verified_names).
-    done = sorted({fn["name"] for unit in report.get("units", []) for fn in unit.get("functions", [])
-                   if fn.get("fuzzy_match_percent") == 100} | {r["name"] for r in gap})
+    counted = sorted({fn["name"] for unit in report.get("units", []) for fn in unit.get("functions", [])
+                      if fn.get("fuzzy_match_percent") == 100})
+    done = sorted(set(counted) | {r["name"] for r in gap})
     return {"functions": int(m["matched_functions"]), "code": int(float(m["matched_code"])),
             "code_percent": None if pct is None else float(pct),
             "strict_only_functions": len(gap), "strict_only_bytes": sum(r["size"] for r in gap),
-            "matched_names": done,
+            "matched_names": done, "counted_names": counted,
             "dol_sha1": hashlib.sha1(DOL.read_bytes()).hexdigest() if DOL.is_file() else None,
             "head": run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()}
 
@@ -351,6 +352,17 @@ def new_verified_names(base: dict | None, results: dict[str, bool]) -> list[str]
             if (not before[name] if name in before else name not in done)]
 
 
+def newly_counted(base: dict | None, snap: dict, names) -> list[str] | None:
+    """NAMES (this run's verified functions) that the report counts now (objdiff 100%) and did
+    not count at kickoff: a promotion's yield, attributed to this run's own functions so main
+    drift in the report delta is left out. None for a baseline without `counted_names`."""
+    before = (base or {}).get("counted_names")
+    if before is None:
+        return None
+    now, before = set(snap.get("counted_names") or ()), set(before)
+    return [n for n in names if n in now and n not in before]
+
+
 def symbol_sizes(names) -> dict[str, int]:
     """`.text` sizes from symbols.txt for NAMES (absent names are left out)."""
     want, sizes = set(names), {}
@@ -577,6 +589,15 @@ def main(argv=None) -> int:
                                     if new_names is not None else None)
     print("- New strict matches: " + (str(len(new_names)) if new_names is not None
                                      else "unknown (no complete strict baseline)"))
+    counted = newly_counted(base, snap, verified_names)
+    if counted is not None:
+        record["counted"] = symbol_sizes(counted)
+        record["counted_bytes"] = sum(record["counted"].values())
+        print(f"- Newly counted: {len(counted)} functions, {record['counted_bytes']:,} B of this run's "
+              "own functions (the report delta without main drift)")
+    if new_names is not None and counted is not None:
+        # Yield: bytes this run newly matched, strictly (a hand match) or in the report (a promotion).
+        record["yield_bytes"] = sum(symbol_sizes(set(new_names) | set(counted)).values())
     if base:
         record["code_bytes_delta"] = snap["code"] - base["code"]
     if timing.exists():

@@ -13,7 +13,7 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
 
 ## Loop
 
-1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only`. It takes the unit with
+1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only --model MODEL`. It takes the unit with
    the most strict-only bytes that no other checkout claims and the parked table below does not
    list, claims it, saves the objdiff report to `work/report-before-LEAF.json` and prints this
    loop's commands for the unit. It refuses when a tracked source or config file is newer

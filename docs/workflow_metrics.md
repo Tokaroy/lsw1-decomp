@@ -74,7 +74,9 @@ Metrics that need a field older logs lack read as **unknown**. Logs written befo
 counted from `since` (or the start event). Each gap is capped at the 15-minute sprint
 idle cap. A function is **converted** when its first score in the segment was not
 MATCH and a later one was. A function first scored as MATCH is a reverification, not
-new work. Function **bytes** are the target's instruction count × 4.
+new work. Function **bytes** are the target's instruction count × 4. A promotion is
+converted too: `sprint_finish.py` records the run's own functions that the report newly
+counts (objdiff 100%, absent at kickoff) with their sizes in the finish event's `counted`.
 
 | Metric | Definition and computation | Why it is actionable | Better |
 |---|---|---|---|
@@ -323,6 +325,25 @@ score-cache hit rate.
 kickoff's sweep command now covers the stale targets: `--all --unit U` per changed unit,
 `--all` after a header or sweep tool change. Before, it printed a plan-only sweep that
 covered 0 targets in stage s7-data. Tests: `tests/test_kickoff.py`, `tests/test_sweep.py`.
+
+## Promotion yield
+
+Strict-only promotions verify nothing new, so `new_verified_bytes` read 0 for them. The bench
+cache's two strict-only runs (`debris`, `cut`) showed 0 B/h, and `cut` had model `unknown`
+because the AGENTS.md command passed no `--model`. Now (2026-12-03):
+
+- `sprint_finish.py` records `counted_bytes`: this run's functions that the report counts
+  and the kickoff snapshot did not. That is the report delta attributed to the PR's own
+  functions, without main drift.
+- `yield_bytes` (new strict matches ∪ newly counted) feeds kickoff's lane rates,
+  `sprint_bench` `yield_bytes_per_active_hour` and this page's matched bytes.
+- A manual `kickoff.py --start` refuses a missing model.
+
+Before → after:
+
+- On the real report, the `creature` and `nucamera` promotions: 0 B → 1,576 B (620 + 956).
+- Parked `obstacle_2` `fn_800E2770`, still strict-only, stays out.
+- Runs recorded with model `unknown` → refused at start.
 
 ## Recording a change
 
