@@ -99,7 +99,11 @@ child-hour, compile errors 69% → 4%). Give them to every child and sprint.
    pointers formed from `&local`, float values the target reuses, literal floats versus
    rodata labels, and argument order. Every Opus fix that day was of this kind. Fix
    types and layout; do not tune registers or pad frames with scratch locals. Register
-   order is the last step, and only once the instruction stream matches.
+   order is the last step, and only once the instruction stream matches. For a near miss,
+   try the two fixes from 2026-12-03 first: read an embedded struct's fields through a
+   pointer to it when the target forms `addi rX, rBASE, 0xN` and reads `0x0(rX)` (#402), and
+   add `asm("" : "+f"(x));` after a float assignment that the draft folds or moves (#403).
+   The sweep tries both as `embedded_bases` and `float_barriers`.
 2. **Diff by asm block.** Use `score_fn.py --diff-json` and walk the first block it
    names. The `first mismatch` line is the same `!!` row as `--diff`. The ranges under
    it are objdiff's alignment (opcode, register, immediate, branch, relocation, symbol,
