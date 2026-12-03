@@ -260,9 +260,13 @@ auto/nusound3/ngc/NGCStreaming2.c:
 	.text       start:0x80047384 end:0x80048348
 	.rodata     start:0x80194498 end:0x80194570
 
+auto/nufmv/ngc/nufmvmtl_2.c:
+	.text       start:0x80048348 end:0x80048528
+	.rodata     start:0x80194570 end:0x801945D8
+
 auto/nufmv/ngc/nufmvmtl.c:
-	.text       start:0x80048348 end:0x80049AFC
-	.rodata     start:0x80194570 end:0x80194B0C
+	.text       start:0x80048528 end:0x80049AFC
+	.rodata     start:0x801945D8 end:0x80194B0C
 
 auto/nufmv/ngc/HVQM4PlayerEx.c:
 	.text       start:0x80049AFC end:0x80049DC0
