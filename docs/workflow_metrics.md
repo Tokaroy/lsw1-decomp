@@ -287,6 +287,26 @@ edits; before, each needed a manual split plus per-piece `order`, placeholder an
 [parked table](strict_only_promotion.md)). A failing run restores every file and the DOL;
 tested on an earlier nufmvmtl failure. Tests: `tests/test_rodata_place.py`.
 
+## Automatic alias repair
+
+`rodata_promote.py place` now repairs the alias-blocked class: retail names an interior label
+`TY` that the build reaches as `BY+K`, and other sources spell `TY`. It tries per-use spellings:
+base offset, pointer local, separate extern, overlay read and rebase. It keeps one only when
+objdiff rises, no function falls and the function strict-verifies. The metric is the rows of
+the parked alias table that clear their gate.
+
+| Row | Spellings tried | Result |
+|---|---|---|
+| creature `fn_800AB534` | 3 | **cleared**: use 3 as base offset from `lbl_8040907F`, gate exit 0, +620 B |
+| nucamera `fn_80023628` | 1 | **cleared**: use 1 as base offset from `lbl_803132B4`, 100% |
+| podrace_5 `fn_8014D7C8` | 16 | 156/158 strict at best (one `lis` scheduled late) |
+| main, nurndr, saveload, levels_3, ngc_video, obstacle_2 | 6–264 | the schedule changes |
+
+Before: 0/9 rows cleared automatically. After: **2/9**. A dry run takes 25–150 s per row
+(0.15 s compile, about 25 ms objdiff and 1 s strict verify per candidate). The seven
+remaining rows need scheduling changes beyond spelling; podrace_5 is a permuter candidate.
+Tests: `tests/test_rodata_place.py`.
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value

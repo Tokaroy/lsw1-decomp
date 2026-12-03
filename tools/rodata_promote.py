@@ -31,8 +31,10 @@ best (docs/strict_only_promotion.md):
         at a function's retail pool and move the function (with its declarations) there,
         define a `.rodata` label over its stub or placeholder, add a dead initializer so
         the float pool follows retail's order, force <=8-byte constants out of `.sdata2`,
-        and merge an interior label nobody spells into its outer symbol. A candidate is
-        kept only if no function's score falls. Exit 0 when every target reaches 100%.
+        and merge an interior label nobody spells into its outer symbol. An interior label
+        that sources do spell (alias-blocked) gets per-use spellings: base offset, pointer
+        local, separate extern, overlay, rebase; one is kept only if the function still
+        strict-verifies. A candidate is kept only if no function's score falls. Exit 0 when every target reaches 100%.
         Run the gate afterwards (tools/rodata_place.py).
 
     python3 tools/rodata_promote.py words UNIT [LO HI] [--runs]

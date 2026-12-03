@@ -310,6 +310,12 @@ failure. socksys (+556 B) and nufmvmtl (+384 B) promote with 0 hand edits; the
 nuqfnt_ngc merge waits on boundary evidence
 ([metrics](workflow_metrics.md#automatic-tu-split-and-promotion)).
 
+**Automatic alias repair (2026-12-03).** `place` spells an alias-blocked access (retail names an
+interior label that other sources also name) as a base offset, pointer local, separate extern,
+overlay or rebase, and keeps a spelling only when the function strict-verifies. Two of the nine
+parked rows clear (creature, nucamera). The other seven change schedule with every spelling
+([metrics](workflow_metrics.md#automatic-alias-repair)).
+
 **nustring order (2026-11-30).** The referenced prefix is file-scope, not definition
 order of the later functions. `__FILE__` and `NuHexStringToI: Invalid character` are
 0x54 bytes, then `fn_800077E8`'s pool (`0.0f`, `1.0f`, `-1.0f`, `10.0f`, and the

@@ -267,6 +267,67 @@ s32 alloc(s32 n)
             self.assertFalse(made.exists())
 
 
+class AliasTests(unittest.TestCase):
+    SRC = """#include "types.h"
+extern s32 outer;
+extern u8 inner;
+#define OUT ((struct big_s *)&outer)
+
+void f(void)
+{
+    req.id = (u8)outer;
+    outer = -1;
+    g(((struct big_s *)&outer)->x, OUT->y);
+}
+"""
+
+    def test_pairs_come_from_same_address_relocations(self):
+        st = state()
+        st.symbols.update({"outer": (".sdata", 0x80409070), "inner": (".sdata", 0x80409073)})
+        t = [(0x10, 109, "inner", 0, 1), (0x20, 109, "outer", 0, 1)]
+        b = [(0x10, 109, "outer", 3, 1), (0x20, 109, "outer", 0, 1)]
+        with mock.patch.object(rpl, "function_relocs", side_effect=[t, b]):
+            self.assertEqual(rpl.alias_pairs(st, "f"), [("outer", "inner", 3)])
+
+    def test_spellings_cover_base_local_extern_overlay_and_rebase(self):
+        cands = dict(rpl.alias_spellings(self.SRC, "f", "outer", "inner", 3))
+        base = "(*(__typeof__(outer) *)((u8 *)&inner - 0x3))"
+        self.assertIn(f"req.id = (u8){base};", cands["alias outer use 1 as base-offset from inner (+0x3)"])
+        local = cands["alias outer use 1 through a pointer local at inner"]
+        self.assertIn(f"__typeof__(outer) *outer_at_inner = (__typeof__(outer) *)((u8 *)&inner - 0x3);", local)
+        self.assertIn("req.id = (u8)(*outer_at_inner);", local)
+        ext = cands["alias outer use 1: `(u8)outer` as a separate extern inner"]
+        self.assertIn("req.id = inner;", ext)
+        self.assertIn("outer = -1;", ext)
+        self.assertIn("req.id = (*(__typeof__((u8)outer) *)&inner);",
+                      cands["alias outer use 1: `(u8)outer` as an overlay read at inner"])
+        rebased = cands["alias outer use 1: `(u8)outer` as inner, the other uses rebased on it"]
+        self.assertIn("req.id = inner;", rebased)
+        self.assertIn(f"{base} = -1;", rebased)
+        # a bare whole-object store has no narrower access to rename
+        self.assertFalse(any(k.startswith("alias outer use 2:") for k in cands))
+
+    def test_parenthesised_cast_takes_the_outer_postfix(self):
+        src = self.SRC.replace("req.id = (u8)outer;", "e = ((struct big_s *)outer)->ents;")
+        labels = [label for label, _ in rpl.alias_spellings(src, "f", "outer", "inner", 3)]
+        self.assertIn("alias outer use 1: `((struct big_s *)outer)->ents` as a separate extern inner", labels)
+
+    def test_macro_uses_are_expanded_when_the_body_never_names_the_symbol(self):
+        src = self.SRC.replace("    req.id = (u8)outer;\n    outer = -1;\n    g(((struct big_s *)&outer)->x, OUT->y);",
+                               "    g(OUT->y);")
+        (label, text), *_ = rpl.alias_spellings(src, "f", "outer", "inner", 3)
+        self.assertIn("g(((struct big_s *)&(*(__typeof__(outer) *)((u8 *)&inner - 0x3)))->y);", text)
+        self.assertIn("#define OUT ((struct big_s *)&outer)", text)
+
+    def test_undeclared_inner_label_gets_an_extern(self):
+        src = self.SRC.replace("extern u8 inner;\n", "")
+        cands = dict(rpl.alias_spellings(src, "f", "outer", "inner", 3))
+        text = cands["alias outer use 1: `(u8)outer` as a separate extern inner"]
+        self.assertIn("extern __typeof__((u8)outer) inner;\n", text)
+        self.assertLess(text.index("extern __typeof__"), text.index("void f(void)"))
+        self.assertIn("extern u8 inner[];\n", cands["alias outer use 1 as base-offset from inner (+0x3)"])
+
+
 class AcceptTests(unittest.TestCase):
     def test_rejects_any_fall_and_needs_a_gain(self):
         before = {"t": 99.0, "o": 100.0, "[.rodata-0]": 90.0}

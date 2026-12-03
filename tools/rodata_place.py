@@ -246,8 +246,8 @@ class State:
 
 def load_state(unit: str) -> State:
     ranges = rl.split_ranges(unit)
-    if ".rodata" not in ranges:
-        raise SystemExit(f"{unit}: no .rodata range in splits.txt")
+    if ".rodata" not in ranges:  # alias repairs still apply
+        return State(unit, 0, 0, b"", {}, rl._symbol_sections())
     base, end = ranges[".rodata"][:2]
     data, names = rodata_bytes(target_obj(unit))
     return State(unit, base, end, data, names, rl._symbol_sections())
@@ -550,6 +550,181 @@ def repair_gap(st: State, src: str) -> list[tuple[str, str]]:
     return out
 
 
+def alias_pairs(st: State, fn: str) -> list[tuple[str, str, int]]:
+    """(BY, TY, K): the build reaches `BY+K` where retail names the interior label `TY`."""
+    t = function_relocs(target_obj(st.unit), fn)
+    b = function_relocs(built_obj(st.unit), fn)
+    if [x[:2] for x in t] != [x[:2] for x in b]:
+        return []
+    out: list[tuple[str, str, int]] = []
+    for (_, _, ty, ta, _), (_, _, by, ba, _) in zip(t, b):
+        if ty == by or ty not in st.symbols or by not in st.symbols:
+            continue
+        (ts, taddr), (bs, baddr) = st.symbols[ty], st.symbols[by]
+        if ts == bs and taddr + ta == baddr + ba and taddr > baddr and (by, ty, taddr - baddr) not in out:
+            out.append((by, ty, taddr - baddr))
+    return out
+
+
+def _postfix_end(text: str, i: int) -> int:
+    """End of the postfix expression (`[...]`, `.f`, `->f`) that starts with the name ending at I."""
+    while True:
+        m = re.match(r"\s*(?:\.|->)\s*[A-Za-z_]\w*", text[i:])
+        if m:
+            i += m.end()
+            continue
+        m = re.match(r"\s*\[", text[i:])
+        if not m:
+            return i
+        depth, j = 0, i + m.end() - 1
+        for j in range(j, len(text)):
+            depth += {"[": 1, "]": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+        else:
+            return i
+        i = j + 1
+
+
+_CAST_BEFORE = re.compile(r"\(\s*(?:(?:const|volatile|unsigned|signed|struct)\s+)*[A-Za-z_]\w*\s*\**\s*\)\s*$")
+
+
+def _declared(src: str, name: str) -> str | None:
+    """'array', 'object' or None for NAME's file-scope declaration in SRC."""
+    m = re.search(rf"^(?:extern|static)?[^;(\n]*\b{re.escape(name)}\b\s*(\[)?[^;\n]*;", src, re.M)
+    if not m:
+        return None
+    return "array" if m[1] else "object"
+
+
+def alias_spellings(src: str, fn: str, by: str, ty: str, k: int) -> list[tuple[str, str]]:
+    """Rewrites that make FN reach BY+K through TY: per use of BY, and for all uses at once.
+
+    base: `(*(__typeof__(BY) *)((u8 *)&TY - K))` in place of BY (the reloc names TY and the
+    other fields fold to TY-K+off); local: the same address in a pointer local; extern: the whole
+    access (`BY[N]`, `BY.f`, `(T)BY`) spelled as TY, with an extern of that type if the file has
+    none; overlay: the access read through `*(__typeof__(ACCESS) *)&TY`. The objdiff score and
+    the strict verifier decide which (if any) keeps retail's schedule.
+    """
+    span = _body_span(src, fn)
+    grp = function_group(src, fn)
+    if span is None or grp is None:
+        return []
+    lo, hi = span
+    body = src[lo:hi]
+    if not re.search(rf"\b{re.escape(by)}\b", body):
+        body = expand_macros(src, body, by)
+    uses = [m for m in re.finditer(rf"\b{re.escape(by)}\b", body)]
+    if not uses:
+        return []
+    kind = _declared(src, ty)
+    tref = f"{ty}[0]" if kind == "array" else ty
+    addr = f"((u8 *)&{ty} - 0x{k:X})"
+    base = f"(*(__typeof__({by}) *){addr})"
+    local = f"{by}_at_{ty}"
+    extern_ty = "" if kind else f"extern u8 {ty}[];\n"
+
+    def emit(new_body: str, decls: str = "", local_decl: bool = False) -> str:
+        if local_decl:
+            new_body = f"\n    __typeof__({by}) *{local} = (__typeof__({by}) *){addr};" + new_body
+        text = src[:lo] + new_body + src[hi:]
+        return text[:grp[1]] + decls + text[grp[1]:] if decls else text
+
+    def access(m: re.Match) -> tuple[int, int]:
+        end = _postfix_end(body, m.end())
+        cast = _CAST_BEFORE.search(body[:m.start()])
+        start = cast.start() if cast and not body[:m.start()].rstrip().endswith(("&", "*")) else m.start()
+        if cast and end == m.end() and body[:start].rstrip().endswith("(") and body[end:].lstrip().startswith(")"):
+            start = body[:start].rstrip().rindex("(")  # `((T *)BY)->f`: the access is the outer postfix
+            end = _postfix_end(body, body.index(")", end) + 1)
+        return start, end
+
+    out: list[tuple[str, str]] = []
+    sets = [[m] for m in uses] + ([uses] if len(uses) > 1 else [])
+    for ms in sets:
+        where = f"{by} use {uses.index(ms[0]) + 1}" if len(ms) == 1 else f"all {len(ms)} uses of {by}"
+
+        def sub(repl) -> str:
+            text, last = [], 0
+            for m in ms:
+                a, b = repl(m)
+                text += [body[last:a[0]], b]
+                last = a[1]
+            return "".join(text) + body[last:]
+
+        out.append((f"alias {where} as base-offset from {ty} (+0x{k:X})",
+                    emit(sub(lambda m: ((m.start(), m.end()), base)), extern_ty)))
+        out.append((f"alias {where} through a pointer local at {ty}",
+                    emit(sub(lambda m: ((m.start(), m.end()), f"(*{local})")), extern_ty, True)))
+        accs = [access(m) for m in ms]
+        if any(e == m.end() and s == m.start() for (s, e), m in zip(accs, ms)) and k:
+            continue  # a bare whole-object use has no narrower access to rename
+        exprs = [body[s:e] for s, e in accs]
+        if len(set(exprs)) > 1:
+            continue
+        expr = exprs[0]
+        decl = "" if kind else f"extern __typeof__({expr}) {ty};\n"
+        for spelled in dict.fromkeys([ty, tref]):
+            it = iter(accs)
+            out.append((f"alias {where}: `{expr}` as a separate extern {spelled}",
+                        emit(sub(lambda m: (next(it), spelled)), decl)))
+            if len(ms) == 1 and len(uses) > 1:
+                # rebase: this access names TY and every other use is TY-K (retail derives the
+                # outer base from the inner label's register, podrace_5's `subi r19, r28, 0xc`)
+                acc, parts, last = accs[0], [], 0
+                for m in uses:
+                    a, b = (acc, spelled) if m is ms[0] else ((m.start(), m.end()), base)
+                    parts += [body[last:a[0]], b]
+                    last = a[1]
+                out.append((f"alias {where}: `{expr}` as {spelled}, the other uses rebased on it",
+                            emit("".join(parts) + body[last:], decl)))
+        it = iter(accs)
+        out.append((f"alias {where}: `{expr}` as an overlay read at {ty}",
+                    emit(sub(lambda m: (next(it), f"(*(__typeof__({expr}) *)&{ty})")), extern_ty)))
+    return out
+
+
+def expand_macros(src: str, body: str, name: str) -> str:
+    """BODY with each object-like macro whose expansion names NAME written out in place."""
+    for m in re.finditer(rf"^#define[ \t]+([A-Za-z_]\w*)[ \t]+(.*\b{re.escape(name)}\b.*)$", src, re.M):
+        body = re.sub(rf"\b{m[1]}\b", lambda _: m[2].strip(), body)
+    return body
+
+
+MAX_CROSS = 600
+
+
+def repair_alias(st: State, src: str, fn: str) -> list[tuple[str, str]]:
+    """Single-pair spellings, then (for two interior labels of one symbol) one base-offset use per pair."""
+    out: list[tuple[str, str]] = []
+    pairs = alias_pairs(st, fn)
+    for by, ty, k in pairs:
+        out += alias_spellings(src, fn, by, ty, k)
+    if len(pairs) == 2 and pairs[0][0] == pairs[1][0]:
+        (by, t1, k1), (_, t2, k2) = pairs
+        span = _body_span(src, fn)
+        if span:
+            lo, hi = span
+            body = src[lo:hi]
+            uses = [m.span() for m in re.finditer(rf"\b{re.escape(by)}\b", body)]
+            combos = [(a, b) for a in uses for b in uses if a != b][:MAX_CROSS]
+            ext = "".join(f"extern u8 {t}[];\n" for t in (t1, t2) if not _declared(src, t))
+            grp = function_group(src, fn)
+            for a, b in combos:
+                parts = sorted([(a, f"(*(__typeof__({by}) *)((u8 *)&{t1} - 0x{k1:X}))"),
+                                (b, f"(*(__typeof__({by}) *)((u8 *)&{t2} - 0x{k2:X}))")])
+                new, last = [], 0
+                for (s0, e0), r in parts:
+                    new += [body[last:s0], r]
+                    last = e0
+                text = src[:lo] + "".join(new) + body[last:] + src[hi:]
+                if ext:
+                    text = text[:grp[1]] + ext + text[grp[1]:]
+                out.append((f"alias {by} uses {uses.index(a) + 1} and {uses.index(b) + 1} as base-offsets "
+                            f"from {t1} and {t2}", text))
+    return out
+
+
 def merge_candidates(st: State, fn: str) -> list[tuple[str, str, int]]:
     """(Y, X, k): retail reaches `Y`, the build `X+k` at the same address, and no source names Y."""
     t = function_relocs(target_obj(st.unit), fn)
@@ -635,6 +810,7 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
                 cands = repair_move(st, src, fn) + repair_order(st, src, fn)
                 cands = repair_header(st, src) + cands + repair_inline(st, src, fn)
                 cands += repair_define(st, src) + repair_sdata2(st, src) + repair_gap(st, src)
+                cands += repair_alias(st, src, fn)
                 for label, text in cands:
                     path.write_text(text)
                     if compile_unit(unit):
@@ -650,6 +826,12 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
                                 path.write_text(text)
                                 compile_unit(unit)
                     new = scores(unit)
+                    if _accepts(cur, new, targets) and label.startswith("alias ") \
+                            and rp.strict_results(unit, [fn])[fn] != "MATCH":
+                        path.write_text(src)
+                        compile_unit(unit)
+                        log(f"  no   {label}: {fn} {new.get(fn, 0):.3f}% but not a strict MATCH")
+                        continue
                     if _accepts(cur, new, targets):
                         log(f"  keep {label}: " + ", ".join(f"{n} {cur.get(n, 0):.3f} -> {new.get(n, 0):.3f}"
                                                            for n in targets if new.get(n) != cur.get(n)))
