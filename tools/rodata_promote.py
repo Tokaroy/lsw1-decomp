@@ -782,7 +782,7 @@ def head_unit_name(previous: str, taken: set[str]) -> str:
     return f"{previous}_{n}"
 
 
-def apply_split(plan: dict, write: bool, head_unit: bool = False) -> int:
+def apply_split(plan: dict, write: bool, head_unit: bool = False, names_out: list | None = None) -> int:
     unit = plan["unit"]
     pieces = plan["pieces"]
     units = ra.unit_order()
@@ -871,6 +871,8 @@ def apply_split(plan: dict, write: bool, head_unit: bool = False) -> int:
             continue
         dest.write_text(texts[n].rstrip("\n") + "\n")
         print(f"  wrote {dest.relative_to(rl.ROOT)}")
+    if names_out is not None:
+        names_out.extend(n for n in names if n != previous and (rl.ROOT / "src" / f"{n}{path.suffix}").exists())
     entries = []
     for n, (p, name) in enumerate(zip(pieces, names)):
         entries.append((name, tuple(p["text"]), tuple(p["rodata"])))
@@ -1210,6 +1212,10 @@ def main(argv=None) -> int:
     p.add_argument("--write", action="store_true", help="rewrite splits.txt, configure.py and the source")
     p.add_argument("--join", type=int, action="append", default=[], metavar="N",
                    help="keep piece N in the piece before it (repeatable)")
+    p.add_argument("--promote", action="store_true",
+                   help="write the split, then per piece drop the old placeholders and run literals, "
+                        "asm-pools and place; build, gate every piece and roll everything back "
+                        "unless the DOL stays identical and every gate passes")
     p.add_argument("--head-unit", action="store_true",
                    help="give a head without a header copy its own unit (PREVIOUS_N) instead of "
                         "appending it to the previous unit's source, whose types may clash")
@@ -1275,6 +1281,9 @@ def main(argv=None) -> int:
             path.write_text(text)
             print(f"wrote {path.relative_to(rl.ROOT)}")
         return 0
+    if args.cmd == "split" and args.promote:
+        import rodata_place as rpl
+        return rpl.promote_split(args.unit, args.join, args.head_unit)
     if args.cmd == "split":
         return apply_split(join_pieces(split_plan(args.unit), args.join), args.write, args.head_unit)
     if args.cmd == "asm-pools":

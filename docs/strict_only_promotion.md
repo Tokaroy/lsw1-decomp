@@ -46,6 +46,14 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
      built from the original splits: after a failed build, restore `splits.txt` and rebuild
      before splitting again (`split` refuses a target object whose `.text` size disagrees
      with `splits.txt`). Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
+     `split UNIT --promote` runs the whole pass: base build, `--write`, configure and
+     resplit, then per piece drop the old unit's placeholders and run `order`, `literals`,
+     `asm-pools` and `place --write`, build and `gate` every piece. It keeps the split only
+     when every gate exits 0 and a function is newly counted; otherwise it restores
+     `splits.txt`, `symbols.txt`, `configure.py` and the sources, deletes the new pieces and
+     rebuilds. `place` adds the `numath/VuMath.h` include for a piece whose `.rodata` opens
+     with the copy, stripped-word placeholders for retail runs the build never emits, and an
+     `inline` move for a public function whose strings precede its code (deferred inline).
    - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
 3. **Retail `.text` order.** Run `python3 tools/rodata_promote.py order UNIT --write`.
    Pools are emitted in definition order. Placeholder chunks stay with the definition that
@@ -120,7 +128,7 @@ The lane skips these units. Remove a row when its blocker is gone.
 | `auto/nu3d/ngc/nucamera` | `fn_80023628` is strict MATCH at 99.958%: retail loads `lbl_803132B4` inside the C-named `lbl_80313268`, so a merge would break the C name. Next: an `extern` for the +0x4C field. |
 | `auto/nu3d/ngc/ngc_video` | `fn_800350B8` is strict MATCH at 99.979%: retail loads `lbl_80407F8E`, the second half of the C-named `lbl_80407F8C`. Next: a separate `u16` extern for the half-word. |
 | `auto/game/creature` | `fn_800AB534` is strict MATCH at 99.968%: retail loads `lbl_8040907F`, byte 3 of the C-named `lbl_8040907C`. Next: a separate `u8` extern. |
-| `auto/nu3d/ngc/nuqfnt_ngc_2` | Four functions (732 B) are strict MATCH at 98.857–99.821%; their literals belong to one TU with `nudlistngc` and `nuqfnt_ngc`. Evidence: `lbl_80191CA4` is used by `nuqfnt_ngc` but sits inside `nudlistngc`'s data; the `0x80191D74` and `0x80191DD4` starts are 4 mod 8 while the range holds doubles at `DE8` and `E28`; a `VuMath.h` copy sits at `0x80191BBC`. Next: merge the three units into one TU over `.rodata` `0x80191BB0..0x80191E50` (the merged unit keeps asm `fn_8002B54C` and `fn_8002B978`). |
+| `auto/nu3d/ngc/nuqfnt_ngc_2` | Four functions (732 B) are strict MATCH at 98.857–99.821%; their literals belong to one TU with `nudlistngc` and `nuqfnt_ngc`. Evidence: `lbl_80191CA4` is used by `nuqfnt_ngc` but sits inside `nudlistngc`'s data; the `0x80191D74` and `0x80191DD4` starts are 4 mod 8 while the range holds doubles at `DE8` and `E28`; a `VuMath.h` copy sits at `0x80191BBC`. Next: merge the three units into one TU over `.rodata` `0x80191BB0..0x80191E50` (the merged unit keeps asm `fn_8002B54C` and `fn_8002B978`). `split --promote` (2026-12-03) did not take it: `nudlistngc` and `nuqfnt_ngc` own no `.rodata`, `0x80191AC4..0x80191DD4` has no owner, and a TU start at `0x80191BB0` conflicts with the header copy at `0x80191BBC` (4 mod 8) while the range holds doubles, so the boundary needs retail evidence (a symbol map or the PC build's object order) first. |
 | `auto/camera/socksys/socksys` | `fn_80093428` (556 B) is strict MATCH at 99.568%: the unit's `.text` holds three retail TU pieces, so its pool starts at the wrong place. Next: split at the pieces' `VuMath.h` copies (as `chris`, #390) and order each pool. |
 | `auto/nufmv/ngc/nufmvmtl` | `fn_800485EC` is strict MATCH at 99.688%: the unit holds three TU pieces with header copies, and the built `.rodata` is 0x18 B against retail's 0x59C. Next: split at the copies, then add stripped-pool placeholders. |
 | `auto/game/levels_7` | `split` cut `levels` at its six `VuMath.h` copies; `levels` … `levels_6` now match retail `.rodata` byte for byte. `levels_7` lacks 0x124 B of stripped data after its header; its only source function already matches, so no counted bytes wait on it. Next: a placeholder for the stripped words if a later function needs them. |

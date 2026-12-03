@@ -447,6 +447,109 @@ def repair_sdata2(st: State, src: str) -> list[tuple[str, str]]:
     return [(f"keep {', '.join(done)} in .rodata (section attribute)", text)] if done else []
 
 
+def repair_inline(st: State, src: str, fn: str) -> list[tuple[str, str]]:
+    """FN's retail pool comes before the pools of definitions above it: ProDG emits a public
+    `inline` function's strings at its definition but defers its code (step 4 of the loop).
+    Define FN `inline` before the first chunk whose retail pool follows FN's, and move the
+    file-scope prototypes it calls that are declared later to before it."""
+    import rodata_promote as rp
+    pool = retail_pool(st, fn)
+    grp = function_group(src, fn)
+    if not pool or grp is None or re.match(r"\s*(static|inline)\b", src[grp[1]:grp[2]]):
+        return []
+    at = pool[0][0] + st.base
+    per_fn, _ = rl.object_refs(target_obj(st.unit), st.base, st.symbols)
+    spots = [ph.start for ph in placeholders(src, st.retail, st.base) if ph.addr > at and ph.start < grp[1]]
+    for f, lst in per_fn.items():
+        offs = [a for a, _ in lst if st.base <= a < st.end]
+        g = function_group(src, f) if offs and f != fn else None
+        if g and min(offs) > at and g[1] < grp[1]:
+            spots.append(g[0])
+    if not spots:
+        return []
+    pos = min(spots)
+    body = src[grp[1]:grp[2]].strip("\n")
+    rest = src[:grp[0]] + src[grp[2]:]
+    used = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body))
+    protos = []
+    for m in re.finditer(r"^[A-Za-z_][^\n#{}=;]*\([^\n{}=;]*\)[ \t]*;[ \t]*\n", rest, re.M):
+        declared = set(re.findall(r"\b(\w+)\s*\(", m[0]))
+        if m.start() > pos and (declared & used) - {fn}:
+            protos.append(m)
+    for m in reversed(protos):
+        rest = rest[:m.start()] + rest[m.end():]
+    head = "".join(m[0] for m in protos) + src[grp[0]:grp[1]].strip("\n")
+    piece = (head.strip("\n") + "\n" if head.strip() else "") + "inline " + body
+    text = rest[:pos].rstrip("\n") + "\n\n" + piece + "\n\n" + rest[pos:].lstrip("\n")
+    return [(f"define {fn} inline before its retail pool successor (deferred code, strings first)", text)]
+
+
+VUMATH_COPY = b"../nu2api.legogc/numath/ngc/VuMath.h\0"
+
+
+def repair_header(st: State, src: str) -> list[tuple[str, str]]:
+    """Retail `.rodata` opens with the `VuMath.h` copy but the source does not include it (a
+    piece cut from a unit whose first TU had no copy): include it after the first include."""
+    if not st.retail.startswith(VUMATH_COPY) or '"numath/VuMath.h"' in src:
+        return []
+    line = '#include "numath/VuMath.h"\n'
+    # the header declares the error prologue; a file-scope prototype of its own would clash
+    src = re.sub(r"^(?:extern[ \t]+)?[^\n;{}()]*\(\s*\*\s*fn_80009948\s*\([^;{}]*\)\s*\)\s*\([^;{}]*\)\s*;[ \t]*\n",
+                 "", src, flags=re.M)
+    m = re.search(r"^#include [^\n]*\n", src, re.M)
+    text = src[:m.end()] + line + src[m.end():] if m else line + src
+    return [("include numath/VuMath.h (retail .rodata opens with its copy)", text)]
+
+
+def repair_gap(st: State, src: str) -> list[tuple[str, str]]:
+    """A retail word run the build does not emit at all (a stripped function's pool, or a TU
+    head after a split): a placeholder with those words. Positions, one candidate each: before
+    the definition that emits the built word where the run is missing, before the first
+    definition whose retail pool follows the run, before the first definition of the file (a
+    run at the TU start), and at the end of the file when nothing follows."""
+    import rodata_promote as rp
+    built, _ = rodata_bytes(built_obj(st.unit))
+    words = lambda d: [d[i:i + 4] for i in range(0, len(d) - len(d) % 4, 4)]  # noqa: E731
+    sm = difflib.SequenceMatcher(None, words(st.retail), words(built), autojunk=False)
+
+    def firsts(path):
+        per_fn, _ = rl.object_refs(path, st.base, st.symbols)
+        return {f: min(a for a, _ in lst) - st.base for f, lst in per_fn.items() if lst}
+    first, bfirst = firsts(target_obj(st.unit)), firsts(built_obj(st.unit))
+    first_def = next((n for c in rp.split_chunks(src) if (n := rp.definition_name(c))), None)
+    out = []
+    for op, a1, a2, b1, b2 in sm.get_opcodes():
+        if op != "delete":
+            continue
+        lo, hi = a1 * 4, a2 * 4
+        if re.search(rf"\bunk_{st.base + lo:08X}\b", src, re.I):
+            continue  # already a placeholder by that name: a move or trim is the repair
+        vals = [int.from_bytes(st.retail[o:o + 4], "big") for o in range(lo, hi, 4)]
+        text = render_placeholder(st.base + lo, vals)
+        names = [f for _, f in sorted((o, f) for f, o in bfirst.items() if o >= b1 * 4)[:1]]
+        names += [f for _, f in sorted((o, f) for f, o in first.items() if o >= hi)]
+        if lo == 0 and first_def:
+            names.append(first_def)
+        seen, found = set(), False
+        for f in names:
+            grp = function_group(src, f)
+            if grp is None:
+                continue
+            found = True
+            if grp[0] in seen:
+                continue
+            seen.add(grp[0])
+            new = src[:grp[0]].rstrip("\n") + "\n\n" + text + "\n\n" + src[grp[0]:].lstrip("\n")
+            out.append((f"placeholder for the unemitted retail run 0x{st.base + lo:08X}..0x{st.base + hi:08X} "
+                        f"before {f}", new))
+            if len(seen) == 3:
+                break
+        if not found:
+            out.append((f"placeholder for the unemitted retail run 0x{st.base + lo:08X}..0x{st.base + hi:08X} "
+                        "at the end", src.rstrip("\n") + "\n\n" + text + "\n"))
+    return out
+
+
 def merge_candidates(st: State, fn: str) -> list[tuple[str, str, int]]:
     """(Y, X, k): retail reaches `Y`, the build `X+k` at the same address, and no source names Y."""
     t = function_relocs(target_obj(st.unit), fn)
@@ -530,7 +633,8 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
             for fn in todo:
                 src = path.read_text()
                 cands = repair_move(st, src, fn) + repair_order(st, src, fn)
-                cands += repair_define(st, src) + repair_sdata2(st, src)
+                cands = repair_header(st, src) + cands + repair_inline(st, src, fn)
+                cands += repair_define(st, src) + repair_sdata2(st, src) + repair_gap(st, src)
                 for label, text in cands:
                     path.write_text(text)
                     if compile_unit(unit):
@@ -593,6 +697,111 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
         log(f"wrote {path.relative_to(ROOT)}" + (" and config/GL5E4F/symbols.txt" if syms_changed else "")
             + f"; next: bash build.sh && python3 tools/rodata_promote.py gate {unit} --base BEFORE.json")
     return 0 if not left else 2
+
+
+# --------------------------------------------------------------------------- TU split pipeline
+
+_ANY_PLACEHOLDER = re.compile(
+    r"\n*(?:/\* Retail \.rodata [^*]*\*/\n)?(?:static const u32[^=;{]*\bunk_\w+\[\d*\][^=;{]*= \{[^}]*\};"
+    r"|static inline const char \*unk_\w+_stub\(void\) \{[^}]*\})\n")
+
+
+def strip_placeholders(src: str) -> tuple[str, int]:
+    """SRC without its `unk_*` placeholders and filler stubs. After a split they describe the
+    old unit's layout; `asm-pools` and `place` regenerate the ones the pieces need."""
+    out, n = _ANY_PLACEHOLDER.subn("\n", src)
+    return out, n
+
+
+def build(log_name: str) -> bool:
+    log = ROOT / "work" / f"{log_name}.log"
+    log.parent.mkdir(exist_ok=True)
+    with log.open("w") as fh:
+        return subprocess.run(["bash", "build.sh"], cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT).returncode == 0
+
+
+def _tracked_snapshot(paths: list[Path]) -> dict[Path, str | None]:
+    return {p: (p.read_text() if p.exists() else None) for p in paths}
+
+
+def _restore(snap: dict[Path, str | None], created: list[Path]) -> None:
+    for p, text in snap.items():
+        if text is None:
+            p.unlink(missing_ok=True)
+        else:
+            p.write_text(text)
+    for p in created:
+        p.unlink(missing_ok=True)
+
+
+def promote_split(unit: str, joins: list[int] = (), head_unit: bool = False, log=print) -> int:
+    """Split UNIT at its header copies and promote every piece; keep it only if it gates and counts.
+
+    Steps: build for the base report; `split --write` (symbol shrinks included); per piece,
+    drop the old placeholders, then `order`, `literals`, `asm-pools` and `place --write`; `bash
+    build.sh`; `gate` for every piece. Any failed step, a changed DOL, a failed gate or no newly
+    counted function rolls splits.txt, symbols.txt, configure.py and the sources back and
+    rebuilds.
+    """
+    import rodata_promote as rp
+    leaf = unit.rsplit("/", 1)[-1]
+    if not build(f"split-{leaf}-before"):
+        log("error: the build fails before the split; see work/split-*-before.log")
+        return 1
+    base = ROOT / "work" / f"split-{leaf}-before.json"
+    base.write_text(rl.REPORT.read_text())
+    src_dir = rp.source_path(unit).parent
+    before_files = set(src_dir.iterdir())
+    cfg = ROOT / "configure.py"
+    snap = _tracked_snapshot([rl.SPLITS, rl.SYMBOLS, cfg, *sorted(p for p in before_files if p.is_file())])
+    ok = False
+    try:
+        names: list[str] = []
+        if rp.apply_split(rp.join_pieces(rp.split_plan(unit), list(joins)), True, head_unit, names) != 0:
+            return 1
+        subprocess.run(["python3", "configure.py"], cwd=ROOT, capture_output=True, check=True)
+        if resplit():
+            log("error: dtk split failed after the split")
+            return 1
+        for piece in names:
+            path = rp.source_path(piece)
+            text, n = strip_placeholders(path.read_text())
+            path.write_text(text)
+            log(f"{piece}: dropped {n} old placeholders")
+            if compile_unit(piece) is None:
+                rp.main(["order", piece, "--write"])
+                if compile_unit(piece) is not None:
+                    path.write_text(text)
+                    log(f"  {piece}: retail order does not compile; kept the source order")
+            for cmd in (["literals", piece, "--write"], ["asm-pools", piece, "--write"]):
+                if compile_unit(piece) is None:
+                    rp.main(cmd)
+            err = compile_unit(piece)
+            if err:
+                log(f"error: {piece} does not compile:\n{err}")
+                return 1
+            place(piece, [], True, log=lambda m: log("  " + m))
+        if not build(f"split-{leaf}-after"):
+            log("error: the build fails after the split; see work/split-*-after.log")
+            return 1
+        results = {}
+        for piece in names:
+            log(f"gate {piece}:")
+            results[piece] = rp.gate(piece, base, False)
+        gained = rp.newly_counted(json.loads(base.read_text()), json.loads(rl.REPORT.read_text()))
+        ok = all(r == 0 for r in results.values()) and bool(gained)
+        log(f"newly counted: {len(gained)} functions, {sum(b for _, b in gained):,} B")
+        if not gained:
+            log("nothing newly counted")
+        return 0 if ok else 1
+    finally:
+        if not ok:
+            log("rolling the split back")
+            _restore(snap, [p for p in src_dir.iterdir() if p not in before_files])
+            subprocess.run(["python3", "configure.py"], cwd=ROOT, capture_output=True)
+            build(f"split-{leaf}-rollback")
+        else:
+            log(f"kept the split of {unit}; gated against {base.relative_to(ROOT)}")
 
 
 # --------------------------------------------------------------------------- inspection

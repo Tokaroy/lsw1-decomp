@@ -165,6 +165,108 @@ class MergeTests(unittest.TestCase):
             "lbl_8040B063 = .sbss:0x8040B063; // type:object size:0x5 data:byte"])
 
 
+class SplitPieceTests(unittest.TestCase):
+    def test_strip_placeholders_drops_arrays_and_stubs_only(self):
+        src = SRC + ('/* Retail .rodata 0x80100010..0x80100018 (4/8B pool gap). */\n'
+                     'static inline const char *unk_80100010_stub(void) { return "~p00005"; }\n'
+                     'static const u32 __attribute__((section(".rodata"))) unk_80100014[1] = { 0 };\n'
+                     'static const char keep_me[] = "x";\n')
+        out, n = rpl.strip_placeholders(src)
+        self.assertEqual(n, 3)
+        self.assertNotIn("unk_", out)
+        self.assertIn("keep_me", out)
+        self.assertIn("void c(", out)
+
+    def test_header_include_replaces_clashing_prologue_prototype(self):
+        src = ('#include "types.h"\n\ns32 (*fn_80009948(s32 *, s32))();\n'
+               'void f(void) { fn_80009948((s32 *)"a", 1)((s32 *)"b"); }\n')
+        (label, text), = rpl.repair_header(state(rpl.VUMATH_COPY + b"\0" * 12), src)
+        self.assertTrue(text.startswith('#include "types.h"\n#include "numath/VuMath.h"\n'))
+        self.assertNotIn("s32 (*fn_80009948", text)
+        self.assertEqual(rpl.repair_header(state(), src), [])
+        self.assertEqual(rpl.repair_header(state(rpl.VUMATH_COPY), text), [])
+
+    INLINE_SRC = """#include "types.h"
+
+void a(void)
+{
+    g(1.0f);
+}
+
+/* Retail .rodata 0x80100008..0x80100010 (stripped/unmatched pool). */
+static const u32 unk_80100008[2] = { 0x3DCCCCCD, 0x44444444 };
+
+void b(void)
+{
+}
+
+s32 (*err(s32 *, s32))();
+s32 alloc(s32 n)
+{
+    err((s32 *)"f.c", 1)((s32 *)"too big");
+    return n;
+}
+"""
+
+    def test_inline_moves_before_later_pool_with_its_prototypes(self):
+        refs = {"alloc": [(BASE + 4, 4)], "a": [(BASE, 4)]}
+        with mock.patch.object(rpl, "retail_pool", return_value=[(4, 4)]), \
+                mock.patch.object(rpl.rl, "object_refs", return_value=(refs, [])):
+            (label, text), = rpl.repair_inline(state(), self.INLINE_SRC, "alloc")
+        self.assertTrue(label.startswith("define alloc inline"))
+        i_proto, i_fn, i_ph = (text.index("s32 (*err("), text.index("inline s32 alloc("),
+                               text.index("static const u32 unk_80100008"))
+        self.assertLess(text.index("void a("), i_proto)
+        self.assertLess(i_proto, i_fn)
+        self.assertLess(i_fn, i_ph)
+        self.assertEqual(text.count("alloc("), 1)
+        self.assertEqual(text.count("s32 (*err("), 1)
+
+    def test_inline_skips_static_and_already_inline(self):
+        src = self.INLINE_SRC.replace("s32 alloc(", "static s32 alloc(")
+        with mock.patch.object(rpl, "retail_pool", return_value=[(4, 4)]):
+            self.assertEqual(rpl.repair_inline(state(), src, "alloc"), [])
+
+    def test_gap_placeholder_goes_before_the_emitting_definition(self):
+        src = "void a(void)\n{\n}\n\nvoid b(void)\n{\n    g(0.1f);\n}\n"
+        built = words(0x11111111, 0x3DCCCCCD)
+        retail = words(0x11111111, 0x22222222, 0x3DCCCCCD)
+
+        def refs(path, base, symbols):
+            return ({"a": [(BASE, 4)], "b": [(BASE + (4 if path == "B" else 8), 4)]}, [])
+        with mock.patch.object(rpl, "rodata_bytes", return_value=(built, {})), \
+                mock.patch.object(rpl, "built_obj", return_value="B"), \
+                mock.patch.object(rpl, "target_obj", return_value="T"), \
+                mock.patch.object(rpl.rl, "object_refs", side_effect=refs):
+            cands = rpl.repair_gap(state(retail), src)
+        label, text = cands[0]
+        self.assertIn("0x80100004..0x80100008 before b", label)
+        self.assertLess(text.index("unk_80100004[1]"), text.index("void b("))
+        self.assertGreater(text.index("unk_80100004[1]"), text.index("void a("))
+        self.assertIn('section(".rodata")', text)
+        # a placeholder of that name already exists: leave it to move/trim
+        with mock.patch.object(rpl, "rodata_bytes", return_value=(built, {})), \
+                mock.patch.object(rpl, "built_obj", return_value="B"), \
+                mock.patch.object(rpl, "target_obj", return_value="T"), \
+                mock.patch.object(rpl.rl, "object_refs", side_effect=refs):
+            self.assertEqual(rpl.repair_gap(state(retail), src + "static const char unk_80100004[] = \"\";\n"), [])
+
+    def test_restore_rewrites_snapshots_and_removes_new_files(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            kept, new, made = Path(d, "kept"), Path(d, "new"), Path(d, "made")
+            kept.write_text("old")
+            snap = rpl._tracked_snapshot([kept, new])
+            kept.write_text("changed")
+            new.write_text("x")
+            made.write_text("y")
+            rpl._restore(snap, [made])
+            self.assertEqual(kept.read_text(), "old")
+            self.assertFalse(new.exists())
+            self.assertFalse(made.exists())
+
+
 class AcceptTests(unittest.TestCase):
     def test_rejects_any_fall_and_needs_a_gain(self):
         before = {"t": 99.0, "o": 100.0, "[.rodata-0]": 90.0}

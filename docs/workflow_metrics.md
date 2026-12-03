@@ -271,6 +271,22 @@ parent commits. Each replay reverts the PR's `src` and `config` changes, builds,
 below 100% (exit 2), as #395 left it. See
 [gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
 
+## Automatic TU split and promotion
+
+`rodata_promote.py split UNIT --promote` runs the split, per-piece literal passes, build and
+gates with rollback. Both parked header-copy units promote from a clean checkout with no hand
+edits; before, each needed a manual split plus per-piece `order`, placeholder and include edits.
+
+| Unit | Hand edits → `--promote` | Gate | Newly counted | Run time |
+|---|---|---|---|---|
+| socksys (3 pieces) | manual split + placeholders → **0** | exit 0 | `fn_80093428`, 556 B | 14 s after the base build |
+| nufmvmtl (2 pieces) | manual split + include + placeholders → **0** | exit 0 | `fn_800485EC`, 384 B | 8 s after the base build |
+| nuqfnt_ngc_2 + nudlistngc + nuqfnt_ngc (merge) | — | not run | — | — |
+
+2 of 3 targets clear (+940 B). The merge stays parked on boundary evidence (see the
+[parked table](strict_only_promotion.md)). A failing run restores every file and the DOL;
+tested on an earlier nufmvmtl failure. Tests: `tests/test_rodata_place.py`.
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value
