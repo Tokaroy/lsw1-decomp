@@ -190,6 +190,18 @@ void b(void)
         cfg = '    Object(Matching, "u.c"),\n'
         self.assertEqual(rp._rewrite_configure(cfg, "u", ["u_2"]),
                          '    Object(Matching, "u.c"),\n    Object(NonMatching, "u_2.c"),\n')
+        # a head split off as its own unit links before UNIT
+        self.assertEqual(rp._rewrite_configure(cfg, "u", ["p_2", "u", "u_2"]),
+                         '    Object(NonMatching, "p_2.c"),\n    Object(Matching, "u.c"),\n'
+                         '    Object(NonMatching, "u_2.c"),\n')
+
+    def test_head_unit_name_skips_taken(self):
+        self.assertEqual(rp.head_unit_name("d/p", {"d/p", "d/p_2", "d/p_3"}), "d/p_4")
+        self.assertEqual(rp.head_unit_name("d/p", {"d/p"}), "d/p_2")
+
+    def test_has_definition(self):
+        self.assertFalse(rp.has_definition('#include "x.h"\nextern int a;\nvoid f(void);\n', {"f"}))
+        self.assertTrue(rp.has_definition('extern int a;\nvoid f(void)\n{\n    a = 1;\n}\n', {"f"}))
 
 
 class ScoreTests(unittest.TestCase):

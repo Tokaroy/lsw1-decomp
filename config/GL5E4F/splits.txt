@@ -141,9 +141,17 @@ auto/nu3d/nuportal_gen.c:
 	.text       start:0x8001DCEC end:0x8001EE20
 	.rodata     start:0x80190928 end:0x80190A3C
 
+auto/nu3d/nuportal_gen_5.c:
+	.text       start:0x8001EE20 end:0x8001FBB0
+	.rodata     start:0x80190A3C end:0x80190A50
+
 auto/nu3d/nuqfnt.c:
-	.text       start:0x8001EE20 end:0x800215CC
-	.rodata     start:0x80190A3C end:0x80190C90
+	.text       start:0x8001FBB0 end:0x80020478
+	.rodata     start:0x80190A50 end:0x80190B30
+
+auto/nu3d/nuqfnt_2.c:
+	.text       start:0x80020478 end:0x800215CC
+	.rodata     start:0x80190B30 end:0x80190C90
 
 auto/nu3d/ngc/nucamera.c:
 	.text       start:0x800215CC end:0x800244A8

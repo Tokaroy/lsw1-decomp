@@ -36,7 +36,11 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
      `splits.txt`, `configure.py` (new pieces as `NonMatching`), `symbols.txt` (string symbols
      that cross a cut shrink) and the sources. The piece whose `__FILE__` matches keeps the unit
      name; the others are `UNIT_2`, `UNIT_3`, and so on. A head without a copy goes to the
-     previous unit, with the declarations the moved code needs. Run it against target objects
+     previous unit, with the declarations the moved code needs; when the previous source
+     uses other types for the same names (nuqfnt: about 20 clashes with `nuportal_gen.c`),
+     add `--head-unit` to put the head in a new `PREVIOUS_N` unit linked before UNIT instead.
+     A piece with no C definitions (all asm) gets no source file, since an empty object fails
+     `dtk elf fixup`. Run it against target objects
      built from the original splits: after a failed build, restore `splits.txt` and rebuild
      before splitting again. Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
    - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
@@ -151,7 +155,9 @@ The lane skips these units. Remove a row when its blocker is gone.
   moves ahead of `1.0f`.
 - A pool can still differ in order inside one function when GCC creates the constants in
   another order than retail. `NuAnimCurveSetApplyBlendToJoint2` (`nuportal_gen_3`) emits
-  `1.0f` after `10430.378f`; retail has it right after `-1.0f`.
+  `1.0f` after `10430.378f`; retail has it right after `-1.0f`. Fixed (#381) by reading
+  `-1.0f` and `1.0f` through `extern const f32 lbl_801907D4[], lbl_801907D8[];` with a
+  `section(".rodata")` placeholder before the function carrying their words.
 - A literal can change code that matched through an extern pool label: GCC keeps an extern
   label's address in a register across a loop, but folds a literal (pickups `fn_8013E34C`:
   `lis r24, lbl_801AED54@ha` hoisted). Keep the extern for the use and give it its bytes with

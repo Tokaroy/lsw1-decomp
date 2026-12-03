@@ -468,6 +468,11 @@ def _piece_names(unit: str, pieces: list[dict], head_to_previous: bool, previous
     return names
 
 
+def has_definition(text: str, fn_names: set[str]) -> bool:
+    """Whether TEXT defines a function or emits data (an object with neither has no sections)."""
+    return any(_chunk_kind(c, fn_names) in ("def", "def?", "data") for c in split_chunks(text))
+
+
 def _chunk_kind(chunk: str, fn_names: set[str]) -> str:
     """'def' (a retail function), 'data' (emits storage), 'shared' (declarations), 'lead'."""
     body = re.sub(r"/\*.*?\*/|//[^\n]*", "", chunk, flags=re.S).strip()
@@ -675,11 +680,17 @@ def _rewrite_splits(text: str, unit: str, entries: list[tuple[str, tuple[int, in
     return "\n".join(out)
 
 
-def _rewrite_configure(text: str, unit: str, new_units: list[str]) -> str:
+def _rewrite_configure(text: str, unit: str, names: list[str]) -> str:
+    """Give UNIT's configure line one sibling per new name, in NAMES' (address) order.
+
+    NAMES lists the pieces in address order and includes UNIT; a new unit before it (a head
+    split off on its own) goes before its line, so configure keeps link order.
+    """
     line = next(ln for ln in text.splitlines() if f'"{unit}.c"' in ln)
-    add = "".join("\n" + line.replace(f'"{unit}.c"', f'"{u}.c"').replace("Object(Matching,", "Object(NonMatching,")
-                  for u in new_units)
-    return text.replace(line, line + add, 1)
+    new = lambda u: line.replace(f'"{unit}.c"', f'"{u}.c"').replace("Object(Matching,", "Object(NonMatching,")
+    if unit not in names:
+        names = [unit, *names]
+    return text.replace(line, "\n".join(line if u == unit else new(u) for u in names), 1)
 
 
 def declared_names(chunk: str) -> set[str]:
@@ -732,13 +743,29 @@ def needed_declarations(shared: list[str], moved: str, receiver: str) -> list[st
     return [c for i, c in enumerate(shared) if i in keep]
 
 
-def apply_split(plan: dict, write: bool) -> int:
+def head_unit_name(previous: str, taken: set[str]) -> str:
+    """The first free `PREVIOUS_N` (N >= 2) for a head split off into its own unit."""
+    n = 2
+    while f"{previous}_{n}" in taken:
+        n += 1
+    return f"{previous}_{n}"
+
+
+def apply_split(plan: dict, write: bool, head_unit: bool = False) -> int:
     unit = plan["unit"]
     pieces = plan["pieces"]
     units = ra.unit_order()
     pos = [u for u, _ in units].index(unit)
     previous = units[pos - 1][0] if plan["head_to_previous"] and pos else None
-    names = _piece_names(unit, pieces, plan["head_to_previous"], previous)
+    if previous and head_unit:
+        # the head is still the previous TU's tail, but as a unit of its own its source keeps
+        # the declarations it was written with
+        names = [None, *_piece_names(unit, pieces[1:], False, None)]
+        names[0] = head_unit_name(previous, {u for u, _ in units} | set(names[1:]))
+        plan = dict(plan, head_to_previous=False)
+        previous = None
+    else:
+        names = _piece_names(unit, pieces, plan["head_to_previous"], previous)
     for n, (p, name) in enumerate(zip(pieces, names)):
         hdr = "header" if p["header"] else "no header"
         print(f"piece {n}  {name:40} .text 0x{p['text'][0]:08X}..0x{p['text'][1]:08X}  "
@@ -803,6 +830,10 @@ def apply_split(plan: dict, write: bool) -> int:
             continue
         if dest.exists() and name != unit:
             raise SystemExit(f"error: {dest} exists")
+        if name != unit and not has_definition(texts[n], set(assign)):
+            # an empty object fails `dtk elf fixup`; a unit without source links the retail bytes
+            print(f"  {name}: no C definitions, left without a source file")
+            continue
         dest.write_text(texts[n].rstrip("\n") + "\n")
         print(f"  wrote {dest.relative_to(rl.ROOT)}")
     entries = []
@@ -812,7 +843,7 @@ def apply_split(plan: dict, write: bool) -> int:
     rl.SPLITS.write_text(_rewrite_splits(rl.SPLITS.read_text(), unit, entries, previous))
     cfg = rl.ROOT / "configure.py"
     new_units = [n for n in names if n not in (unit, previous)]
-    cfg.write_text(_rewrite_configure(cfg.read_text(), unit, new_units))
+    cfg.write_text(_rewrite_configure(cfg.read_text(), unit, [n for n in names if n != previous]))
     print(f"  wrote splits.txt and configure.py ({len(new_units)} new units)")
     return 0
 
@@ -1119,6 +1150,9 @@ def main(argv=None) -> int:
     p.add_argument("--write", action="store_true", help="rewrite splits.txt, configure.py and the source")
     p.add_argument("--join", type=int, action="append", default=[], metavar="N",
                    help="keep piece N in the piece before it (repeatable)")
+    p.add_argument("--head-unit", action="store_true",
+                   help="give a head without a header copy its own unit (PREVIOUS_N) instead of "
+                        "appending it to the previous unit's source, whose types may clash")
     p = sub.add_parser("literals", help="replace extern .rodata pool labels with literals")
     p.add_argument("unit")
     p.add_argument("--write", action="store_true")
@@ -1160,7 +1194,7 @@ def main(argv=None) -> int:
             print(f"wrote {path.relative_to(rl.ROOT)}")
         return 0
     if args.cmd == "split":
-        return apply_split(join_pieces(split_plan(args.unit), args.join), args.write)
+        return apply_split(join_pieces(split_plan(args.unit), args.join), args.write, args.head_unit)
     if args.cmd == "asm-pools":
         import verify_fn as vf
         lay = rl.unit_layout(args.unit)
