@@ -336,12 +336,12 @@ auto/game/gameai.c:
 	.rodata     start:0x801ACDB0 end:0x801ACFA8
 
 auto/game/gameaiscript.c:
-	.text       start:0x8012D13C end:0x8013C4F4
-	.rodata     start:0x801ACFA8 end:0x801AEC04
+	.text       start:0x8012D13C end:0x8013C620
+	.rodata     start:0x801ACFA8 end:0x801AEC10
 
 auto/game/pickups.c:
-	.text       start:0x8013C4F4 end:0x8013F304
-	.rodata     start:0x801AEC04 end:0x801AEE0C
+	.text       start:0x8013C620 end:0x8013F304
+	.rodata     start:0x801AEC10 end:0x801AEE0C
 
 auto/game/rtlif.c:
 	.text       start:0x8013F304 end:0x8013FA74

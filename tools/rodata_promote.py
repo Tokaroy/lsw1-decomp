@@ -723,7 +723,17 @@ def apply_split(plan: dict, write: bool) -> int:
 # --------------------------------------------------------------------------- literals
 
 _EXTERN = re.compile(r"^[ \t]*extern[ \t]+(?:const[ \t]+)?(f32|float|f64|double|char|u8|s8|s32|u32)"
-                     r"[ \t]+(lbl_([0-9A-Fa-f]{8}))[ \t]*\[[ \t]*\w*[ \t]*\][ \t]*;[ \t]*\n", re.M)
+                     r"[ \t]+((?:lbl_([0-9A-Fa-f]{8}))|\w+)[ \t]*\[[ \t]*\w*[ \t]*\][ \t]*;[ \t]*\n", re.M)
+_EXTERN_LIST = re.compile(r"^([ \t]*extern[ \t]+(?:const[ \t]+)?(?:char|u8|s8|s32|u32|f32|float|f64|double)[ \t]+)"
+                          r"(\w+[ \t]*\[[ \t]*\][ \t]*(?:,[ \t]*\w+[ \t]*\[[ \t]*\][ \t]*)+);[ \t]*\n", re.M)
+
+
+def _split_extern_lists(src: str) -> str:
+    """`extern char a[], b[];` as one declaration per line, so each label can go on its own."""
+    def one(m):
+        names = [n.strip() for n in m[2].split(",")]
+        return "".join(f"{m[1]}{n};\n" for n in names)
+    return _EXTERN_LIST.sub(one, src)
 _FLOATS = {"f32": ">f", "float": ">f", "f64": ">d", "double": ">d"}
 
 
@@ -756,17 +766,30 @@ def _short_string(data: bytes, off: int, tagged: bool) -> int:
 
 
 def literal_rewrites(src: str, data: bytes, base: int,
-                     strings: frozenset[str] = frozenset()) -> tuple[str, list[str]]:
+                     strings: frozenset[str] = frozenset(),
+                     addresses: dict[str, int] | None = None) -> tuple[str, list[str]]:
     """SRC with `extern` pool labels inside DATA (retail `.rodata` at BASE) replaced by literals.
 
     `lbl[0]` or `*lbl` of a float or double label becomes its value; a bare string label becomes the
     string (shorter than four characters only for a label in STRINGS, the `data:string` symbols).
     A declaration goes once nothing else names the label. Other uses stay and are
     reported, as is a label that holds neither a value nor a NUL-terminated string.
+    A label not named `lbl_ADDR` (`str_...`) is rewritten when ADDRESSES (symbols.txt
+    `.rodata` names) gives its address; `extern char a[], b[];` lists are split first.
     """
     notes = []
+    addresses = addresses or {}
+    split = _split_extern_lists(src)
+    if split != src and any(m[2] in addresses or m[3] for m in _EXTERN.finditer(split)):
+        src = split
     for m in list(_EXTERN.finditer(src)):
-        ctype, name, addr = m[1], m[2], int(m[3], 16)
+        if m[3]:
+            addr = int(m[3], 16)
+        elif m[2] in addresses:
+            addr = addresses[m[2]]
+        else:
+            continue
+        ctype, name = m[1], m[2]
         off = addr - base
         if not 0 <= off < len(data):
             continue
@@ -867,6 +890,15 @@ def place_asm_pools(src: str, runs: list[dict], decls: list[list[str]], base: in
         notes.append(f"{label}: before {run['before'] or 'end of file'}")
     out = []
     for i, c in enumerate(chunks):
+        if inserts.get(i) and out:
+            # never between a `#define ... \` and its continuation: go before the directive
+            lines = out[-1].split("\n")
+            k = len(lines)
+            while k and lines[k - 1].rstrip().endswith("\\"):
+                k -= 1
+            if k < len(lines):
+                out[-1] = "\n".join(lines[:k])
+                c = "\n".join(lines[k:]) + "\n" + c
         for t in inserts.get(i, []):
             out.append(t)
         out.append(c)
@@ -1066,7 +1098,9 @@ def main(argv=None) -> int:
         path = source_path(args.unit)
         src = path.read_text()
         tagged = frozenset(re.findall(r"^(\w+) = \.rodata:.*\bdata:string\b", rl.SYMBOLS.read_text(), re.M))
-        text, notes = literal_rewrites(src, data, start, tagged)
+        addresses = {m[1]: int(m[2], 16) for m in re.finditer(
+            r"^(\w+) = \.rodata:0x([0-9A-Fa-f]+);", rl.SYMBOLS.read_text(), re.M)}
+        text, notes = literal_rewrites(src, data, start, tagged, addresses)
         for n in notes:
             print(f"  {n}")
         print(f"{len(_EXTERN.findall(src)) - len(_EXTERN.findall(text))} extern labels replaced")

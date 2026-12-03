@@ -857,3 +857,12 @@ class StringLiteralTests(unittest.TestCase):
     def test_non_string_retail_object_stays_unverified(self):
         st = self.status(bytes(range(1, 9)), b"\x01\x02\x00\x04\x05\x06\x07\x08")
         self.assertTrue(st.startswith("unverified"), st)
+
+    def test_identical_pool_constant_verifies(self):
+        st = self.status(bytes(4) + b"\x43\x00\x00\x00", bytes(4), size=4)
+        self.assertTrue(st.startswith("verified"), st)
+        self.assertIn("4-byte pool constant", st)
+
+    def test_different_pool_constant_stays_unverified(self):
+        st = self.status(b"\x3f\x80\x00\x00" + bytes(4), bytes(4), size=4)
+        self.assertTrue(st.startswith("unverified"), st)

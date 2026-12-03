@@ -143,3 +143,12 @@ The lane skips these units. Remove a row when its blocker is gone.
 - A pool can still differ in order inside one function when GCC creates the constants in
   another order than retail. `NuAnimCurveSetApplyBlendToJoint2` (`nuportal_gen_3`) emits
   `1.0f` after `10430.378f`; retail has it right after `-1.0f`.
+- A literal can change code that matched through an extern pool label: GCC keeps an extern
+  label's address in a register across a loop, but folds a literal (pickups `fn_8013E34C`:
+  `lis r24, lbl_801AED54@ha` hoisted). Keep the extern for the use and give it its bytes with
+  `static const f32 name[1] __asm__("lbl_801AED54") __attribute__((section(".rodata"))) = { 0.2f };`
+  at the retail position.
+- `asm-pools` puts an asm-only function's pool before the first definition whose literals
+  follow it. When another function's strings sit between them in retail (pickups: the
+  `fn_8013EF38` strings after `fn_8013DB18`'s pool), move the placeholder to the asm
+  function's `.text` position.

@@ -639,7 +639,9 @@ class Comparer:
                     and s.sym_type == STT_OBJECT), None)
         target = self.symbols.object_at(taddr)
         if obj is None and target is not None and sec.sh_type != SHT_NOBITS and self.dol is not None:
-            return self._literal_status(elf, sec, off, taddr, target.size) or unverified
+            return (self._literal_status(elf, sec, off, taddr, target.size)
+                    or self._pool_constant_status(elf, sec, off, taddr, target.size)
+                    or unverified)
         if obj is None or target is None or sec.sh_type == SHT_NOBITS or self.dol is None:
             return unverified
         if obj.size != target.size:
@@ -704,6 +706,25 @@ class Comparer:
             return (f"MISMATCH: string literal {bytes(mine_bytes)!r} != retail "
                     f"{bytes(target_bytes[:end])!r}")
         return f"verified: {end}-byte string literal identical to retail"
+
+    def _pool_constant_status(self, elf: Elf, sec: Section, off: int, taddr: int,
+                              size: int) -> Optional[str]:
+        """Status of an unnamed pool constant whose address GCC keeps in a register.
+
+        GCC hoists `&0.0f` out of a loop and loads through it (`addi r30, .rodata+0x4C@l`,
+        then `lfs f0, 0x0(r30)`), so the reference has no load width. Verified only when
+        symbols.txt sizes the retail object at 4 or 8 bytes and mine holds the same bytes at
+        OFF with no relocation inside them. Returns None otherwise, never a mismatch: mine's
+        extent is unknown without a symbol."""
+        if size not in (4, 8):
+            return None
+        target_bytes = self.dol.read(taddr, size)
+        mine_bytes = elf.section_bytes(sec)[off: off + size]
+        if target_bytes is None or bytes(mine_bytes) != bytes(target_bytes):
+            return None
+        if any(off <= r.offset < off + size for r in elf.relocs.get(sec.index, [])):
+            return None
+        return f"verified: unnamed {size}-byte pool constant identical to retail"
 
     def verify_data(self, mine: Func, report: Report) -> None:
         for (key, mloc, taddr), _ in list(self.pending_data.items()):

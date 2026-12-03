@@ -208,3 +208,10 @@ class AsmPoolTests(unittest.TestCase):
         again, notes = rp.place_asm_pools(out, runs, [["x"], ["y"]], 0x80000000)
         self.assertEqual(again, out)
         self.assertTrue(all("already has a placeholder" in n for n in notes))
+
+    def test_place_never_splits_a_continued_define(self):
+        src = "int a;\n\nvoid c_fn(void) {\n}\n\n#define M \\\n    (1)\nvoid c_late(void) {\n}\n"
+        runs = rp.asm_pool_runs(self.RETAIL, {"c_fn", "c_late"})[:1]
+        out, _ = rp.place_asm_pools(src, runs, [["static const u32 unk_80000054[3];"]], 0x80000000)
+        self.assertLess(out.index("unk_80000054"), out.index("#define M"))
+        self.assertIn("#define M \\\n    (1)\nvoid c_late", out)

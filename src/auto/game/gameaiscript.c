@@ -7023,3 +7023,41 @@ s32 Action_FaceCharacter(void *sys, void *process, struct gameaiscript_packet_s 
     }
     return 0;
 }
+
+/* Retail's last gameaiscript function: its pool sits right before pickups' VuMath.h copy. */
+struct FpMoveView {
+    u8 pad0[0x9c];
+    f32 field9c;
+    u8 padA0[0x6c];
+    f32 field10c[3];
+    u8 pad118[0xc];
+    f32 field124[3];
+};
+
+extern f32 lbl_801AEC04[];
+extern f32 lbl_801AEC08[];
+
+#define AI (*(struct FpMoveView **)(*(u8 **)(sys + 0x1380) + 4))
+s32 Action_FollowPlayer_Level(u8 *sys, void *processor, u8 *packet, s32 *params, s32 count, s32 firstTime)
+{
+    s32 i;
+    u8 *target;
+    if (!packet || !sys || !*(void **)(sys + 0x1380))
+        return 1;
+    if (firstTime) {
+        for (i = 0; i < count; i++) {
+            if (lbl_80408D2C && lbl_80408D2C((char *)params[i], packet + 0xb0))
+                continue;
+            *(f32 *)(packet + 0x134) = AIParamToFloat(processor, (char *)params[i]);
+        }
+    }
+    if (*(u8 **)(sys + 0x1380)) {
+        if (*(s8 *)(*(u8 **)(packet + 0x50) + 0x284) != -1 && lbl_804099B0 > lbl_801AEC04[0]) {
+            AIMoveInstruction(packet, &AI->field124, AI->field9c, &AI->field10c, 1, lbl_801AEC08[0]);
+        } else {
+            AIMoveInstruction(packet, &AI->field124, AI->field9c, &AI->field10c, 1, *(f32 *)(packet + 0x134));
+        }
+    }
+    return 0;
+}
+#undef AI
