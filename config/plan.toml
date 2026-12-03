@@ -1881,10 +1881,6 @@ function = "fn_8000F2B8"
 reason = "Best 40/116 (nudlist, PR 141); Camera bounds tests and packed-map loads differ. Next: preserve unordered float comparisons and reconstruct byte-width buffer traversal."
 
 [[parked]]
-function = "fn_8000F488"
-reason = "retried: Best 115/117 again (nudlist_2, original #141). Reading both counts via the +0x1B0 result base and pinning the scratch context to r29 reproduces the count loads and isolates two scheduling differences. In the ProDG sched2 dump, a do-while boundary holds li r11,1 ahead of the flag load, and cmpwi r31,0 precedes the AND. Flag load/mask/store permutations, block boundaries and empty barriers did not improve the score. OpenSaga NuVisiEvaluate suggests a typed result view, but GC uses a full-word flag mask at +0x28 and a different scene base. Next: test an inline result initializer that keeps the count write in scene-relative form while deriving the non-null test from the result view; inspect sched and sched2 to see where the two moves diverge."
-
-[[parked]]
 function = "fn_8000F65C"
 reason = "Best 64/121 (nudlist, PR 141); Scratch-frame size and two input-buffer walks differ. Next: recover the real scratch arrays instead of scalar stack placeholders."
 

@@ -364,6 +364,93 @@ void fn_8000EFE0(struct numtx_s* dst, struct numtx_s* a, struct numtx_s* b)
     dst->_32 = 0.0f;
 }
 
+void NuCameraTransformScreenClip(void);
+void NuPortalInit(void);
+s32 NuPortalVisibility(void *);
+s32 fn_8000F200(void *, void *);
+s32 fn_8000F2B8(void *);
+void fn_8000F840(void *);
+s32 fn_8001DC4C();
+void fn_80023B50(s32);
+void *memset(void *, s32, u32);
+extern s32 lbl_80407B64;
+extern s32 lbl_80407B70;
+extern s32 lbl_80407B74;
+extern s32 lbl_80407B78;
+extern s32 lbl_80407B7C;
+extern s32 lbl_80407C80;
+extern s32 lbl_80407C94;
+
+/* Visibility result embedded at scene+0x1B0; OpenSaga's NuVisiEvaluate is the equivalent. */
+struct nudlist_vis_s {
+    s32 size;
+    s32 _04;
+    s32* _08;
+    s32 _0c;
+    s32 _10;
+    s32 _14;
+    s32 _18;
+    s32 _1c;
+    void* buf;
+    s32 _24;
+    u32 flags;
+};
+
+struct nudlist_scene_s {
+    u8 pad0[0x18];
+    s32 _18;
+    u8 pad1c[0x1B0 - 0x1C];
+    struct nudlist_vis_s vis;
+};
+
+struct nudlist_vis_s* fn_8000F488(struct nudlist_scene_s* scene, void* buf)
+{
+    struct nudlist_vis_s* vis;
+
+    if (buf == NULL || lbl_80407B70 == 0) {
+        return NULL;
+    }
+    vis = &scene->vis;
+    fn_80023B50(lbl_80407B7C);
+    vis->buf = NULL;
+    vis->_24 = 0;
+    if (vis->_08 != NULL) {
+        vis->size = vis->_08[7];
+    } else {
+        vis->size = scene->_18;
+    }
+    vis->flags &= 0x57FFFFFF;
+    lbl_80407B78 = vis != NULL;
+    if (lbl_80407B74 != 0 && vis->_0c != 0) {
+        fn_8000F2B8(vis);
+    }
+    if (vis->_08 != NULL && lbl_80407B64 == 1) {
+        memset(buf, 0, vis->size / 4 + 1);
+        vis->buf = buf;
+        fn_8000F200(vis, scene);
+        if (((vis->flags >> 28) & 1) == 0) {
+            vis->buf = NULL;
+        }
+    } else if (vis->_04 != 0) {
+        memset(buf, 0, vis->size / 4 + 1);
+        vis->buf = buf;
+        fn_8000F840(vis);
+        if (((vis->flags >> 29) & 1) == 0) {
+            vis->buf = NULL;
+        }
+    }
+    if (vis->_18 != 0 && lbl_80407C94 != 0) {
+        NuPortalInit();
+        NuPortalVisibility(scene);
+    } else if (vis->_14 != 0 && lbl_80407C80 != 0) {
+        vis->buf = NULL;
+        fn_8001DC4C(vis, scene);
+        vis->flags |= 0x80000000;
+    }
+    NuCameraTransformScreenClip();
+    return vis;
+}
+
 void fn_8000F840(void *arg0) {
     s32 *temp_r4;
     s32 var_r0;
