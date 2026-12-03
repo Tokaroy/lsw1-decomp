@@ -251,6 +251,7 @@ auto/nusound3/ngc/nusound.c:
 auto/nusound3/ngc/NGCSound.c:
 	.text       start:0x800451B4 end:0x8004605C
 	.rodata     start:0x80194120 end:0x80194370
+	.bss        start:0x80299C20 end:0x802B0C20
 
 auto/nusound3/ngc/NGCStreaming.c:
 	.text       start:0x8004605C end:0x80047384
