@@ -373,7 +373,7 @@ class Rescorer:
 def ready_targets() -> list[dict]:
     """The listing sweep.main sweeps (next_target.py through sweep.targets)."""
     import sweep
-    return sweep.targets(argparse.Namespace(max_size="0x100000", unit=None))
+    return sweep.targets(argparse.Namespace(max_size="0x100000", unit=None, all=True))
 
 
 def sweep_revision(sweep_dir: Path) -> str:

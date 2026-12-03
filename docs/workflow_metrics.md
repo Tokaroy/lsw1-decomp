@@ -407,6 +407,20 @@ The 14 units it rolls back each name the next manual step:
 
 Tests: `tests/test_bss_promote.py`, `tests/test_verify_unit.py`.
 
+## Yield plan and full sweep coverage
+
+On `fbae95e3`, revision 16 left 30 unmatched functions in nine units outside every item.
+Revision 17 reduces that to zero and assigns all 533 functions (723,172 B) and all
+1,727,524 remaining data bytes exactly once. All 460 park records retain their diagnostic
+fields. The claim audit released 68 expired local records. This planning change promoted 0 B.
+
+On the same build, the classifier's omitted-target lookup returned 0 rows through the
+current plan item. Asking for the global ready queue returned 492 rows, including four
+no-source targets (4,436 B). The full sweep scored the other 488. Restricting the refreshed
+class totals to uncounted report functions puts 148,516 B in the smaller-frame class and
+90,812 B in symbol+offset, with 21,200 B in both. The plan attributes overlapping bytes
+once. Reproduce with the [refresh commands](strategy.md#revising-the-plan).
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value

@@ -84,6 +84,32 @@ class EvaluateTests(unittest.TestCase):
         self.assertEqual(plan.evaluate(PLAN, REPORT)["warnings"], [])
 
 
+class YieldPlanTests(unittest.TestCase):
+    def test_parked_code_and_partial_data_remain_in_exclusive_totals(self):
+        rep = report(code=[fn("park", 40), fn("strict", 20), fn("new", 4)])
+        rep["measures"].update(total_code="64", matched_code="0", total_data="60", matched_data="8")
+        rep["units"][0]["sections"] = [
+            {"name": ".bss", "size": "48", "metadata": {"virtual_address": str(0x8030FE70)}},
+            {"name": ".rodata", "size": "4", "fuzzy_match_percent": 99.5},
+            {"name": ".data", "size": "8", "fuzzy_match_percent": 100},
+        ]
+        def stage(name, rate, **selection):
+            return dict(id=name, bytes_per_hour=rate, gate="proof", exit="all counted", reorder="batch rate",
+                        item=[dict(id=name, **selection)])
+        p = dict(order="yield", parked=[dict(function="park", reason="best 9/10")], stage=[
+            stage("code", 3000, units=["code"]), stage("sdk", 6000, sections=[".bss/sdk"]),
+            stage("common", 20000, sections=[".bss/common"]), stage("pool", 2000, sections=[".rodata"]),
+        ])
+        state = plan.status(plan=p, report=rep, strict={"strict"}, cl=NO_CLAIMS, records=[])
+        self.assertEqual(state["warnings"], [])
+        self.assertEqual([s["bytes_left"] for s in state["stages"]], [64, 16, 32, 4])
+        self.assertEqual(plan.find_item(state, "code")["functions"], ["new"])
+        self.assertEqual(state["next"]["item"]["id"], "common")
+        self.assertEqual(plan.find_item(state, "parked-retry")["functions"], ["park"])
+        p["stage"][-1]["item"].append(dict(id="duplicate", functions=["new"]))
+        self.assertIn("function new is in multiple items", plan.evaluate(p, rep)["warnings"])
+
+
 class NextItemTests(unittest.TestCase):
     def test_first_open_item_then_lookahead_and_mine(self):
         s = state_with()

@@ -8,30 +8,38 @@ Candidate fixes for the open rows are ranked in the [tooling survey](tooling_sur
 
 ## Ranking rule
 
-A gap is ranked by the [workflow metric](workflow_metrics.md#metrics) it moves:
+The November surveys ranked process fixes by distance from a metric target, share of
+matching time affected and cost. Revision 17 uses the counted retail bytes a fix unlocks
+and the engineering hours needed to prove them. Retain compile rate, latency and exact
+instruction gains as diagnostic measurements.
 
-1. the metric's distance from its target in the latest baseline,
-2. times the share of child time it touches,
-3. with ties going to the cheaper fix.
+## Tooling budget
 
-Matched bytes per child-hour is the outcome; every other metric is ranked by how
-directly it feeds that. A gap that no metric measures goes below the measured ones until
-a metric covers it. If it matters, add that metric to `tools/workflow_metrics.py`.
+The [yield plan](strategy.md) owns the current order. On `fbae95e3`, a week of
+hand-matching at 3,000 B/h is 120,000 B. The opportunities below are upper bounds
+before replay. A fix with more than 120,000 B of **demonstrated promotable output**
+precedes hand work. Measure from first investigation through the section or function
+gate, including rollbacks. The original gap numbers below retain earlier replay evidence.
 
-A fix records the metric's value before and after in its PR and in this table
-([recording a change](workflow_metrics.md#recording-a-change)).
+| Fix or investigation | Bytes in scope | First proof that would unlock it |
+|---|---:|---|
+| Extend game `.bss` definitions and prove boundaries | 191,089 across 14 candidates | Reuse reachable header array types for the two NuFile units (4,288 B). Then separate compiler layout failures from false ownership, including stack-end labels. |
+| Attribute COMMON to allocating objects | 618,186 single-reference-owner B of 1,014,716 | Inspect SHN_COMMON symbols and reproduce allocation order and alignment with the pinned ProDG link. Verify one section and one report gain before scaling. |
+| Reconstruct shared and unreferenced game storage | 103,195 outside the rollback candidates | Recover inter-unit references, extents and padding before proposing a range. |
+| Recover strict-only TU and alias evidence | 7,336 | Reopen a [parked unit](strict_only_promotion.md#parked-units) only when its missing evidence arrives. Run the no-regression gate on the unit. |
+| Repair near misses and port sweep wins | 76 | Replay the best draft against current headers and preserve the first successful strict full-unit compile. |
+| Place literal pools and recover read-only objects | 110,160 | Count newly complete sections after proving reference addends, stripped pool order and retail offsets. |
+| Improve m2c type context | 205,340 | Select one [first compiler diagnostic](sweep_blockers.md#compile-error-classes). Test the shared fix, then rescore every affected draft. |
+| Prove remaining SDK-region zero data | 2,636 | Check the donor version for the named unit and prove the gaps and linked addresses, including the SN objects in this address range. |
+| Infer address-taken stack aggregates | 148,516 | Derive extents from retail accesses. Compare full-unit output on the entire smaller-frame class. |
+| Synthesize table bases and types | 69,612 | Prove stride, offset and alias from retail relocations. Recompile all users of that base. |
+| Recover missing source context, unsupported m2c shapes and saved bodies | 292,292 | Select one residual item in the plan. Use source scaffolding for missing units, control-flow recovery for unhandled drafts, or a typed seed and first-divergence search for existing bodies. |
+| Type writable tables | 290,936 | Recover element bounds, owner and relocation targets on one table, then verify the whole section. |
+| Reconstruct SDA objects | 14,792 | Use section-specific access widths, relocations and linker placement to verify a complete small-data section. |
 
-### Open gaps, ranked
-
-| Rank | Gap | Metric | Baseline 2026-11-12 | Target |
-|---:|---|---|---|---|
-| 1 | [9. Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes (not per run) | 203 functions, 54,460 B; 2026-12-01: 450 / 230,032 B → 294 / 157,912 B | 0 |
-| 2 | [13. Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | 0.13 s median (opus-gapfix-2026-11-13) | lower |
-| 3 | [7. Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | build/score latency (sweep) | about 1,000 s cold, 238 s warm; 2026-12-03 `--all` warm 235 s → 38 s | lower |
-
-Gaps 11 and 12 were ranked first and second until the fixes below. The first cohort
-that used them (`opus-gapfix-2026-11-13`, apiobject) measured 0.5% compile errors and a
-median of 48 distinct candidates per park.
+The code byte estimates use exclusive lane assignments. The
+[full sweep](sweep_blockers.md) gives overlapping classes for designing a cross-lane
+fix. Replay against their union and count each resulting function once.
 
 ### All gaps
 

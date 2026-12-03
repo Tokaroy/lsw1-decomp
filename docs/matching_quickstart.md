@@ -31,15 +31,13 @@ rather than a game function, skip to `tools/sdk_import_unit.py` in
 ## 2. Pick a target
 
 `python3 tools/kickoff.py` prints checkout and sweep state and the plan's next item: the
-first open, unblocked, unclaimed item of the current stage in
-[`config/plan.toml`](../config/plan.toml) ([strategy](strategy.md#rule)). `kickoff.py --start
---item ID` claims it (a record in the git common directory that every local worktree sees; a
-`t3/plan-ID` branch or PR claims it too), saves the queue and baseline and opens the bench run.
-Name the branch `t3/plan-ID`. `python3 tools/plan.py` shows stages, items, claims and "plan
-needs revision" warnings. Anything else (`--start UNIT`, `--start-lane`, another item) needs
-`--off-plan "REASON"`, which is recorded; state it in the PR too. The lane figures kickoff
-prints are off-plan context; the [sprint reference](sprint_workflow.md#scope) describes the
-sweep and ownership. For SDK units, `python3 tools/sdk_probe.py --pending` ranks the queue and
+highest-yield free item in
+[`config/plan.toml`](../config/plan.toml) ([strategy](strategy.md#rule)). Use
+`kickoff.py --start --item ID --model MODEL` to claim it and record the baseline.
+Data items print the section-specific next step. Code items list functions and retain
+park hypotheses. `plan.py --validate` checks inventory coverage against the built report.
+A claim is visible in every local worktree. Use `--off-plan "REASON"` for work outside
+the active items and include the reason in its PR. For SDK units, `python3 tools/sdk_probe.py --pending` ranks the queue and
 `python3 tools/sdk_import_unit.py UNIT --apply` imports and proves a unit.
 
 For a named retry with a saved candidate, run

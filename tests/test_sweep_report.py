@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from contextlib import redirect_stdout
 from io import StringIO
 
@@ -24,6 +25,13 @@ def rep(diffs, target=100, mine=100, mnemonic=100):
 
 
 LENGTH = {"kind": "length", "detail": "instruction only in mine"}
+
+
+class TargetScopeTests(unittest.TestCase):
+    def test_full_inventory_uses_global_ready_queue(self):
+        with patch("sweep.targets", side_effect=lambda args: ["global"] if args.all else []) as targets:
+            self.assertEqual(sr.ready_targets(), ["global"])
+            targets.assert_called_once()
 
 
 class ShapeTest(unittest.TestCase):

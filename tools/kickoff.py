@@ -671,7 +671,7 @@ def plan_lines(state: dict) -> list[str]:
     item = nxt["item"]
     lines.append(f"\nRecommendation: {plan.describe_next(ps)}")
     # Farm matches are already strict matches; porting them needs no sweep first.
-    pre = [] if item.get("farm") else sweep_commands(state["sweep"], item["units"])
+    pre = [] if item.get("farm") or item.get("data") else sweep_commands(state["sweep"], item["units"])
     if pre:
         lines.append(f"  first, the sweep is {state['sweep']['state']} ({state['sweep']['why']}): " + " && ".join(pre))
     if not nxt.get("mine"):
@@ -681,7 +681,10 @@ def plan_lines(state: dict) -> list[str]:
         lines.append(sweep_apply_line(matched))
     if item.get("farm"):
         lines += farm_port_lines(item.get("functions", []))
-    lines.append(f"  python3 tools/plan.py --item {item['id']}    # its functions")
+    if item.get("data") and item.get("note"):
+        lines.append("  " + item["note"])
+    else:
+        lines.append(f"  python3 tools/plan.py --item {item['id']}    # its functions")
     return lines
 
 
@@ -1077,6 +1080,7 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         print("error: another sprint owns this unit; pick another or pass --force", file=sys.stderr)
         return 2
     scope = None
+    item = plan.find_item(state, item_id) if item_id else None
     if item_id:
         scope = plan.functions_for(item_id, state)
     elif lane == "near-misses" and state and not args.all:
@@ -1133,6 +1137,8 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         rerun = rerun_commands(sweep_status(rows_, meta_, mtime_)) or ["python3 tools/sweep.py --all --apply"]
         print("  " + " && ".join(rerun + ["bash build.sh"]))
         print("  python3 tools/sprint_finish.py FN... --unit sweep --queue FN... --merge")
+    elif item and item.get("data"):
+        print("  " + (item.get("note") or "See docs/strategy.md for the data lane."))
     elif lane == "plan" and item_id == plan.FARM_ID:
         for line in farm_port_lines(queue):
             print(line)

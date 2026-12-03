@@ -10,15 +10,10 @@
                                           # append [[parked]] rows to config/plan.toml
     python3 tools/plan.py --no-remote     # skip the GitHub open-PR query
 
-A function is matched when its `fuzzy_match_percent` in build/GL5E4F/report.json is 100; it
-is strict-only when it scores below 100% but passes `verify_fn.py --strict-symbols` (gap 9:
-it waits on `.rodata` layout for promotion, not on matching; `strict_gap.verified()`, cached
-per build). An item is closed when each of its functions is matched, strict-only or listed in
-`[[parked]]`, a stage when
-all its items are closed, and the current stage is the first one not closed and not marked
-`alongside = true`. An alongside stage (stage 0, the CodeWarrior SDK residue) does not wait on
-the call graph: its open items are worked beside the current stage's and come first in order. The `data` item
-closes when the report's data bytes are all matched.
+The yield plan counts each below-100% function and each uncounted data section once.
+A park retains its bytes and its saved hypothesis. Ranked items use expected counted
+bytes per hour. Farm wins and parked retries are alternate views of those same functions.
+Run --validate against a fresh retail build to check coverage and totals.
 
 Claims: `claim(ID)` (run by `kickoff.py --start --item ID`) writes
 `<git common dir>/lsw1-plan-claims/ID.json`, which every local worktree sees. A local or origin
@@ -30,11 +25,9 @@ after the claim (an unattended run lasts about an hour, and its worktree outlive
 record `sprint_finish.py` marked finished holds only while its branch has an open PR, at most
 FINISHED_HOURS. This checkout's own claim is "mine", not taken.
 
-`active_items()` ranks every open, unblocked, unclaimed item (stages are a priority, not a
-gate): items with a function under QUICK_SIZE in the alongside and current stages, then quick
-items of later stages, then the parked-retry lane, then the rest of the current stage, then the
-rest of later stages. A later-stage item is flagged as look-ahead. `next_item()` is the first.
-`kickoff.py --start --item` accepts any active item.
+In the yield plan, active_items() sorts open, unblocked, unclaimed items by expected
+counted bytes per hour. Earlier plans retain their stage-based order. kickoff.py --start
+--item accepts any active item.
 
 The parked-retry lane is the synthetic item `parked-retry` (stage `retry`): parked functions
 whose reason records a best of at least RETRY_RATIO ("best N/M"), closest first. A run that
@@ -261,12 +254,37 @@ def item_functions(item: dict, idx: dict) -> tuple[list[dict], list[str]]:
     return fns, missing
 
 
+def data_remaining(report: dict) -> dict[str, int]:
+    """Objdiff credits complete data sections. Split .bss at the retail region boundaries."""
+    from bss_owners import COMMON_START, SDK_BSS_START
+
+    remaining = {}
+    for unit in report.get("units", []):
+        for section in unit.get("sections", []):
+            name = section["name"]
+            if name in (".init", ".text") or section.get("fuzzy_match_percent") == 100:
+                continue
+            size = int(section["size"])
+            if name == ".bss":
+                lo = int(section["metadata"]["virtual_address"])
+                for region, start, end in (("game", 0, SDK_BSS_START), ("sdk", SDK_BSS_START, COMMON_START),
+                                           ("common", COMMON_START, 1 << 32)):
+                    key = f".bss/{region}"
+                    remaining[key] = remaining.get(key, 0) + max(0, min(lo + size, end) - max(lo, start))
+            else:
+                remaining[name] = remaining.get(name, 0) + size
+    return remaining
+
+
 def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset()) -> dict:
     """Per-item and per-stage figures, the current stage and the plan-revision warnings that
     need only the plan and the report (claims and bench runs add more in status()). STRICT names
     the strict-only functions: done for matching, so not targets."""
     idx = index_report(report)
     parked = parked_names(plan)
+    ranked = plan.get("order") == "yield"
+    sections = data_remaining(report) if ranked else {}
+    used_sections, item_ids = set(), set()
     stages, covered, warnings = [], set(), []
     for stage in plan.get("stage", []):
         items = []
@@ -274,13 +292,30 @@ def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset(
             rec = {"id": item["id"], "stage": stage["id"], "units": list(item.get("units", [])),
                    "blocked": item.get("blocked"), "note": item.get("note"), "data": bool(item.get("data")),
                    "whole_units": bool(item.get("units"))}
-            if rec["data"]:
+            if ranked:
+                if rec["id"] in item_ids or rec["id"] in (FARM_ID, RETRY_ID):
+                    warnings.append(f"duplicate or reserved item id {rec['id']}")
+                item_ids.add(rec["id"])
+                rec["bytes_per_hour"] = stage["bytes_per_hour"]
+            if item.get("sections"):
+                keys = item["sections"]
+                if used_sections.intersection(keys) or len(set(keys)) != len(keys):
+                    warnings.append(f"item {item['id']} repeats a data section")
+                used_sections.update(keys)
+                left_bytes = sum(sections.get(key, 0) for key in keys)
+                rec.update(data=True, functions=[], fn_left=0, bytes_left=left_bytes, min_size=0,
+                           parked=[], strict_only=[], closed=left_bytes == 0)
+            elif rec["data"]:
                 matched, total = idx["data"]
                 rec.update(functions=[], fn_left=0, bytes_left=total - matched, min_size=0, parked=[], strict_only=[],
                            closed=total > 0 and matched >= total)
             else:
                 fns, missing = item_functions(item, idx)
-                covered.update((f["unit"], f["name"]) for f in fns)
+                for f in fns:
+                    key = (f["unit"], f["name"])
+                    if ranked and key in covered:
+                        warnings.append(f"function {f['name']} is in multiple items")
+                    covered.add(key)
                 left = [f for f in fns if not f["matched"]]
                 todo = [f for f in left if f["name"] not in parked and f["name"] not in strict]
                 rec.update(functions=[f["name"] for f in todo], fn_left=len(todo),
@@ -290,10 +325,15 @@ def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset(
                            min_size=min((f["size"] for f in todo), default=0),
                            parked=sorted({f["name"] for f in left if f["name"] in parked}),
                            units=rec["units"] or sorted({f["unit"] for f in fns}), closed=not todo)
+                if ranked:
+                    rec.update(fn_left=len(left), bytes_left=sum(f["size"] for f in left), closed=not left)
+                    if left and not todo and not rec["blocked"]:
+                        rec["blocked"] = "all remaining functions need a new park or promotion hypothesis"
                 for m in missing:
                     warnings.append(f"item {item['id']} names {m}, which the report lacks")
             items.append(rec)
         stages.append({"id": stage["id"], "title": stage.get("title", ""), "items": items,
+                       **({k: stage[k] for k in ("bytes_per_hour", "gate", "exit", "reorder")} if ranked else {}),
                        "alongside": bool(stage.get("alongside")),
                        "closed": all(i["closed"] for i in items),
                        "fn_left": sum(i["fn_left"] for i in items),
@@ -306,23 +346,38 @@ def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset(
                 uncovered[unit] = uncovered.get(unit, 0) + 1
     for unit, n in sorted(uncovered.items()):
         warnings.append(f"{n} unmatched function(s) of {unit} are in no item")
+    if ranked:
+        for key in sorted(sections.keys() - used_sections):
+            if sections[key]:
+                warnings.append(f"data section {key} is in no item")
+        measures = report["measures"]
+        for kind in ("code", "data"):
+            expected = int(measures["total_" + kind]) - int(measures.get("matched_" + kind, 0))
+            planned = sum(i["bytes_left"] for s in stages for i in s["items"] if i["data"] == (kind == "data"))
+            if planned != expected:
+                warnings.append(f"{kind} coverage {planned:,} B differs from retail {expected:,} B")
     current = (next((s for s in stages if not s["closed"] and not s["alongside"]), None)
                or next((s for s in stages if not s["closed"]), None))
+    if ranked:
+        current = max((s for s in stages if open_items(s)), key=lambda s: s["bytes_per_hour"], default=None)
     retry, wins = retry_item(parked, idx, strict), farm_item(idx, strict, farm_wins())
-    stages.append({"id": RETRY_STAGE, "title": "Parked near misses (retry lane)", "items": [wins, retry],
+    retry_stage = {"id": RETRY_STAGE, "title": "Parked near misses (retry lane)", "items": [wins, retry],
                    "alongside": False, "retry": True, "closed": retry["closed"] and wins["closed"],
                    "fn_left": retry["fn_left"] + wins["fn_left"],
-                   "bytes_left": retry["bytes_left"] + wins["bytes_left"], "data": False})
+                   "bytes_left": retry["bytes_left"] + wins["bytes_left"], "data": False}
+    if not ranked:
+        stages.append(retry_stage)
     return {"revision": plan.get("revision"), "stages": stages, "current": current["id"] if current else None,
-            "warnings": warnings, "parked": parked}
+            "warnings": warnings, "parked": parked, "order": plan.get("order"),
+            "views": [retry_stage] if ranked else [], "retry_bytes_per_hour": plan.get("retry_bytes_per_hour", 0)}
 
 
 def find_item(state: dict, item_id: str) -> dict | None:
-    return next((i for s in state["stages"] for i in s["items"] if i["id"] == item_id), None)
+    return next((i for s in state["stages"] + state.get("views", []) for i in s["items"] if i["id"] == item_id), None)
 
 
 def stage_of(state: dict, stage_id: str | None) -> dict | None:
-    return next((s for s in state["stages"] if s["id"] == stage_id), None)
+    return next((s for s in state["stages"] + state.get("views", []) if s["id"] == stage_id), None)
 
 
 # --- claims ---------------------------------------------------------------------------------
@@ -520,6 +575,12 @@ def active_items(state: dict, cl: dict) -> list[tuple[dict, bool]]:
     order: quick items of the alongside and current stages; quick items of later stages; the
     parked-retry lane; the rest of the alongside and current stages; the rest of later stages.
     The permuter-wins item, when open, comes before all of them."""
+    if state.get("order") == "yield":
+        items = [i for stage in state["stages"] + state["views"] for i in open_items(stage)
+                 if not taken(cl, i["id"])]
+        items.sort(key=lambda i: (bool(i.get("farm")), i.get("bytes_per_hour", state["retry_bytes_per_hour"])),
+                   reverse=True)
+        return [(i, False) for i in items]
     now, later, retry, seen_current = [], [], [], False
     for stage in state["stages"]:
         if stage["closed"]:
@@ -679,7 +740,8 @@ def describe_next(state: dict) -> str:
     if not nxt:
         return "no recommendable item"
     i = nxt["item"]
-    tag = (" (yours)" if nxt.get("mine") else " (retry lane: parked near misses, closest first)" if i.get("retry")
+    tag = (" (yours)" if nxt.get("mine") else " (farm port)" if i.get("farm")
+           else " (retry lane: parked near misses, closest first)" if i.get("retry")
            else " (later stage: quick work ahead of the current stage's large functions)" if nxt["lookahead"] else "")
     left = (f"{i['bytes_left']:,} data bytes left" if i["data"]
             else f"{i['fn_left']} functions, {i['bytes_left']:,} bytes left")
@@ -696,6 +758,10 @@ def print_status(state: dict) -> None:
                                              else "")
         mark += " (data bytes)" if s["data"] else ""
         print(f"{s['id']:<20}{len(s['items']):>6}{n_open:>6}{s['fn_left']:>9}{s['bytes_left']:>12,}  {mark}")
+    if state.get("order") == "yield":
+        print("\nExpected counted B/h and next gate")
+        for stage in state["stages"]:
+            print(f"  {stage['id']:<18} {stage['bytes_per_hour']:>8,}  {stage['gate']}")
     shown = [s for s in state["stages"] if not s["closed"] and s["alongside"]
              and state["stages"].index(s) < state["stages"].index(stage_of(state, state["current"]))]
     retry = [s for s in state["stages"] if s.get("retry") and not s["closed"]]
@@ -792,6 +858,7 @@ def unpark_functions(names: list[str], path: Path | None = None) -> list[str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--validate", action="store_true", help="check exclusive plan coverage against the retail report")
     ap.add_argument("--next", action="store_true", help="print the next item and its targets")
     ap.add_argument("--item", help="print one item's targets")
     ap.add_argument("--batch", type=int, metavar="N",
@@ -828,10 +895,21 @@ def main(argv=None) -> int:
         print(f"released {args.release}" if release(args.release) else f"no claim record for {args.release}")
         return 0
     try:
-        state = status(remote=not args.no_remote)
+        if args.validate:
+            report = load_report()
+            state = evaluate(load_plan(), report, strict_only(report))
+        else:
+            state = status(remote=not args.no_remote)
     except PlanError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if args.validate:
+        for warning in warning_lines(state):
+            print(warning)
+        if state["warnings"]:
+            return 1
+        print("Plan covers the retail report.")
+        return 0
     if args.batch:
         rows = batch_items(state, state["claims"], args.batch)
         if args.json:
@@ -860,7 +938,7 @@ def main(argv=None) -> int:
             print("units: " + " ".join(item["units"]))
         if item["blocked"]:
             print(f"blocked: {item['blocked']}")
-        print(f"functions left ({item['fn_left']}): " + " ".join(item["functions"]))
+        print(f"target functions ({len(item['functions'])}): " + " ".join(item["functions"]))
         if item["parked"]:
             print("parked: " + " ".join(item["parked"]))
         if item.get("closeness"):

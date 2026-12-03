@@ -8,8 +8,8 @@ the unit at once, without matching new code.
 
 **Measured rate.** The 2026-12-01 lead thread counted about 52 KB with this lane in seven
 PRs (#349–#358) in about two hours. In the same week, hillclimb hand-matching runs
-typically counted 0–1 functions each. Run this lane before hand-matching whenever
-`kickoff.py` lists strict-only bytes.
+typically counted 0–1 functions each. Use the [yield plan](strategy.md) to rank free units. The parked table records
+the evidence needed to reopen each blocked unit.
 
 ## Loop
 
