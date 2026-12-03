@@ -64,6 +64,22 @@ class OrderTests(unittest.TestCase):
         ok, _ = rp.reorder(SRC, ["a", "c", "b"], {"b"})
         self.assertEqual(rp.inline_problems(ok, {"b"}), [])
 
+    def test_moved_callback_gets_prototype(self):
+        src = ('#include "types.h"\nvoid cb(s32 a)\n{\n}\n\nvoid f(void)\n{\n    set(cb);\n}\n')
+        text, moved = rp.reorder(src, ["f", "cb"])
+        self.assertEqual(moved, ["f", "cb"])
+        self.assertLess(text.index("void cb(s32 a);"), text.index("void f(void)"))
+
+    def test_mixed_declaration_forms_stay_in_place(self):
+        src = ('#include "types.h"\ns32 m();\n\nvoid a(void)\n{\n    m(1);\n}\n\n'
+               's32 m(s32);\n\nvoid b(void)\n{\n    m(2);\n}\n')
+        text, _ = rp.reorder(src, ["a", "b"])
+        self.assertLess(text.index("void a(void)"), text.index("s32 m(s32);"))
+
+    def test_macro_problems(self):
+        self.assertEqual(rp.macro_problems("#define X 1\n#undef X\n"), [])
+        self.assertTrue(rp.macro_problems("#undef X\n#define X 1\n"))
+
     def test_already_ordered(self):
         text, moved = rp.reorder(SRC, ["a", "c", "b"])
         self.assertEqual((text, moved), (SRC, []))

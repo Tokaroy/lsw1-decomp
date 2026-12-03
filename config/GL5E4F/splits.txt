@@ -185,11 +185,23 @@ auto/nu3d/ngc/nustream.c:
 
 auto/nu3d/ngc/ngc_mtl.c:
 	.text       start:0x8002D0FC end:0x80033FA8
-	.rodata     start:0x80191FC8 end:0x8019242C
+	.rodata     start:0x80191FC8 end:0x801923E0
+
+auto/nu3d/ngc/ngc_video_2.c:
+	.text       start:0x80033FA8 end:0x800350B8
+	.rodata     start:0x801923E0 end:0x801924F0
 
 auto/nu3d/ngc/ngc_video.c:
-	.text       start:0x80033FA8 end:0x80037C1C
-	.rodata     start:0x8019242C end:0x80192B44
+	.text       start:0x800350B8 end:0x800376AC
+	.rodata     start:0x801924F0 end:0x801926B0
+
+auto/nu3d/ngc/ngc_video_3.c:
+	.text       start:0x800376AC end:0x80037A4C
+	.rodata     start:0x801926B0 end:0x80192770
+
+auto/nu3d/ngc/ngc_video_4.c:
+	.text       start:0x80037A4C end:0x80037C1C
+	.rodata     start:0x80192770 end:0x80192B44
 
 auto/nungc/ngcapi.c:
 	.text       start:0x80037C1C end:0x800395E8

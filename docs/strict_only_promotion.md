@@ -103,6 +103,19 @@ The lane skips these units. Remove a row when its blocker is gone.
   `__attribute__((noinline))` does not stop that. `order --inline` reports such callers.
 - A 4-mod-8 range with a retail double inside cannot match from the start of an object:
   the boundary is wrong. Never pad around it.
+- `literals` reads the split object `build/GL5E4F/obj/UNIT.o`. After a boundary move it
+  refuses until `bash build.sh` has rebuilt that object at the new size.
+- A const array of 8 bytes or less (a short string such as `"GP"`) goes to `.sdata2`. Keep
+  it in `.rodata` with `__attribute__((section(".rodata")))`.
+- `split` names each piece after its own `__FILE__` paths and prints a TU that has no
+  functions as "folded in". Each piece gets a prototype for every function it calls in
+  another piece; without one, an implicit `int` call turns a `u32` return into signed
+  conversions with a different double constant (`fn_800376AC`).
+- Hoisting keeps in place a declaration of a function the file declares in more than one
+  form. A K&R `memset();` before a call emits `crclr cr1eq`; moving the prototyped
+  declaration above that call breaks the match (`fn_80034008`).
+- `order` adds prototypes for callbacks its moves leave undeclared, and prints a `macro:`
+  warning when an `#undef` lands before its `#define`.
 - Code at 100% that refers to an asm-only function's pool still needs that pool's bytes as
   a placeholder at the asm function's position.
 - `order` hoists shared declarations (including `struct tag;` forward declarations) above

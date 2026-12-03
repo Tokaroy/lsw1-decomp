@@ -172,15 +172,49 @@ def reorder(src: str, order: list[str], inline: set[str] = frozenset()) -> tuple
             seq.append(n)
             pend = []
     wanted = [n for n in order if n in groups]
-    out = list(chunks[:k])
+    body = []
     for n in wanted:
         g = groups[n]
         if n in inline and not re.match(r"\s*(/\*.*?\*/\s*)?inline\b", g[-1], re.S):
             g = g[:-1] + [re.sub(r"^(\s*(?:/\*.*?\*/\s*)?)", lambda m: m.group(1) + "inline ",
                                  g[-1].lstrip("\n"), count=1, flags=re.S)]
-        out += g
-    out += pend
+        body += g
+    body += pend
+    # only uses the move created: one the original already made before the body compiled as is
+    before = set(forward_prototypes(chunks[:k], chunks[k:], set(wanted)).split("\n"))
+    protos = "\n".join(p for p in forward_prototypes(chunks[:k], body, set(wanted) - set(inline))
+                        .split("\n") if p not in before)
+    out = list(chunks[:k]) + ([protos + "\n"] if protos.strip() else []) + body
     return "\n".join(out), [n for a, n in zip(seq, wanted) if a != n]
+
+
+def forward_prototypes(head: list[str], body: list[str], names: set[str]) -> str:
+    """Prototypes for NAMES that BODY uses before their definition and HEAD does not declare.
+
+    A function referenced only by name (a callback pointer) before its definition does not
+    compile once `order` moves the definition down; a call would become an implicit int one.
+    """
+    declared = "\n".join(head)
+    out, seen = [], ""
+    for chunk in body:
+        name = definition_name(chunk)
+        if name in names and re.search(rf"\b{name}\b", seen) and not re.search(
+                rf"^(?![ \t])[^\n#{{}}=]*\b{name}\s*\([^;{{}}]*\)\s*;", declared + seen, re.M):
+            text = re.sub(r"/\*.*?\*/|//[^\n]*", "", chunk, flags=re.S).strip()
+            out.append(" ".join(text[:text.index("{")].split()) + ";")
+        seen += chunk
+    return "\n".join(out) + "\n" if out else ""
+
+
+def macro_problems(src: str) -> list[str]:
+    """Macros SRC `#undef`s before it `#define`s them (a moved body carried the #undef)."""
+    out, defined = [], set()
+    for m in re.finditer(r"^\s*#\s*(define|undef)\s+(\w+)", src, re.M):
+        if m[1] == "define":
+            defined.add(m[2])
+        elif m[2] not in defined:
+            out.append(f"#undef {m[2]} now comes before its #define: move the pair by hand")
+    return out
 
 
 def inline_problems(src: str, inline: set[str]) -> list[str]:
@@ -298,8 +332,10 @@ def split_plan(unit: str) -> dict:
     merged = []
     for k in keep:
         last = max(i for i in range(len(segs)) if remap[i] == k)
+        # a folded piece's `__FILE__` names its own (function-less) TU, not this one
         merged.append({"start": segs[k]["start"], "end": segs[last]["end"], "header": segs[k]["header"],
-                       "paths": sum((segs[i]["paths"] for i in range(k, last + 1)), [])})
+                       "paths": segs[k]["paths"],
+                       "folded": sum((segs[i]["paths"] for i in range(k + 1, last + 1)), [])})
     idx = {k: n for n, k in enumerate(keep)}
     piece = {f: (idx[remap[p]] if p is not None else None) for f, p in piece.items()}
     # monotone check on known pieces
@@ -354,7 +390,7 @@ def split_plan(unit: str) -> dict:
         nxt = next((a for a, f in order if piece[f] > n), tend)
         pieces.append({"rodata": [rstart + m["start"], rstart + m["end"]],
                        "text": [fs[0][0] if fs else None, nxt], "functions": [f for _, f in fs],
-                       "header": m["header"], "paths": m["paths"]})
+                       "header": m["header"], "paths": m["paths"], "folded": m["folded"]})
     for n, p in enumerate(pieces):
         p["text"][0] = tstart if n == 0 else pieces[n - 1]["text"][1]
     head_to_previous = bool(pieces) and not pieces[0]["header"] and rstart % 8 != 0 and len(pieces) > 1
@@ -450,8 +486,19 @@ def split_source(src: str, assign: dict[str, int], count: int) -> tuple[list[str
         for m in re.finditer(r"^\s*#\s*(?:define|undef)\s+(\w+)", c, re.M):
             macro_uses[m[1]] = macro_uses.get(m[1], 0) + 1
 
+    # a function declared in different forms (`s32 f();` then `s32 f(s32);`) gives calls
+    # before the prototype the unprototyped convention (`crclr cr1eq`): those stay in place
+    _decl = re.compile(r"^(?![ \t])[^\n#{}=;]*?\b(\w+)\s*\(([^;{}]*)\)\s*;", re.M)
+    forms: dict[str, set[str]] = {}
+    for c in chunks:
+        if "{" not in c:
+            for m in _decl.finditer(c):
+                forms.setdefault(m[1], set()).add(" ".join(m[2].split()))
+
     def hoistable(c: str) -> bool:
         st = c.lstrip()
+        if any(len(forms.get(m[1], ())) > 1 for m in _decl.finditer(c)):
+            return False
         if not st.startswith("#"):
             return True
         if st.startswith("#include"):
@@ -461,9 +508,31 @@ def split_source(src: str, assign: dict[str, int], count: int) -> tuple[list[str
     hoist = [i for i in range(first, len(chunks)) if owner[i] == -1 and kinds[i] == "shared"
              and hoistable(chunks[i])]
     seq = list(range(first)) + hoist + [i for i in range(first, len(chunks)) if i not in set(hoist)]
+    heads = {}  # function -> (piece, prototype)
+    for i, c in enumerate(chunks):
+        if kinds[i] == "def" and owner[i] is not None and owner[i] >= 0:
+            text = re.sub(r"/\*.*?\*/|//[^\n]*", "", c, flags=re.S).strip()
+            heads[definition_name(c)] = (owner[i], " ".join(text[:text.index("{")].split()) + ";")
     outs = []
     for p in range(count):
-        outs.append("\n".join(chunks[i] for i in seq if owner[i] == -1 or owner[i] == p))
+        mine = [i for i in seq if owner[i] == -1 or owner[i] == p]
+        text = "\n".join(chunks[i] for i in mine)
+        # a function another piece now defines needs its prototype here: without one a use
+        # compiles as an implicit `int` call (a `u32` return turns into signed conversions)
+        protos = []
+        for name, (q, proto) in heads.items():
+            if q == p or not re.search(rf"\b{name}\b", text) or re.search(
+                    rf"^(?![ \t])[^\n#{{}}=]*\b{name}\s*\([^;{{}}]*\)\s*;", text, re.M):
+                continue
+            if re.match(r"static\b", proto):
+                notes.append(f"{name}: static, but piece {p} uses it")
+                continue
+            protos.append(proto)
+        if protos:
+            at = next((n for n, i in enumerate(mine) if owner[i] == p), len(mine))
+            text = "\n".join([chunks[i] for i in mine[:at]] + ["\n".join(protos) + "\n"]
+                              + [chunks[i] for i in mine[at:]])
+        outs.append(text)
     return outs, notes
 
 
@@ -582,6 +651,8 @@ def apply_split(plan: dict, write: bool) -> int:
               f".rodata 0x{p['rodata'][0]:08X}..0x{p['rodata'][1]:08X}  {hdr}  "
               f"{len(p['functions'])} fn  {', '.join(p['paths'])}")
         print(f"         {' '.join(p['functions'][:8])}{' ...' if len(p['functions']) > 8 else ''}")
+        if p.get("folded"):
+            print(f"         folded in, no functions: {', '.join(p['folded'])}")
     for f, p in plan["decided_by_data"].items():
         print(f"  placed by data references: {f} -> piece {p}")
     if plan["ambiguous"]:
@@ -675,11 +746,21 @@ def float_literal(raw: bytes) -> str | None:
     return text + ("f" if len(raw) == 4 else "")
 
 
-def literal_rewrites(src: str, data: bytes, base: int) -> tuple[str, list[str]]:
+def _short_string(data: bytes, off: int, tagged: bool) -> int:
+    """Length of a 1-3 character string at OFF when symbols.txt tags the label `data:string`."""
+    end = off
+    while tagged and end < len(data) and 0x20 <= data[end] < 0x7F:
+        end += 1
+    return end - off if tagged and 0 < end - off < 4 and end < len(data) and data[end] == 0 else 0
+
+
+def literal_rewrites(src: str, data: bytes, base: int,
+                     strings: frozenset[str] = frozenset()) -> tuple[str, list[str]]:
     """SRC with `extern` pool labels inside DATA (retail `.rodata` at BASE) replaced by literals.
 
-    `lbl[0]` of a float or double label becomes its value; a bare string label becomes the
-    string. A declaration goes once nothing else names the label. Other uses stay and are
+    `lbl[0]` or `*lbl` of a float or double label becomes its value; a bare string label becomes the
+    string (shorter than four characters only for a label in STRINGS, the `data:string` symbols).
+    A declaration goes once nothing else names the label. Other uses stay and are
     reported, as is a label that holds neither a value nor a NUL-terminated string.
     """
     notes = []
@@ -694,9 +775,9 @@ def literal_rewrites(src: str, data: bytes, base: int) -> tuple[str, list[str]]:
             if lit is None:
                 notes.append(f"{name}: no literal for {data[off:off + size].hex()}")
                 continue
-            src = re.sub(rf"\b{name}\s*\[\s*0\s*\]", lit, src)
+            src = re.sub(rf"\b{name}\s*\[\s*0\s*\]|\*\s*{name}\b(?!\s*\[)", lit, src)
         else:
-            n = rl._string_at(data, off)
+            n = rl._string_at(data, off) or _short_string(data, off, name in strings)
             if not n:
                 notes.append(f"{name}: not a string at +0x{off:X}")
                 continue
@@ -858,6 +939,8 @@ def main(argv=None) -> int:
         print(f"{len(moved)} definitions out of retail .text order" if moved else "definitions already in retail .text order")
         for p in problems:
             print(f"  inline: {p}")
+        for p in [p for p in macro_problems(text) if p not in macro_problems(src)]:
+            print(f"  macro: {p}")
         if args.write and text != src:
             path.write_text(text)
             print(f"wrote {path.relative_to(rl.ROOT)}")
@@ -866,12 +949,17 @@ def main(argv=None) -> int:
         return apply_split(split_plan(args.unit), args.write)
     if args.cmd == "literals":
         import verify_fn as vf
-        start = rl.split_ranges(args.unit)[".rodata"][0]
+        start, end = rl.split_ranges(args.unit)[".rodata"][:2]
         elf = vf.Elf(rl.BUILD / "obj" / f"{args.unit}.o")
         data = elf.section_bytes(next(s for s in elf.sections if s.name == ".rodata"))
+        if len(data) != end - start:
+            print(f"error: the split object's .rodata is 0x{len(data):X} B but splits.txt says "
+                  f"0x{end - start:X} B; run `bash build.sh` after a boundary move", file=sys.stderr)
+            return 1
         path = source_path(args.unit)
         src = path.read_text()
-        text, notes = literal_rewrites(src, data, start)
+        tagged = frozenset(re.findall(r"^(\w+) = \.rodata:.*\bdata:string\b", rl.SYMBOLS.read_text(), re.M))
+        text, notes = literal_rewrites(src, data, start, tagged)
         for n in notes:
             print(f"  {n}")
         print(f"{len(_EXTERN.findall(src)) - len(_EXTERN.findall(text))} extern labels replaced")
