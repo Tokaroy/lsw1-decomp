@@ -28,7 +28,7 @@ A work-in-progress decompilation of **LEGO Star Wars: The Video Game** for the N
 |---------|-------|-------|----------|
 | `.text` (functions) | 1,973 | 4,329 | 45.6% |
 | `.rodata` | 789 | 8,441 | 9.3% |
-| `.bss` | 107 | 757 | 14.1% |
+| `.bss` | 107 | 755 | 14.2% |
 <!-- progress:end -->
 
 CI refreshes these figures after successful GitHub builds on `main`.
