@@ -4,6 +4,13 @@ extern s32 fn_80024DC8(char* name, u32* buffer, u32* end);
 extern struct numtl_s* fn_80024C18(s32 count);
 extern void fn_80024CD4(struct numtl_s* material);
 
+/* Retail .rodata before fn_80040A88's pool: the VuMath.h header copy that opens this TU,
+ * the TU's __FILE__ string and a stripped function's 1.0f/0.999f pair. */
+static const char unk_80193620[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80193648[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_8019366C[] = "../nu2api.legogc/gamelib/ngc_obj/../glutils.c";
+static const u32 __attribute__((section(".rodata"))) unk_8019369C[2] = { 0x3F800000, 0x3F7FBE77 };
+
 struct numtl_s* fn_80040A88(u32* buffer, u32* end, char* name, s32 disableDepthWrite,
                            u8 alphaMode, s16 sortPriority, u8 depthMode)
 {

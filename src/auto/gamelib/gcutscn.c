@@ -376,6 +376,7 @@ void instNuGCutCamSysStart(gcut_cam_runtime* runtime, gcut_cam_data* data);
 void NuGCutLocatorSysFixPtrs(s32* scene, s32 delta, s32 animDelta);
 void NuGCutLocatorCalcMtx(gcut_float_array* out, gcut_count8* count);
 void NuGCutLocatorIsVisble(gcut_float_array* out, gcut_count8* count);
+f32 gcutscn_stripped_8019361C(f32 radians);
 void instNuGCutLocatorSysUpdate(gcut_instance_view* instance, f32 frame, s32 skip);
 void instNuGCutLocatorSysStart(gcut_instance_view* instance);
 void NuGCutRigidSysFixPtrs(s32* scene, s32 delta, s32 animDelta);
@@ -2034,6 +2035,11 @@ inline void NuGCutCamsSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
         }
     }
 }
+/* Retail .rodata 0x801935F4..0x80193608 (stripped/unmatched pool). */
+static const u32 unk_801935F4[5] = {
+    0, 0x3F800000, 0x7F7FFFFF, 0x3F800000, 0,
+};
+
 inline void instNuGCutSceneCalculateCentre(gcut_instance_view* instance, gcut_matrix* matrix)
 {
     gcut_scene_view* scene = instance->scene;
@@ -2414,4 +2420,11 @@ inline s32 fn_80040974(gcut_instance_view* instance, s32 arg)
     }
     fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, "Swapped buffers for streaming cutscene %s", ((s32*)instance->scene)[11]);
     return 1;
+}
+
+/* Stand-in for a deferred function the SN linker stripped: retail keeps only its pool word
+ * 10430.378f (0x10000 / 2pi) at 0x8019361C, after NuGCutLocatorIsVisble's pool. */
+inline f32 gcutscn_stripped_8019361C(f32 radians)
+{
+    return radians * 10430.378f;
 }

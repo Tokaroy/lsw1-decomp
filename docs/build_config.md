@@ -429,6 +429,10 @@ To reproduce such a layout, mark the deferred functions `inline`, define each on
 all of its direct callers, and declare their prototypes in retail `.text` order. A string
 retail emits between a function's strings and its float pool comes from a function-scope
 `static const char[]` declared at the end of that body.
+Any `static` (file or function scope) is emitted where it is defined, so it lands before
+every deferred pool. A stripped word that retail keeps after the last deferred pool needs a
+public `inline` stand-in declared last that uses the constant: it is output last, and the
+SN linker stripped the original the same way (`gcutscn_stripped_8019361C`, #387).
 
 ### Podrace investigation (Phase 3)
 

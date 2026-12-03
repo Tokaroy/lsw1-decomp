@@ -234,11 +234,11 @@ auto/nungc/ps2dma_2.c:
 
 auto/gamelib/gcutscn.c:
 	.text       start:0x8003A214 end:0x80040A88
-	.rodata     start:0x80193040 end:0x801936A4
+	.rodata     start:0x80193040 end:0x80193620
 
 auto/gamelib/glutils.c:
 	.text       start:0x80040A88 end:0x80040B4C
-	.rodata     start:0x801936A4 end:0x80193898
+	.rodata     start:0x80193620 end:0x80193898
 
 auto/gamelib/ngc/saveload.c:
 	.text       start:0x80040B4C end:0x80042F58
