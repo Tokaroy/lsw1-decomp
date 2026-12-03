@@ -550,3 +550,50 @@ class ReportStaleTests(unittest.TestCase):
                 os.utime(report, (2, 2))
                 self.assertEqual(ko.report_stale(report), ["src/a.c"])
                 self.assertEqual(ko.report_stale(root / "missing.json"), [])
+
+
+class InheritedCommitTests(unittest.TestCase):
+    """A child cut from its parent's branch carries the parent's commits; kickoff refuses it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        patch = mock.patch.object(ko, "ROOT", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+               "GIT_COMMITTER_EMAIL": "t@t", "HOME": self.tmp.name, "PATH": os.environ["PATH"]}
+        self.git = lambda *a: subprocess.run(["git", *a], cwd=self.root, env=env, check=True,
+                                             capture_output=True, text=True).stdout.strip()
+        self.git("init", "-q", "-b", "main")
+        self.commit("base")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def commit(self, msg):
+        self.git("commit", "-q", "--allow-empty", "-m", msg)
+
+    def args(self):
+        return argparse.Namespace(allow_stacked=False)
+
+    def test_fresh_and_own_commits_pass(self):
+        self.git("switch", "-q", "-c", "t3/child", "origin/main")
+        self.assertEqual(ko.inherited_commits(), [])
+        self.commit("child work")
+        self.assertEqual(ko.inherited_commits(), [])
+
+    def test_child_of_a_parent_branch_is_refused(self):
+        self.git("switch", "-q", "-c", "t3/parent-park")
+        self.commit("docs: park a unit")
+        self.git("switch", "-q", "-c", "t3/child")
+        found = ko.inherited_commits()
+        self.assertEqual([(s, b) for _, s, b in found], [("docs: park a unit", ["t3/parent-park"])])
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertTrue(ko.refuse_inherited(self.args()))
+        self.assertIn("t3/parent-park", err.getvalue())
+        self.assertIn("--allow-stacked", err.getvalue())
+        self.assertFalse(ko.refuse_inherited(argparse.Namespace(allow_stacked=True)))
+        # The child's own later commit does not hide the inherited one.
+        self.commit("child work")
+        self.assertEqual(len(ko.inherited_commits()), 1)

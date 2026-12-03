@@ -20,10 +20,11 @@ table prints the `--all` rerun that covers every stale target (`rerun_commands`)
 figures (near misses, drafts, units, workflow blockers) are printed as off-plan context, with
 the lane the pre-plan rule would pick.
 
-`--start` never builds: it refuses when the checkout is behind origin/main (`--allow-behind`)
-or the build is missing, prints ownership conflicts, saves the queue and baseline through
-`sprint_finish.record_baseline` and opens a `sprint_bench` run with lane, unit, item and model
-(`--model`, else `$LSW1_MODEL`). `--start --item ID` also claims the item (`plan.claim`); it
+`--start` never builds: it refuses when the checkout is behind origin/main (`--allow-behind`),
+when HEAD carries commits another local branch holds (a child cut from its parent's branch
+instead of origin/main; `--allow-stacked`) or when the build is missing. It prints ownership
+conflicts, saves the queue and baseline through `sprint_finish.record_baseline` and opens a
+`sprint_bench` run with lane, unit, item and model (`--model`, else `$LSW1_MODEL`). `--start --item ID` also claims the item (`plan.claim`); it
 refuses a blocked, closed or unlisted item (`plan.active_items`), and `--start UNIT` and `--start-lane` refuse
 outright, unless `--off-plan "REASON"` is given, which is then recorded in the bench run and the
 saved queue. An item another checkout claims needs `--force` as well. The near-miss lane's queue
@@ -984,6 +985,41 @@ def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str,
     return lines
 
 
+def inherited_commits() -> list[tuple[str, str, list[str]]]:
+    """Commits HEAD carries past origin/main that another local branch also holds: a child
+    worktree cut from its parent's branch instead of origin/main ships the parent's unmerged
+    commits in its PR (2026-12-03: #402 carried a docs park commit of t3/730b1880-park3).
+    [(short hash, subject, other branches)], oldest first; a fresh sprint has none."""
+    me = git("branch", "--show-current")
+    out = []
+    for sha in git("rev-list", "--reverse", "origin/main..HEAD").split():
+        others = [b for b in git("for-each-ref", "--format=%(refname:short)", "--contains", sha,
+                                 "refs/heads").split() if b != me]
+        if not others:
+            break
+        out.append((sha[:8], git("log", "-1", "--format=%s", sha), others))
+    return out
+
+
+INHERITED_ERROR = ("error: HEAD carries {n} commit(s) from other unmerged branches ({first} {subject}: "
+                   "{branches}), so this sprint's PR would ship them; start from origin/main "
+                   "(`git reset --keep origin/main` on a fresh branch) or pass --allow-stacked "
+                   "for a deliberate stack")
+
+
+def refuse_inherited(args) -> bool:
+    """Print INHERITED_ERROR and return True when HEAD carries another branch's commits."""
+    if getattr(args, "allow_stacked", False):
+        return False
+    found = inherited_commits()
+    if not found:
+        return False
+    sha, subject, branches = found[0]
+    print(INHERITED_ERROR.format(n=len(found), first=sha, subject=subject,
+                                 branches=", ".join(branches[:3])), file=sys.stderr)
+    return True
+
+
 def start(lane: str, unit: str | None, names: list[str], args, item_id: str | None = None) -> int:
     error, state = plan_gate(lane, item_id, args)
     if error:
@@ -996,6 +1032,8 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         if behind:
             print(sf.BEHIND_ERROR.format(behind), file=sys.stderr)
             return 2
+    if refuse_inherited(args):
+        return 2
     build = build_state()
     if not build["ready"]:
         missing = ", ".join(k for k in ("asm", "report", "dol") if not build[k])
@@ -1221,6 +1259,8 @@ def unattended(args) -> int:
     if args.start is not None and not args.allow_behind and (behind := sf.behind_origin()):
         print(sf.BEHIND_ERROR.format(behind), file=sys.stderr)
         return 2
+    if args.start is not None and refuse_inherited(args):
+        return 2
     claim_dir = plan.claims_dir()
     claim_dir.mkdir(parents=True, exist_ok=True)
     with (claim_dir / "unattended.lock").open("a") as lock:
@@ -1391,6 +1431,8 @@ def main(argv=None) -> int:
                     help="minutes left in this run (default $LSW1_BUDGET_MINUTES or 45; 0 disables)")
     ap.add_argument("--launched-at", type=float, help="epoch seconds the thread was launched (bench startup split)")
     ap.add_argument("--allow-behind", action="store_true", help="start even when behind origin/main")
+    ap.add_argument("--allow-stacked", action="store_true",
+                    help="start even when HEAD carries another unmerged branch's commits")
     ap.add_argument("--restart", action="store_true", help="replace an existing baseline and bench run")
     ap.add_argument("--force", action="store_true", help="start a unit or item another branch or checkout owns")
     ap.add_argument("--unattended", action="store_true", help="use the evidence-ranked dispatch shortlist")

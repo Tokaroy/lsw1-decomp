@@ -390,15 +390,20 @@ the lane order changes.
 ## Kickoff prompt
 
 ```text
-Plan item: ID. Branch t3/plan-ID.
+Plan item: ID. Branch t3/plan-ID from origin/main.
 Run python3 tools/kickoff.py --start --item ID --model MODEL.
 Follow the matching brief in docs/sprint_workflow.md#matching-brief.
 ```
 
+Start a child's worktree from origin/main, not from the parent's branch: a child cut from the
+parent ships the parent's unmerged commits in its PR (#402 carried a docs park of
+`t3/730b1880-park3`). `kickoff.py --start` refuses a HEAD that carries another local branch's
+commits; `--allow-stacked` is for a deliberate stack.
+
 Off plan (Ellie asked, a tooling fix, or runtime evidence):
 
 ```text
-Sprint: UNIT (optionally: fn_A, fn_B, ...). Branch t3/sprint-<unit-leaf>.
+Sprint: UNIT (optionally: fn_A, fn_B, ...). Branch t3/sprint-<unit-leaf> from origin/main.
 Run python3 tools/kickoff.py --start UNIT [fn_A ...] --off-plan "REASON" --model MODEL.
 Follow the matching brief in docs/sprint_workflow.md#matching-brief.
 ```

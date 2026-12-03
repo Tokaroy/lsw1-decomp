@@ -113,6 +113,14 @@ state without changing anything, and `--index-only` now reads parked notes from 
 worktrees (#110). [Sprint kickoff](sprint_workflow.md#kickoff) runs both. Its first run
 listed 82 parked rows, 24 from live worktrees, and two worktrees with uncommitted files.
 
+Children cut from a parent's branch (2026-12-03): a child worktree started from its parent's
+branch instead of origin/main, so its PR (#402) also shipped the parent's unmerged docs park.
+`kickoff.py --start` now refuses a HEAD that carries commits another local branch holds
+(`--allow-stacked` for a deliberate stack), and the [kickoff prompt](sprint_workflow.md#kickoff-prompt)
+names origin/main as the base. Before → after: 7 of 97 unmerged local branches sat on another
+unmerged branch, one of them shipping a parent commit unnoticed → such a start is refused
+before it claims or baselines anything.
+
 ## 3. Transient download failures turn main red
 
 `tools/download_tool.py` opened each URL once. The main push run 42476781878 (merge of
