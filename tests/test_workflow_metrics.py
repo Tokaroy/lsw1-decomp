@@ -20,6 +20,17 @@ def score(t, name, verdict, exact=0, target=10, **extra):
 START = {"kind": "start", "t": 1000, "run_id": "run-a", "model": "m", "item": "i"}
 
 
+class PromotionYieldTests(unittest.TestCase):
+    def test_finish_counted_bytes_are_matched_bytes(self):
+        events = [START, {"kind": "mark", "t": 1900, "label": "x"},
+                  {"kind": "finish", "t": 2800, "counted": {"fn_a": 600, "fn_b": 320}}]
+        seg = wm.Segment.of("run-a", events)
+        m = wm.measure([seg])
+        self.assertEqual((m["converted"], m["converted_bytes"]), (2, 920))
+        self.assertEqual(m["matched_bytes_per_hour"], 1840)
+        self.assertEqual([r["run_id"] for r in wm.run_rows({"run-a": events})], ["run-a"])
+
+
 class SegmentTests(unittest.TestCase):
     def test_window_and_capped_active_time(self):
         events = [START, score(1100, "a", "MISMATCH"), score(5000, "a", "MATCH", 10), score(9000, "b", "ERROR")]

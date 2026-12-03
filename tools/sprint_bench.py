@@ -91,7 +91,7 @@ def summarize(events: list[dict]) -> dict:
     }
     if finish:
         out.update({k: finish[k] for k in ("new_verified", "new_verified_bytes", "verified", "verified_bytes", "parked", "deferred", "code_bytes_delta",
-                                           "active_seconds", "phases", "tool_commits", "parked_names",
+                                           "counted_bytes", "yield_bytes", "active_seconds", "phases", "tool_commits", "parked_names",
                                            "deferred_names") if k in finish})
         active = finish.get("active_seconds") or out["wall_seconds"]
         if active:
@@ -102,6 +102,8 @@ def summarize(events: list[dict]) -> dict:
             out["verified_per_active_hour"] = round(finish.get("verified", 0) * 3600 / active, 1)
             if "verified_bytes" in finish:
                 out["verified_bytes_per_active_hour"] = round(finish["verified_bytes"] * 3600 / active)
+            if finish.get("yield_bytes") is not None:
+                out["yield_bytes_per_active_hour"] = round(finish["yield_bytes"] * 3600 / active)
     return out
 
 
@@ -153,8 +155,8 @@ def finish(record: dict) -> Path | None:
 
 
 COMPARE_KEYS = ("run_id", "model", "lane", "unit", "item", "off_plan", "started_at", "verified", "verified_bytes",
-                "new_verified", "new_verified_bytes", "code_bytes_delta", "parked", "active_seconds", "verified_per_active_hour",
-                "verified_bytes_per_active_hour", "new_verified_per_active_hour", "new_verified_bytes_per_active_hour", "attempts_per_match", "first_match_seconds",
+                "new_verified", "new_verified_bytes", "counted_bytes", "yield_bytes", "code_bytes_delta", "parked", "active_seconds", "verified_per_active_hour",
+                "verified_bytes_per_active_hour", "new_verified_per_active_hour", "new_verified_bytes_per_active_hour", "yield_bytes_per_active_hour", "attempts_per_match", "first_match_seconds",
                 "startup", "steps_seconds")
 
 

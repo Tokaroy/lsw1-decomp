@@ -24,7 +24,9 @@ the lane the pre-plan rule would pick.
 when HEAD carries commits another local branch holds (a child cut from its parent's branch
 instead of origin/main; `--allow-stacked`) or when the build is missing. It prints ownership
 conflicts, saves the queue and baseline through `sprint_finish.record_baseline` and opens a
-`sprint_bench` run with lane, unit, item and model (`--model`, else `$LSW1_MODEL`). `--start --item ID` also claims the item (`plan.claim`); it
+`sprint_bench` run with lane, unit, item and model (`--model`, else `$LSW1_MODEL`; a manual
+start without one is refused, the hillclimb dispatcher's `--unattended --start` is not).
+`--start --item ID` also claims the item (`plan.claim`); it
 refuses a blocked, closed or unlisted item (`plan.active_items`), and `--start UNIT` and `--start-lane` refuse
 outright, unless `--off-plan "REASON"` is given, which is then recorded in the bench run and the
 saved queue. An item another checkout claims needs `--force` as well. The near-miss lane's queue
@@ -338,14 +340,20 @@ def lane_of(rec: dict) -> str | None:
     return rec.get("lane") or ("unit" if rec.get("unit") else None)
 
 
+def yield_bytes(rec: dict) -> int | None:
+    """Bytes a run newly matched: `yield_bytes` (new strict matches plus functions the report
+    newly counts, so a promotion is not 0), else `new_verified_bytes` for older records."""
+    return rec["yield_bytes"] if rec.get("yield_bytes") is not None else rec.get("new_verified_bytes")
+
+
 def lane_rates(records: list[dict]) -> dict[str, float]:
-    """New strict-match bytes per active hour; legacy validation counts are not yield."""
+    """Newly matched bytes per active hour (yield_bytes); legacy validation counts are not yield."""
     tot: dict[str, list[float]] = {}
     for rec in records:
-        lane, active = lane_of(rec), rec.get("active_seconds")
-        if lane and active and rec.get("new_verified_bytes") is not None:
+        lane, active, got = lane_of(rec), rec.get("active_seconds"), yield_bytes(rec)
+        if lane and active and got is not None:
             t = tot.setdefault(lane, [0.0, 0.0])
-            t[0] += rec["new_verified_bytes"]
+            t[0] += got
             t[1] += active
     return {lane: b * 3600 / s for lane, (b, s) in tot.items() if s}
 
@@ -363,9 +371,12 @@ def yield_lines(records: list[dict], n: int = 3) -> list[str]:
             out.append(head + " (no active time recorded)")
             continue
         hours = active / 3600
-        if rec.get("new_verified_bytes") is not None:
+        got = yield_bytes(rec)
+        if got is not None:
             line = (f"{head}; {rec['new_verified']} new in {hours:.1f} active h, "
-                    f"{rec['new_verified_bytes']:,} B = {rec['new_verified_bytes'] / hours:,.0f} B/h")
+                    f"{got:,} B = {got / hours:,.0f} B/h")
+            if rec.get("counted_bytes"):
+                line += f" (counted {rec['counted_bytes']:,} B)"
         else:
             line = head + "; new matches unknown (legacy verification count is not yield)"
         if rec.get("code_bytes_delta") is not None:
@@ -1020,6 +1031,11 @@ def refuse_inherited(args) -> bool:
     return True
 
 
+MODEL_ERROR = ("error: name the model for the bench record: --model ID (the exact id the launcher "
+               "selected, e.g. claude-opus-5-5) or $LSW1_MODEL; per-model yield cannot use runs "
+               "recorded as 'unknown'")
+
+
 def start(lane: str, unit: str | None, names: list[str], args, item_id: str | None = None) -> int:
     error, state = plan_gate(lane, item_id, args)
     if error:
@@ -1027,6 +1043,9 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         return 2
     if args.off_plan:
         print(f"off plan: {args.off_plan}")
+    if not args.model or args.model == "unknown":
+        print(MODEL_ERROR, file=sys.stderr)
+        return 2
     if not args.allow_behind:
         behind = sf.behind_origin()
         if behind:

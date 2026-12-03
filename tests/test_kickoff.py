@@ -219,6 +219,14 @@ class RecommendTests(unittest.TestCase):
         self.assertIn("800 B = 1,600 B/h", lines[1])
         self.assertEqual(ko.yield_lines([]), ["no measurement (no finished bench runs in ~/.cache/lsw1/bench)"])
 
+    def test_promotion_yield_counts_newly_counted_bytes(self):
+        # A strict-only promotion verifies nothing new; before yield_bytes it read 0 B/h.
+        promo = {"lane": "strict-only", "unit": "auto/u", "model": "m", "verified": 3, "verified_bytes": 920,
+                 "new_verified": 0, "new_verified_bytes": 0, "counted_bytes": 920, "yield_bytes": 920,
+                 "active_seconds": 1800}
+        self.assertEqual(ko.lane_rates([promo]), {"strict-only": 1840.0})
+        self.assertIn("920 B = 1,840 B/h (counted 920 B)", ko.yield_lines([promo])[0])
+
 
 class StartTests(unittest.TestCase):
     def setUp(self):
@@ -271,6 +279,16 @@ class StartTests(unittest.TestCase):
 
     def events(self):
         return [json.loads(l) for l in (self.root / "work" / "sprint_bench.jsonl").read_text().splitlines()]
+
+    def test_start_needs_a_model(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                mock.patch.dict(os.environ, {"LSW1_MODEL": ""}):
+            code = ko.main(["--no-remote", "--sweep-dir", str(self.root / "work" / "sweep"),
+                            "--model", "unknown", "--start-lane", "strict-only"])
+        self.assertEqual(code, 2)
+        self.assertIn("--model ID", err.getvalue())
+        self.assertFalse((self.root / "work" / "sprint_bench.jsonl").exists())
 
     def test_start_is_idempotent(self):
         code, out = self.run_main("--start", "src/auto/u.c", "--off-plan", "test")

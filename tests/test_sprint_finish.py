@@ -139,6 +139,16 @@ class SprintFinishTests(unittest.TestCase):
                 record_usage(path, record)
 
 
+class NewlyCountedTests(unittest.TestCase):
+    def test_only_this_runs_functions_newly_counted(self):
+        base = {"counted_names": ["old"]}
+        snap = {"counted_names": ["old", "promoted", "drift"]}
+        # "drift" was counted by a merged main commit, not by this run's functions.
+        self.assertEqual(sprint_finish.newly_counted(base, snap, ["old", "promoted", "still_strict_only"]),
+                         ["promoted"])
+        self.assertIsNone(sprint_finish.newly_counted({}, snap, ["promoted"]))
+
+
 class DiffAndWorkflowTests(unittest.TestCase):
     def test_defined_functions_skips_prototypes_pointers_and_calls(self):
         text = ('s32 proto(void);\nvoid (*hook)(void);\nstatic int a(void)\n{\n    call(1);\n}\n'

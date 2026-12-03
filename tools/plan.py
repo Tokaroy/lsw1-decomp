@@ -719,7 +719,7 @@ def print_status(state: dict) -> None:
         print(f"stale claim ignored: {rec['item']} ({rec['stale']}; {rec['path']})")
     print(f"\nNext: {describe_next(state)}")
     if state["next"]:
-        print(f"  python3 tools/kickoff.py --start --item {state['next']['item']['id']}")
+        print(f"  python3 tools/kickoff.py --start --item {state['next']['item']['id']} --model MODEL")
     for line in warning_lines(state):
         print(line)
     print("\nYield per stage (finished item bench runs):")
@@ -843,7 +843,7 @@ def main(argv=None) -> int:
         for item, la in rows:
             tag = " (retry lane)" if item.get("retry") else " (later stage)" if la else ""
             print(f"{item['id']:<20} {item['stage']:<16} {item['fn_left']:>4} fn {item['bytes_left']:>8,} B{tag}"
-                  f"   python3 tools/kickoff.py --start --item {item['id']}")
+                  f"   python3 tools/kickoff.py --start --item {item['id']} --model MODEL")
         if len(rows) < args.batch:
             print(f"only {len(rows)} free item(s); give no child a single function instead", file=sys.stderr)
         return 0
