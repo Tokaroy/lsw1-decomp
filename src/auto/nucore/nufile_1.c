@@ -746,3 +746,6 @@ struct nudathdr_s* NuDatOpenEx(char* path, void** buffer, s32* size, s32 mode)
     lbl_80407A5C = saved;
     return 0;
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct nufilebuffer_s lbl_802005A8[0x1020 / sizeof(struct nufilebuffer_s)] __attribute__((section(".bss")));

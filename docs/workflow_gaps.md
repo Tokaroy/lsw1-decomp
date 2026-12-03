@@ -23,7 +23,7 @@ gate, including rollbacks. The original gap numbers below retain earlier replay 
 
 | Fix or investigation | Bytes in scope | First proof that would unlock it |
 |---|---:|---|
-| Extend game `.bss` definitions and prove boundaries | 191,089 across 14 candidates | Reuse reachable header array types for the two NuFile units (4,288 B). Then separate compiler layout failures from false ownership, including stack-end labels. |
+| Extend game `.bss` definitions and prove boundaries | 186,961 across 13 remaining candidates | Header lookup promoted 4,128 B. The 160 B directory array needs independent TU ownership evidence. Probe type declaration order and object extents for the remaining ranges, including stack-end labels. |
 | Attribute COMMON to allocating objects | 618,186 single-reference-owner B of 1,014,716 | Inspect SHN_COMMON symbols and reproduce allocation order and alignment with the pinned ProDG link. Verify one section and one report gain before scaling. |
 | Reconstruct shared and unreferenced game storage | 103,195 outside the rollback candidates | Recover inter-unit references, extents and padding before proposing a range. |
 | Recover strict-only TU and alias evidence | 7,336 | Reopen a [parked unit](strict_only_promotion.md#parked-units) only when its missing evidence arrives. Run the no-regression gate on the unit. |
