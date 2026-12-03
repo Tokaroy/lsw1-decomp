@@ -39,8 +39,25 @@ void NuHGobjEvalAnimBlend2Root(struct nuhgobj_s *hgobj, struct nuanimdata2_s *an
                                struct nuanimdata2_s *anim2, f32 time2, f32 blend, s32 njanims,
                                struct NUJOINTANIM_s *janim, struct numtx_s *mtx_array, NuHGobjRootFn rootfn,
                                void *rootdata);
-extern void NuAnimBuffEvaluate(s32 buffer, struct nuanimdata2_s *anim, f32 time, s32 first, f32 blend, s32 start,
-                               struct nuhgobj_s *hgobj, struct nuvec_s *root);
+typedef struct { f32 x, y, z; } NuPortalVec3;
+typedef struct {
+    s32 count;
+    s32 max_joints;
+    f32* data;
+} NuPortalAnimBuff;
+typedef struct {
+    u8 pad0[0x50];
+    u8 parent_ix;
+    u8 pad51[0xf];
+} NuPortalJoint;
+typedef struct {
+    u8 pad0[0x14];
+    NuPortalJoint* joints;
+    u8 pad18[0x64];
+    u8 num_joints;
+} NuPortalHGobj;
+void NuAnimBuffEvaluate(NuPortalAnimBuff* buffer, void* anim, f32 time, s32 apply, f32 blend, s32 start,
+                        NuPortalHGobj* hgobj, NuPortalVec3* root);
 extern void fn_8001AF8C(s32 a, struct nuhgobj_s *hgobj, s32 njanims, struct NUJOINTANIM_s *janim);
 extern void NuAnimData2Fixup(s32 a, struct nuhgobj_s *hgobj, struct numtx_s *mtx_array, struct nuanimdata2_s *anim1,
                              struct nuanimdata2_s *anim2, NuHGobjRootFn rootfn, void *buf, void *rootdata);
@@ -141,7 +158,7 @@ void NuHGobjEvalAnim2Root(struct nuhgobj_s *hgobj, struct nuanimdata2_s *anim, f
     u8 parent;
 
     if (*(s32 *)anim == 0x414E4934) {
-        NuAnimBuffEvaluate(0, anim, time, 1, 0.0f, 0, hgobj, NULL);
+        NuAnimBuffEvaluate(0, anim, time, 1, 0.0f, 0, (NuPortalHGobj*)hgobj, NULL);
         if (njanims != 0) {
             fn_8001AF8C(0, hgobj, njanims, janim);
         }
@@ -363,8 +380,8 @@ static inline void NuHGobjEvalAnimBlend2Root_3(struct nuhgobj_s *hgobj, struct n
     struct nuvec_s root1;
     struct nuvec_s root2;
 
-    NuAnimBuffEvaluate(0, anim1, time1, 1, 0.0f, 0, hgobj, &root1);
-    NuAnimBuffEvaluate(0, anim2, time2, 0, blend, 0, hgobj, &root2);
+    NuAnimBuffEvaluate(0, anim1, time1, 1, 0.0f, 0, (NuPortalHGobj*)hgobj, (NuPortalVec3*)&root1);
+    NuAnimBuffEvaluate(0, anim2, time2, 0, blend, 0, (NuPortalHGobj*)hgobj, (NuPortalVec3*)&root2);
     if (njanims != 0) {
         fn_8001AF8C(0, hgobj, njanims, janim);
     }
@@ -692,3 +709,106 @@ static const char unk_801904DC[] = "../nu2api.legogc/nu3d/ngc_obj/../Nuanimbuffe
 static const char unk_8019050C[] = "Function 'NuHGobjEvalAnimBlend2Root_buff' No Longer supported!";
 static const char unk_8019054C[] = "Function 'NuHGobjEvalAnim2Rootx' No Longer supported!";
 static const u32 unk_80190584[10] = { 0, 0x3F800000, 0x3F800000, 0, 0x40490FDB, 0x40C90FDB, 0x3F800000, 0, 0x40490FDB, 0x40C90FDB };
+
+/* tail of this TU, moved from auto/nu3d/nuportal_gen (retail .rodata has no header copy before it) */
+typedef union {
+    void* ptr;
+    u32 addr;
+} NuPortalVariptr;
+extern f32 lbl_801905E8[];
+extern void NuAnimData2Clone(void*, void*, void*, f32);
+static const u32 unk_801905AC[12] = { 0x3F800000, 0x4622F983, 0, 0x4622F983, 0x3F800000, 0, 0x3F800000, 0x4622F983, 0x3F800000, 0x4622F983, 0x3F800000, 0 };
+
+void NuAnimBuffCreate(s32 max_joints, NuPortalVariptr* buffer, NuPortalVariptr buffer_end)
+{
+    u32* anim_buffer = (u32*)((buffer->addr + 15) & ~15);
+    buffer->addr = (u32)(anim_buffer + 3);
+    anim_buffer[2] = (u32)(anim_buffer + 4);
+    buffer->addr = (buffer->addr + 15 & ~15) + max_joints * 0x24;
+    anim_buffer[1] = max_joints;
+    anim_buffer[0] = 0;
+    lbl_80407C38 = anim_buffer;
+}
+void NuAnimData2Apply(void* anim, NuPortalAnimBuff* buffer, s32 count, s32 first, f32 time);
+void NuAnimData2CalcMatrix(void* anim, NuPortalAnimBuff* buffer, s32 count, s32 first, NuPortalVec3* root, f32 time);
+static inline s32 portal_last_joint(NuPortalHGobj* hgobj, s32 start)
+{
+    u8 parent = hgobj->joints[start].parent_ix;
+    s32 end = start + 1;
+    for (; end < hgobj->num_joints; end++) {
+        if (hgobj->joints[end].parent_ix == parent)
+            return end - 1;
+    }
+    return end - 1;
+}
+static inline NuPortalAnimBuff* portal_buffer(NuPortalAnimBuff* buffer)
+{
+    if (!buffer)
+        return lbl_80407C38;
+    return buffer;
+}
+void NuAnimBuffEvaluate(NuPortalAnimBuff* buffer, void* anim, f32 time, s32 apply, f32 blend, s32 start,
+                        NuPortalHGobj* hgobj, NuPortalVec3* root)
+{
+    s32 end;
+    buffer = portal_buffer(buffer);
+    buffer->count = hgobj->num_joints;
+    if (start != 0) {
+        end = portal_last_joint(hgobj, start) + 1;
+    } else {
+        end = hgobj->num_joints;
+    }
+    if (apply) {
+        NuAnimData2Apply(anim, buffer, end - start, start, time - 1.0f);
+        if (root != NULL) {
+            root->x = buffer->data[0];
+            root->y = buffer->data[1];
+            root->z = -buffer->data[2];
+        }
+    } else {
+        NuAnimData2CalcMatrix(anim, buffer, end - start, start, root, time - 1.0f);
+    }
+}
+typedef struct {
+    struct nuvec_s t;
+    struct nuvec_s r;
+    struct nuvec_s s;
+} NuPortalJointKey;
+typedef struct {
+    u8 pad0[0x34];
+    u8* flags;
+} NuPortalAnimData;
+void fn_8000EA94(struct numtx_s* m, struct nuvec_s* scale);
+void fn_8001BE94(NuPortalAnimData* anim, s32 joint, struct numtx_s* m, f32 time)
+{
+    NuPortalJointKey* key = (NuPortalJointKey*)((NuPortalAnimBuff*)lbl_80407C38)->data;
+    u8 flags = anim->flags[joint];
+    struct nuangvec_s ang;
+    NuAnimData2Clone(anim, key, (void*)joint, time - 1.0f);
+    if (flags & 1) {
+        ang.x = key->r.x * 10430.378f;
+        ang.y = key->r.y * 10430.378f;
+        ang.z = key->r.z * 10430.378f;
+        fn_8000EB24(m, &ang);
+    } else {
+        NuMtxSetIdentity(m);
+    }
+    if (flags & 8)
+        fn_8000EA94(m, &key->s);
+    NuMtxTranslate(m, &key->t);
+    m->_02 = -m->_02;
+    m->_12 = -m->_12;
+    m->_20 = -m->_20;
+    m->_21 = -m->_21;
+    m->_23 = -m->_23;
+    m->_32 = -m->_32;
+}
+void* fn_8001BFC4(void* data, void* source, f32 time)
+{
+    void* buffer = ((void**)lbl_80407C38)[2];
+    NuAnimData2Clone(data, buffer, source, time - lbl_801905E8[0]);
+    return buffer;
+}
+#include "sn/include/va-ppc.h"
+
+static const u32 unk_801905EC[1] __attribute__((section(".rodata"))) = { 0 };

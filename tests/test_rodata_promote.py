@@ -78,5 +78,59 @@ class GateTests(unittest.TestCase):
         self.assertEqual(rp.newly_counted(old, new), [("f", 8)])
 
 
+class SplitTests(unittest.TestCase):
+    SRC = """#include "types.h"
+extern int g;
+
+void a(void)
+{
+    g = 1;
+}
+
+static const unsigned unk_1[1] = { 1 };
+
+#define _ONCE 1
+void b(void)
+{
+    g = _ONCE;
+}
+"""
+
+    def test_split_source_shares_declarations_and_moves_data(self):
+        outs, notes = rp.split_source(self.SRC, {"a": 0, "b": 1}, 2)
+        self.assertEqual(notes, [])
+        for out in outs:
+            self.assertIn('#include "types.h"', out)
+            self.assertIn("extern int g;", out)
+            self.assertIn("#define _ONCE 1", out)  # single-use macro hoisted into every piece
+        self.assertIn("void a(void)", outs[0])
+        self.assertNotIn("void b(void)", outs[0])
+        self.assertIn("unk_1", outs[1])  # data travels with the definition after it
+        self.assertLess(outs[1].index("#define _ONCE"), outs[1].index("void b(void)"))
+
+    def test_redefined_macro_stays_in_place(self):
+        src = self.SRC.replace("#define _ONCE 1\n", "#define _ONCE 1\n#undef _ONCE\n#define _ONCE 2\n")
+        outs, _ = rp.split_source(src, {"a": 0, "b": 1}, 2)
+        self.assertNotIn("_ONCE", outs[0].split("void a(void)")[0])
+
+    def test_rewrite_splits_and_configure(self):
+        text = ("u.c:\n\t.text       start:0x80000000 end:0x80000100\n"
+                "\t.rodata     start:0x80100000 end:0x80100100\n\t.data       start:0x80200000 end:0x80200010\n")
+        out = rp._rewrite_splits(text, "u", [("u", (0x80000000, 0x80000080), (0x80100000, 0x80100050)),
+                                             ("u_2", (0x80000080, 0x80000100), (0x80100050, 0x80100100))], None)
+        self.assertIn("u.c:\n\t.text       start:0x80000000 end:0x80000080", out)
+        self.assertIn(".data       start:0x80200000", out.split("u_2.c:")[0])
+        self.assertIn("u_2.c:\n\t.text       start:0x80000080 end:0x80000100", out)
+        cfg = '    Object(Matching, "u.c"),\n'
+        self.assertEqual(rp._rewrite_configure(cfg, "u", ["u_2"]),
+                         '    Object(Matching, "u.c"),\n    Object(NonMatching, "u_2.c"),\n')
+
+
+class GateTests(unittest.TestCase):
+    def test_function_scores(self):
+        rep = {"units": [{"functions": [{"name": "f", "fuzzy_match_percent": 97.5}, {"name": "asm"}]}]}
+        self.assertEqual(rp.function_scores(rep), {"f": 97.5, "asm": 0.0})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -122,12 +122,24 @@ nu3dx/nuanim.c:
 	.rodata     start:0x8018FFD0 end:0x80190328
 
 auto/nu3d/NuHGobjEval.c:
-	.text       start:0x80018F78 end:0x8001B22C
-	.rodata     start:0x80190328 end:0x801905AC
+	.text       start:0x80018F78 end:0x8001C00C
+	.rodata     start:0x80190328 end:0x801905F0
+
+auto/nu3d/nuportal_gen_2.c:
+	.text       start:0x8001C00C end:0x8001C20C
+	.rodata     start:0x801905F0 end:0x80190788
+
+auto/nu3d/nuportal_gen_3.c:
+	.text       start:0x8001C20C end:0x8001D0D8
+	.rodata     start:0x80190788 end:0x801908CC
+
+auto/nu3d/nuportal_gen_4.c:
+	.text       start:0x8001D0D8 end:0x8001DCEC
+	.rodata     start:0x801908CC end:0x80190928
 
 auto/nu3d/nuportal_gen.c:
-	.text       start:0x8001B22C end:0x8001EE20
-	.rodata     start:0x801905AC end:0x80190A3C
+	.text       start:0x8001DCEC end:0x8001EE20
+	.rodata     start:0x80190928 end:0x80190A3C
 
 auto/nu3d/nuqfnt.c:
 	.text       start:0x8001EE20 end:0x800215CC

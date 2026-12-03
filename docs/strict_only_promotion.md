@@ -28,6 +28,16 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
      the previous TU; its `__FILE__` names often confirm it. Move `.text` and `.rodata` to
      the copy, and move those functions into the previous unit's source or a new unit.
      Example: terrain/HVQM4 (#355).
+   - *Several TUs in one unit*: `VuMath.h` copies sit inside the range. Run
+     `python3 tools/rodata_promote.py split UNIT` to see the cut: one piece per copy, `.text`
+     cut where each function's `.rodata` references fall, and functions without `.rodata`
+     references placed by their `.data`/`.bss`/`.sdata`/`.sbss` references. `--write` rewrites
+     `splits.txt`, `configure.py` (new pieces as `NonMatching`), `symbols.txt` (string symbols
+     that cross a cut shrink) and the sources. The piece whose `__FILE__` matches keeps the unit
+     name; the others are `UNIT_2`, `UNIT_3`, and so on. A head without a copy goes to the
+     previous unit, with the declarations the moved code needs. Run it against target objects
+     built from the original splits: after a failed build, restore `splits.txt` and rebuild
+     before splitting again. Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
    - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
 3. **Retail `.text` order.** Run `python3 tools/rodata_promote.py order UNIT --write`.
    Pools are emitted in definition order. Placeholder chunks stay with the definition that
@@ -49,7 +59,9 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
 7. **Gate.** Run `bash build.sh`, then
    `python3 tools/rodata_promote.py gate UNIT --base work/report-before.json --markdown`.
    It checks that the whole DOL is byte-identical, that no function's score fell, and that
-   every source function in the unit strict-verifies. It also lists the newly counted
+   every source function in the unit strict-verifies. A function that scored below 100%
+   before and after the change is a known code mismatch: the gate lists it but does not
+   block on it, because objdiff does not count it. It also lists the newly counted
    functions and prints the PR evidence block. Ship only when it exits 0.
 8. **Ship.** Open one PR per unit and add a row to gap 9 in
    [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout). Finish with
@@ -91,3 +103,9 @@ The lane skips these units. Remove a row when its blocker is gone.
   the boundary is wrong. Never pad around it.
 - Code at 100% that refers to an asm-only function's pool still needs that pool's bytes as
   a placeholder at the asm function's position.
+- A split hoists shared declarations above the first body so `order` can move bodies. A
+  `#define` used once moves with them: `va-ppc.h` needs its `_STDARG_H` define above the
+  `#include`, or varargs functions fall from 100% to about 70%.
+- A pool can still differ in order inside one function when GCC creates the constants in
+  another order than retail. `NuAnimCurveSetApplyBlendToJoint2` (`nuportal_gen_3`) emits
+  `1.0f` after `10430.378f`; retail has it right after `-1.0f`.

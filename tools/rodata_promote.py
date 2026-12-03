@@ -215,6 +215,433 @@ def source_path(unit: str) -> Path:
     raise SystemExit(f"error: no source for {unit}")
 
 
+# --------------------------------------------------------------------------- split
+
+DATA_SECTIONS = (".data", ".bss", ".sdata", ".sbss", ".sdata2")
+
+
+def _function_addresses(unit: str) -> list[tuple[int, str]]:
+    """(absolute address, name) of every function in UNIT's retail object, in .text order."""
+    import verify_fn as vf
+    start = rl.split_ranges(unit)[".text"][0]
+    target = rl.BUILD / "obj" / f"{unit}.o"
+    return sorted((start + s.value, s.name) for s in vf.Elf(target).function_symbols())
+
+
+def _data_refs(unit: str, symbols: dict[str, tuple[str, int]]) -> dict[str, list[tuple[str, int]]]:
+    """Function -> [(section, absolute address)] of the named data symbols it relocates against."""
+    import verify_fn as vf
+    elf = vf.Elf(rl.BUILD / "obj" / f"{unit}.o")
+    fns = sorted((s.value, s.value + (s.size or 4), s.name, s.shndx) for s in elf.function_symbols())
+    out: dict[str, list[tuple[str, int]]] = {}
+    for shndx, rels in elf.relocs.items():
+        sec = elf.sections[shndx] if shndx < len(elf.sections) else None
+        if sec is None or not sec.is_code:
+            continue
+        for r in rels:
+            if r.sym >= len(elf.symbols):
+                continue
+            sym = symbols.get(elf.symbols[r.sym].name)
+            if not sym or sym[0] not in DATA_SECTIONS:
+                continue
+            owner = next((n for a, e, n, ix in fns if ix == shndx and a <= r.offset < e), None)
+            if owner:
+                out.setdefault(owner, []).append((sym[0], sym[1] + r.addend))
+    return out
+
+
+def split_plan(unit: str) -> dict:
+    """Cut UNIT at its `.rodata` header copies: one piece per retail TU with its `.text` range.
+
+    Each function goes to the piece its `.rodata` references fall in. A run of functions with
+    no `.rodata` reference between two pieces is placed by its data-section references (a TU's
+    `.data`/`.bss`/`.sdata`/`.sbss` are contiguous too); what stays undecided goes to the
+    earlier piece and is listed as ambiguous. A piece without functions (all its pools
+    stripped) stays at the end of the piece before it. A first piece without a header copy at
+    a 4-mod-8 start is the previous TU's tail (`boundaries`): it merges into that unit.
+    """
+    layout = rl.unit_layout(unit)
+    if "segments" not in layout:
+        raise SystemExit(f"error: {layout.get('error', 'no layout')}")
+    rstart, rend = layout["rodata"]
+    tstart, tend = rl.split_ranges(unit)[".text"]
+    segs = [dict(s) for s in layout["segments"]]
+    # a TU starts at its header copy: alignment zeros before it end the previous TU, and a
+    # TU without doubles starts 4 mod 8 right after the previous one
+    heads = sorted(it["offset"] for it in layout["retail"] if it["kind"] == "header")
+    for a, b in zip(segs, segs[1:]):
+        h = next((o for o in heads if o >= b["start"]), None)
+        if b["header"] and h is not None and h < b["end"]:
+            a["end"] = b["start"] = h
+    symbols = rl._symbol_sections()
+    target = rl.BUILD / "obj" / f"{unit}.o"
+    refs, _ = rl.object_refs(target, rstart, symbols)
+    order = _function_addresses(unit)
+    seg_of = lambda addr: next(i for i, s in enumerate(segs) if rstart + s["start"] <= addr < rstart + s["end"])
+    piece: dict[str, int | None] = {}
+    conflicts = []
+    for _, name in order:
+        hit = sorted({seg_of(a) for a, _ in refs.get(name, []) if rstart <= a < rend})
+        if len(hit) > 1:
+            conflicts.append(f"{name} references pieces {hit}")
+        piece[name] = hit[0] if hit else None
+    # pieces with no function of their own stay with the piece before them
+    owned = {p for p in piece.values() if p is not None}
+    keep = [i for i in range(len(segs)) if i in owned or i == 0]
+    remap = {}
+    for i in range(len(segs)):
+        remap[i] = max(k for k in keep if k <= i)
+    merged = []
+    for k in keep:
+        last = max(i for i in range(len(segs)) if remap[i] == k)
+        merged.append({"start": segs[k]["start"], "end": segs[last]["end"], "header": segs[k]["header"],
+                       "paths": sum((segs[i]["paths"] for i in range(k, last + 1)), [])})
+    idx = {k: n for n, k in enumerate(keep)}
+    piece = {f: (idx[remap[p]] if p is not None else None) for f, p in piece.items()}
+    # monotone check on known pieces
+    known = [(a, f, piece[f]) for a, f in order if piece[f] is not None]
+    for (a1, f1, p1), (a2, f2, p2) in zip(known, known[1:]):
+        if p2 < p1:
+            conflicts.append(f"{f2} (piece {p2}) follows {f1} (piece {p1}) in .text")
+    # undecided runs: data-section evidence, else the earlier piece
+    drefs = _data_refs(unit, symbols)
+    span: dict[int, dict[str, list[int]]] = {}
+    for f, p in piece.items():
+        if p is None:
+            continue
+        for sec, addr in drefs.get(f, []):
+            span.setdefault(p, {}).setdefault(sec, []).append(addr)
+    ambiguous, decided = [], {}
+    names = [f for _, f in order]
+    for i, f in enumerate(names):
+        if piece[f] is not None:
+            continue
+        before = next((piece[g] for g in reversed(names[:i]) if piece[g] is not None), 0)
+        after = next((piece[g] for g in names[i + 1:] if piece[g] is not None), before)
+        if before == after:
+            piece[f] = before
+            continue
+        votes = set()
+        for sec, addr in drefs.get(f, []):
+            if any(addr < x for x in span.get(before, {}).get(sec, [])):
+                votes.add(before)
+            if any(addr > x for x in span.get(after, {}).get(sec, [])):
+                votes.add(after)
+        if len(votes) == 1:
+            decided[f] = votes.pop()
+        else:
+            ambiguous.append(f)
+    # fill: decided functions anchor the cut; undecided ones before the last decided-earlier
+    # function go earlier, the rest of the run goes earlier too (listed as ambiguous)
+    for i, f in enumerate(names):
+        if piece[f] is None:
+            piece[f] = decided.get(f)
+    for i, f in enumerate(names):
+        if piece[f] is None:
+            later = next((piece[g] for g in names[i + 1:] if piece[g] is not None and g in decided), None)
+            before = next(piece[g] for g in reversed(names[:i]) if piece[g] is not None) if i else 0
+            piece[f] = before if later is None or later == before else before
+    for (a1, f1), (a2, f2) in zip(order, order[1:]):
+        if piece[f2] < piece[f1]:
+            conflicts.append(f"{f2} (piece {piece[f2]}) follows {f1} (piece {piece[f1]}) after placement")
+    pieces = []
+    for n, m in enumerate(merged):
+        fs = [(a, f) for a, f in order if piece[f] == n]
+        nxt = next((a for a, f in order if piece[f] > n), tend)
+        pieces.append({"rodata": [rstart + m["start"], rstart + m["end"]],
+                       "text": [fs[0][0] if fs else None, nxt], "functions": [f for _, f in fs],
+                       "header": m["header"], "paths": m["paths"]})
+    for n, p in enumerate(pieces):
+        p["text"][0] = tstart if n == 0 else pieces[n - 1]["text"][1]
+    head_to_previous = bool(pieces) and not pieces[0]["header"] and rstart % 8 != 0 and len(pieces) > 1
+    return {"unit": unit, "pieces": pieces, "ambiguous": ambiguous, "decided_by_data": decided,
+            "conflicts": conflicts, "head_to_previous": head_to_previous}
+
+
+def _piece_names(unit: str, pieces: list[dict], head_to_previous: bool, previous: str | None) -> list[str]:
+    """The original name stays on the piece whose `__FILE__` matches it, else on the first own piece."""
+    stem = unit.rsplit("/", 1)[-1]
+    first = 1 if head_to_previous else 0
+    home = next((i for i in range(first, len(pieces))
+                 if any(Path(p).stem == stem for p in pieces[i]["paths"])), first)
+    existing = {u for u, _ in ra.unit_order()}
+    names, n = [], 2
+    for i in range(len(pieces)):
+        if head_to_previous and i == 0:
+            names.append(previous)
+            continue
+        if i == home:
+            names.append(unit)
+            continue
+        path_stem = next((Path(p).stem for p in pieces[i]["paths"]), None)
+        cand = f"{unit.rsplit('/', 1)[0]}/{path_stem}" if path_stem else None
+        if not cand or cand in existing or cand in names:
+            while f"{unit}_{n}" in existing or f"{unit}_{n}" in names:
+                n += 1
+            cand = f"{unit}_{n}"
+            n += 1
+        names.append(cand)
+    return names
+
+
+def _chunk_kind(chunk: str, fn_names: set[str]) -> str:
+    """'def' (a retail function), 'data' (emits storage), 'shared' (declarations), 'lead'."""
+    body = re.sub(r"/\*.*?\*/|//[^\n]*", "", chunk, flags=re.S).strip()
+    if not body:
+        return "lead"
+    name = definition_name(chunk)
+    if name:
+        if name in fn_names:
+            return "def"
+        return "shared" if re.search(r"\binline\b", body[:body.index("{")]) else "def?"
+    if body.startswith("#") or body.startswith("extern") or body.startswith("typedef"):
+        return "shared"
+    if re.match(r"(struct|union|enum)\b[^=]*\{.*\}\s*;$", body, re.S):
+        return "shared"
+    if "(" in body and "=" not in body and body.endswith(");") and "(*" not in body:
+        return "shared"
+    return "data"
+
+
+def split_source(src: str, assign: dict[str, int], count: int) -> tuple[list[str], list[str]]:
+    """SRC cut into COUNT texts: shared declarations in each, definitions in their piece.
+
+    A data chunk (placeholder, file-scope string or variable) and leading comments travel
+    with the definition after them; a definition the retail object does not list goes with
+    the definition after it too, and is reported.
+    """
+    chunks = split_chunks(src)
+    names = set(assign)
+    kinds = [_chunk_kind(c, names) for c in chunks]
+    owner: list[int | None] = [None] * len(chunks)
+    notes = []
+    pend: list[int] = []
+    for i, (c, k) in enumerate(zip(chunks, kinds)):
+        if k == "def":
+            p = assign[definition_name(c)]
+            owner[i] = p
+            for j in pend:
+                owner[j] = p
+            pend = []
+        elif k in ("data", "def?", "lead"):
+            pend.append(i)
+            if k == "def?":
+                notes.append(f"{definition_name(c)}: not in the retail object; kept with the next definition")
+        elif k == "shared":
+            for j in pend:  # a comment run before a declaration stays with every copy
+                if kinds[j] == "lead":
+                    owner[j] = -1
+            pend = [j for j in pend if kinds[j] != "lead"]
+            owner[i] = -1
+    last = max(assign.values()) if assign else 0
+    for j in pend:
+        owner[j] = last if kinds[j] != "lead" else -1
+    # shared declarations after the first body are hoisted above it, so `order` can move
+    # bodies freely; directives (#define/#undef) stay in place between the bodies
+    first = next((i for i, k in enumerate(kinds) if k in ("def", "data", "def?")), len(chunks))
+    macro_uses: dict[str, int] = {}
+    for c in chunks:
+        for m in re.finditer(r"^\s*#\s*(?:define|undef)\s+(\w+)", c, re.M):
+            macro_uses[m[1]] = macro_uses.get(m[1], 0) + 1
+
+    def hoistable(c: str) -> bool:
+        st = c.lstrip()
+        if not st.startswith("#"):
+            return True
+        if st.startswith("#include"):
+            return True
+        m = re.match(r"#\s*define\s+(\w+)", st)
+        return bool(m) and macro_uses.get(m[1], 0) == 1  # a macro never redefined or #undef'd
+    hoist = [i for i in range(first, len(chunks)) if owner[i] == -1 and kinds[i] == "shared"
+             and hoistable(chunks[i])]
+    seq = list(range(first)) + hoist + [i for i in range(first, len(chunks)) if i not in set(hoist)]
+    outs = []
+    for p in range(count):
+        outs.append("\n".join(chunks[i] for i in seq if owner[i] == -1 or owner[i] == p))
+    return outs, notes
+
+
+def _rewrite_splits(text: str, unit: str, entries: list[tuple[str, tuple[int, int], tuple[int, int]]],
+                    previous: str | None) -> str:
+    """Replace UNIT's block (and extend PREVIOUS) with ENTRIES: (name, .text, .rodata)."""
+    def block(name, t, r):
+        return (f"{name}.c:\n\t.text       start:0x{t[0]:08X} end:0x{t[1]:08X}\n"
+                f"\t.rodata     start:0x{r[0]:08X} end:0x{r[1]:08X}\n")
+    lines = text.split("\n")
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        hdr = line.rstrip(":").rsplit(".", 1)[0] if line and not line[0].isspace() and line.endswith(":") else None
+        if hdr == unit or (hdr == previous and previous):
+            j = i + 1
+            while j < len(lines) and lines[j].strip():
+                j += 1
+            body = lines[i:j]
+            mine = [e for e in entries if e[0] == hdr]
+            if hdr == previous and previous != unit:
+                # extend previous: its .text/.rodata end move to the merged head's ends
+                e = mine[0]
+                new = []
+                for ln in body:
+                    m = re.match(r"(\s*)(\.text|\.rodata)(\s+start:0x)([0-9A-Fa-f]+)( end:0x)([0-9A-Fa-f]+)(.*)", ln)
+                    if m:
+                        rng = e[1] if m[2] == ".text" else e[2]
+                        ln = f"{m[1]}{m[2]}{m[3]}{m[4]}{m[5]}{rng[1]:08X}{m[7]}"
+                    new.append(ln)
+                out += new
+            else:
+                others = [b for b in body[1:] if not re.match(r"\s*(\.text|\.rodata)\s", b)]
+                own = [e for e in entries if e[0] != previous]
+                for n, e in enumerate(own):
+                    blk = block(*e).rstrip("\n").split("\n")
+                    if e[0] == unit:
+                        blk += others
+                    out += blk
+                    if n < len(own) - 1:
+                        out.append("")
+            i = j
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
+def _rewrite_configure(text: str, unit: str, new_units: list[str]) -> str:
+    line = next(ln for ln in text.splitlines() if f'"{unit}.c"' in ln)
+    add = "".join("\n" + line.replace(f'"{unit}.c"', f'"{u}.c"').replace("Object(Matching,", "Object(NonMatching,")
+                  for u in new_units)
+    return text.replace(line, line + add, 1)
+
+
+def declared_names(chunk: str) -> set[str]:
+    """Identifiers a shared chunk declares (typedef, tag, extern, prototype, macro, helper)."""
+    body = re.sub(r"/\*.*?\*/|//[^\n]*", "", chunk, flags=re.S).strip()
+    out = set()
+    if m := re.match(r"#\s*define\s+(\w+)", body):
+        out.add(m[1])
+    if body.startswith("#include"):
+        out.add(body)
+    if name := definition_name(chunk):
+        out.add(name)
+        return out
+    for m in re.finditer(r"\b(?:struct|union|enum)\s+(\w+)\s*\{", body):
+        out.add(m[1])
+    flat = re.sub(r"\{.*\}", "{}", body, flags=re.S)
+    if m := re.search(r"\(\s*\*\s*(\w+)\s*\)\s*\(", flat):
+        out.add(m[1])
+    elif m := re.search(r"(\w+)\s*\((?:[^()]|\([^()]*\))*\)\s*;\s*$", flat):
+        out.add(m[1])
+    elif m := re.search(r"(\w+)\s*(?:\[[^\]]*\]\s*)*;\s*$", flat):
+        out.add(m[1])
+    for m in re.finditer(r"\b(\w+)\s*(?:=[^,;]*)?,", re.sub(r"\(.*?\)", "", flat)):
+        if body.startswith("enum") or "enum" in flat.split("{")[0]:
+            out.add(m[1])
+    return out
+
+
+def needed_declarations(shared: list[str], moved: str, receiver: str) -> list[str]:
+    """SHARED chunks (in order) that MOVED code needs and RECEIVER does not declare yet."""
+    have = set(re.findall(r"\w+", receiver))
+    words = set(re.findall(r"\w+", moved))
+    keep: set[int] = set()
+    changed = True
+    while changed:
+        changed = False
+        for i, c in enumerate(shared):
+            if i in keep:
+                continue
+            names = declared_names(c)
+            if c.strip().startswith("#include"):
+                if c.strip() not in receiver:
+                    keep.add(i)
+                    changed = True
+                continue
+            if any(n in words and n not in have for n in names):
+                keep.add(i)
+                words |= set(re.findall(r"\w+", c))
+                changed = True
+    return [c for i, c in enumerate(shared) if i in keep]
+
+
+def apply_split(plan: dict, write: bool) -> int:
+    unit = plan["unit"]
+    pieces = plan["pieces"]
+    units = ra.unit_order()
+    pos = [u for u, _ in units].index(unit)
+    previous = units[pos - 1][0] if plan["head_to_previous"] and pos else None
+    names = _piece_names(unit, pieces, plan["head_to_previous"], previous)
+    for n, (p, name) in enumerate(zip(pieces, names)):
+        hdr = "header" if p["header"] else "no header"
+        print(f"piece {n}  {name:40} .text 0x{p['text'][0]:08X}..0x{p['text'][1]:08X}  "
+              f".rodata 0x{p['rodata'][0]:08X}..0x{p['rodata'][1]:08X}  {hdr}  "
+              f"{len(p['functions'])} fn  {', '.join(p['paths'])}")
+        print(f"         {' '.join(p['functions'][:8])}{' ...' if len(p['functions']) > 8 else ''}")
+    for f, p in plan["decided_by_data"].items():
+        print(f"  placed by data references: {f} -> piece {p}")
+    if plan["ambiguous"]:
+        print(f"  ambiguous (no .rodata or data evidence; kept with the earlier piece): "
+              f"{' '.join(plan['ambiguous'])}")
+    for c in plan["conflicts"]:
+        print(f"  CONFLICT: {c}")
+    if plan["conflicts"]:
+        print("refusing to write: conflicting evidence")
+        return 1
+    cuts = [p["rodata"][0] for p in pieces[1:]]
+    sym_lines = rl.SYMBOLS.read_text().split("\n")
+    for i, line in enumerate(sym_lines):
+        m = re.match(r"^(\S+) = \.rodata:0x([0-9A-Fa-f]+);.*size:0x([0-9A-Fa-f]+)", line)
+        if m:
+            a, s = int(m[2], 16), int(m[3], 16)
+            for c in cuts:
+                if a < c < a + s:
+                    print(f"  symbol {m[1]} (0x{a:08X}, size 0x{s:X}) crosses the cut at 0x{c:08X}: "
+                          f"{'shrunk' if write else 'shrink it'} to 0x{c - a:X}")
+                    sym_lines[i] = line.replace(f"size:0x{m[3]}", f"size:0x{c - a:X}", 1)
+                    break
+    if not write:
+        return 0
+    assign = {f: n for n, p in enumerate(pieces) for f in p["functions"]}
+    path = source_path(unit)
+    texts, notes = split_source(path.read_text(), assign, len(pieces))
+    for note in notes:
+        print(f"  source: {note}")
+    for n, name in enumerate(names):
+        dest = rl.ROOT / "src" / f"{name}{path.suffix}"
+        if plan["head_to_previous"] and n == 0:
+            prev_src = source_path(name)
+            chunks0 = split_chunks(texts[0])
+            kinds0 = [_chunk_kind(c, set(assign)) for c in chunks0]
+            # keep each moved definition's own leading data chunks and the shared ones in order
+            moved_text = "\n".join(c for c, k in zip(chunks0, kinds0) if k in ("def", "data", "def?"))
+            receiver = prev_src.read_text()
+            decls = needed_declarations([c for c, k in zip(chunks0, kinds0) if k == "shared"],
+                                        moved_text, receiver)
+            keep = {id(c) for c in decls}
+            body = [c for c, k in zip(chunks0, kinds0)
+                    if k in ("def", "data", "def?") or id(c) in keep]
+            if moved_text:
+                prev_src.write_text(receiver.rstrip("\n") + "\n\n/* tail of this TU, moved from "
+                                    f"{unit} (retail .rodata has no header copy before it) */\n"
+                                    + "\n".join(body).strip("\n") + "\n")
+                print(f"  appended {len(body) - len(decls)} chunks and {len(decls)} declarations to "
+                      f"{prev_src.relative_to(rl.ROOT)}")
+            continue
+        if dest.exists() and name != unit:
+            raise SystemExit(f"error: {dest} exists")
+        dest.write_text(texts[n].rstrip("\n") + "\n")
+        print(f"  wrote {dest.relative_to(rl.ROOT)}")
+    entries = []
+    for n, (p, name) in enumerate(zip(pieces, names)):
+        entries.append((name, tuple(p["text"]), tuple(p["rodata"])))
+    rl.SYMBOLS.write_text("\n".join(sym_lines))
+    rl.SPLITS.write_text(_rewrite_splits(rl.SPLITS.read_text(), unit, entries, previous))
+    cfg = rl.ROOT / "configure.py"
+    new_units = [n for n in names if n not in (unit, previous)]
+    cfg.write_text(_rewrite_configure(cfg.read_text(), unit, new_units))
+    print(f"  wrote splits.txt and configure.py ({len(new_units)} new units)")
+    return 0
+
+
 # --------------------------------------------------------------------------- gate
 
 def newly_counted(old: dict, new: dict) -> list[tuple[str, int]]:
@@ -256,6 +683,12 @@ def strict_results(unit: str, names: list[str]) -> dict[str, str]:
     return out
 
 
+def function_scores(report: dict) -> dict[str, float]:
+    """Function name -> objdiff fuzzy match percent (0 when objdiff has no score)."""
+    return {f["name"]: f.get("fuzzy_match_percent") or 0.0
+            for u in report.get("units", []) for f in u.get("functions", [])}
+
+
 def gate(unit: str, base: Path, markdown: bool) -> int:
     old, new = json.loads(base.read_text()), json.loads(rl.REPORT.read_text())
     ok_dol, dol_line = dol_identical()
@@ -264,20 +697,27 @@ def gate(unit: str, base: Path, markdown: bool) -> int:
     names = [n for n in retail_order(unit) if n in {definition_name(c) for c in split_chunks(src)}]
     strict = strict_results(unit, names)
     bad = {n: r for n, r in strict.items() if r != "MATCH"}
+    # A function that scored below 100% before the change and still does is a known code
+    # mismatch, not a layout result: objdiff does not count it, so it cannot inflate the
+    # gain. Report it, but block only on functions this change could have made count.
+    old_scores, new_scores = function_scores(old), function_scores(new)
+    known = {n for n in bad if old_scores.get(n, 0) < 100 and new_scores.get(n, 0) < 100}
     gained = newly_counted(old, new)
     before, after = matched_code(old), matched_code(new)
     layout = rl.unit_layout(unit)
     aligned = sum(1 for f in layout.get("functions", []) if f["aligned"])
     total = len(layout.get("functions", []))
     order_ok = layout.get("text_order", {}).get("same")
-    ok = ok_dol and not fell and not bad
+    ok = ok_dol and not fell and not set(bad) - known
     if markdown:
         print("## Matching evidence")
         print(f"- `bash build.sh`: {dol_line}.")
         print(f"- `rodata_anchors.py regress` against `{base.name}`: {len(fell)} functions fell.")
         print(f"- `verify_fn.py --quiet --strict-symbols --unit {unit}`: "
               + (f"MATCH for all {len(names)} source functions." if not bad else
-                 f"{len(bad)} of {len(names)} not MATCH: " + ", ".join(f"`{n}` ({r})" for n, r in bad.items())))
+                 f"{len(bad)} of {len(names)} not MATCH: " + ", ".join(
+                     f"`{n}` ({r}{', below 100% before and after: not counted' if n in known else ''})"
+                     for n, r in bad.items())))
         print(f"- Newly at 100% ({len(gained)} functions, {sum(s for _, s in gained):,} B): "
               + ", ".join(f"`{n}`" for n, _ in gained) + ".")
         print(f"- Matched code {before:,} → {after:,} B ({after - before:+,}).")
@@ -288,9 +728,9 @@ def gate(unit: str, base: Path, markdown: bool) -> int:
         print(f"regress  {'ok ' if not fell else 'BAD'} {len(fell)} fell")
         for u, f, a, b in fell:
             print(f"           {u} {f}: {a:.2f} -> {b:.2f}")
-        print(f"strict   {'ok ' if not bad else 'BAD'} {len(names) - len(bad)}/{len(names)} MATCH")
+        print(f"strict   {'ok ' if not set(bad) - known else 'BAD'} {len(names) - len(bad)}/{len(names)} MATCH")
         for n, r in bad.items():
-            print(f"           {n}: {r}")
+            print(f"           {n}: {r}" + (" (below 100% before and after: known, not counted)" if n in known else ""))
         print(f"counted  +{len(gained)} functions, {sum(s for _, s in gained):+,} B; matched code "
               f"{before:,} -> {after:,} ({after - before:+,})")
         for n, s in gained:
@@ -311,6 +751,9 @@ def main(argv=None) -> int:
     p.add_argument("unit")
     p.add_argument("--inline", nargs="*", default=[], help="functions retail defers (mark inline)")
     p.add_argument("--write", action="store_true")
+    p = sub.add_parser("split", help="cut a multi-TU unit at its .rodata header copies")
+    p.add_argument("unit")
+    p.add_argument("--write", action="store_true", help="rewrite splits.txt, configure.py and the source")
     p = sub.add_parser("gate", help="DOL, regress, strict verify and counted bytes after a build")
     p.add_argument("unit")
     p.add_argument("--base", type=Path, required=True, help="report.json saved before the change")
@@ -343,6 +786,8 @@ def main(argv=None) -> int:
             path.write_text(text)
             print(f"wrote {path.relative_to(rl.ROOT)}")
         return 0
+    if args.cmd == "split":
+        return apply_split(split_plan(args.unit), args.write)
     return gate(args.unit, args.base, args.markdown)
 
 
