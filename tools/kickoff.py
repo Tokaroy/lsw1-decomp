@@ -9,6 +9,7 @@
     python3 tools/kickoff.py --start UNIT [FN ...] --off-plan "REASON"           # off-plan unit sprint
     python3 tools/kickoff.py --start-lane sweep|near-misses --off-plan "REASON"  # off-plan lane
     python3 tools/kickoff.py --start-lane strict-only [--unit UNIT] [--source-only]  # promote a unit
+    python3 tools/kickoff.py --park-strict UNIT "blocker; next: idea"  # park it for every checkout now
 
 Recommendation: the plan's next item (`tools/plan.py`, config/plan.toml, docs/strategy.md):
 the first free item in `plan.active_items()` order, which ranks items with a quick function
@@ -35,7 +36,11 @@ the unit with the most strict-only bytes that no live claim holds and the parked
 docs/strict_only_promotion.md does not list (`--unit` names one; `--source-only` skips units
 whose `.rodata` start is wrong, because a split change holds an unattended PR for review),
 claims it as `strict-only-UNIT` so a parallel run takes another, saves the objdiff report to
-`work/report-before-LEAF.json` and prints the playbook commands for it.
+`work/report-before-LEAF.json` and prints the playbook commands for it. The parked set is this
+checkout's table, origin/main's, and the park records `--park-strict UNIT REASON` writes to
+`<git common dir>/lsw1-strict-parks/` along with the table row: a park holds for every local
+checkout at once, not only after its docs PR merges, and its record is dropped when origin/main
+lists the unit (or after PARK_HOURS, or when its worktree is gone).
 """
 from __future__ import annotations
 
@@ -441,7 +446,8 @@ def strict_only_state() -> dict | None:
             "units": [(u["unit"], u["bytes"], u["unit"] in leads) for u in units[:3]]}
 
 
-STRICT_DOC = ROOT / "docs" / "strict_only_promotion.md"
+STRICT_REL = "docs/strict_only_promotion.md"
+STRICT_DOC = ROOT / STRICT_REL
 STRICT_PREFIX = "strict-only-"
 
 
@@ -458,6 +464,84 @@ def strict_parked(text: str | None = None) -> dict[str, str]:
             if len(cells) >= 2 and cells[0].startswith("`"):
                 out[cells[0].strip("`")] = cells[1]
     return out
+
+
+PARKS = "lsw1-strict-parks"
+PARK_HOURS = 72.0  # a park whose docs PR never reached origin/main stops holding after this
+
+
+def parks_dir(root: Path | None = None) -> Path:
+    """Park records live beside the plan claims, in the git common dir every worktree shares."""
+    return plan.claims_dir(root).parent / PARKS
+
+
+def park_doc(text: str, unit: str, reason: str) -> str:
+    """TEXT with UNIT's row in the Parked units table set to REASON (replaced or appended)."""
+    lines, out, on, done = text.splitlines(), [], False, False
+    row = f"| `{unit}` | {reason} |"
+    for i, line in enumerate(lines):
+        if line.startswith("## "):
+            if on and not done:
+                while out and not out[-1].strip():
+                    out.pop()
+                out += [row, ""]
+                done = True
+            on = line.strip() == "## Parked units"
+        elif on and line.startswith("|") and _cells(line)[0] == f"`{unit}`":
+            out.append(row)
+            done = True
+            continue
+        out.append(line)
+    if not done:
+        if not on:
+            raise ValueError("no ## Parked units table")
+        while out and not out[-1].strip():
+            out.pop()
+        out.append(row)
+    return "\n".join(out) + "\n"
+
+
+def park_strict(unit: str, reason: str, root: Path | None = None, now: float | None = None) -> Path:
+    """Park UNIT now: its row goes into this checkout's playbook table (commit it for the docs
+    PR) and a record goes into the shared parks dir, so every local kickoff skips the unit
+    before that PR merges. Returns the record path."""
+    root = (root or ROOT).resolve()
+    doc = root / STRICT_REL
+    doc.write_text(park_doc(doc.read_text(), unit, reason))
+    path = parks_dir(root) / f"{strict_key(unit)}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"unit": unit, "reason": reason, "worktree": str(root),
+                                "branch": plan.current_branch(root),
+                                "time": round(now or time.time())}, indent=2) + "\n")
+    return path
+
+
+def pending_parks(main_parked: dict[str, str], root: Path | None = None,
+                  now: float | None = None) -> dict[str, str]:
+    """{unit: reason} of park records not yet on origin/main. A record whose unit MAIN_PARKED
+    already lists is done and removed; one older than PARK_HOURS or whose worktree is gone
+    no longer holds (its docs PR never landed) and is removed too."""
+    d, out, now = parks_dir(root), {}, now or time.time()
+    for path in sorted(d.glob("*.json")) if d.is_dir() else []:
+        try:
+            rec = json.loads(path.read_text())
+            unit = rec["unit"]
+        except (OSError, ValueError, KeyError):
+            continue
+        tree = rec.get("worktree")
+        if (unit in main_parked or (now - rec.get("time", 0)) / 3600 > PARK_HOURS
+                or not tree or not Path(tree).exists()):
+            path.unlink(missing_ok=True)
+            continue
+        out[unit] = rec.get("reason", "")
+    return out
+
+
+def all_parked(root: Path | None = None) -> dict[str, str]:
+    """Parked units: this checkout's table, origin/main's (a checkout behind main misses parks
+    merged since it branched) and pending park records (parks whose docs PR has not merged)."""
+    main = strict_parked(git("show", f"origin/main:{STRICT_REL}"))
+    return {**pending_parks(main, root), **main, **strict_parked()}
 
 
 def strict_key(unit: str) -> str:
@@ -506,7 +590,7 @@ def strict_pick(args) -> dict | None:
     records = plan.read_records(ROOT, None if args.no_remote else plan.open_pr_heads())
     me = str(ROOT.resolve())
     claimed = {r["item"] for r in records if not r.get("stale") and r.get("worktree") != me}
-    row, why = strict_choose(units, leads, strict_parked(), claimed, args.unit, args.source_only, args.force)
+    row, why = strict_choose(units, leads, all_parked(), claimed, args.unit, args.source_only, args.force)
     if row is None:
         print(f"strict-only lane: {why}; start the plan's next item instead "
               "(python3 tools/kickoff.py)", file=sys.stderr)
@@ -538,7 +622,7 @@ def strict_steps(strict: dict) -> list[str]:
     lines += [f"  python3 tools/rodata_promote.py order {unit} --write    # --inline FN... for deferred functions",
               f"  python3 tools/rodata_layout.py diff {unit}    # iterate until the functions sit at retail offsets",
               f"  bash build.sh && python3 tools/rodata_promote.py gate {unit} --base {before} --markdown",
-              "  playbook: docs/strict_only_promotion.md; a unit that will not gate goes in its Parked units table",
+              f"  playbook: docs/strict_only_promotion.md; a unit that will not gate: python3 tools/kickoff.py --park-strict {unit} 'blocker; next: idea'",
               f"  python3 tools/sprint_finish.py FN... --unit {unit} --merge    # FN...: the gate's newly counted names"]
     return lines
 
@@ -1291,6 +1375,8 @@ def main(argv=None) -> int:
     ap.add_argument("--start-lane", choices=["sweep", "near-misses", "strict-only"],
                     help="start an automatic lane (sweep and near-misses are off plan)")
     ap.add_argument("--unit", help="strict-only lane: the unit to promote (default: the top free one)")
+    ap.add_argument("--park-strict", nargs=2, metavar=("UNIT", "REASON"),
+                    help="park a strict-only unit: add its playbook row and a shared park record")
     ap.add_argument("--source-only", action="store_true",
                     help="strict-only lane: skip units whose .rodata start is wrong (unattended runs)")
     ap.add_argument("--off-plan", metavar="REASON",
@@ -1327,6 +1413,15 @@ def main(argv=None) -> int:
         return unattended(args)
     if args.checkpoint or args.evidence or args.handoff:
         ap.error("--checkpoint, --evidence and --handoff require --unattended")
+    if args.park_strict:
+        unit, reason = args.park_strict
+        unit = unit.removeprefix("src/").removesuffix(".c").removesuffix(".cpp")
+        if not reason.strip():
+            ap.error("--park-strict needs a reason")
+        path = park_strict(unit, reason.strip())
+        print(f"parked {unit}: row in {STRICT_REL} (commit it for the docs PR); "
+              f"every local kickoff skips it now ({path})")
+        return 0
     if args.resume_target:
         if args.start is not None or args.start_lane or args.item:
             ap.error("--resume-target does not start a sprint; run sprint start separately")

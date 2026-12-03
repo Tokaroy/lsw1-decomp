@@ -424,6 +424,14 @@ units, and with `--source-only` it skips wrong TU starts, whose split changes hi
 for review. It saves the before-report and prints the unit's commands. Before → after: a
 strict-only unit could be started by two runs at once → one claim per unit. Tests:
 `StrictOnlyLaneTests` in `tests/test_kickoff.py`.
+Parks take effect before their docs PR merges (2026-12-03): the lane reads origin/main's parked
+table and the shared records `kickoff.py --park-strict UNIT REASON` writes to
+`<git common dir>/lsw1-strict-parks/`, not only the checkout's own table. Before → after: 4 of
+6 local checkouts with the playbook missed 8–11 of origin/main's 14 parked units, and a new park
+reached others only after its PR merged (median 4 min, max 11 min open → merge over the last 11
+parking PRs, plus the run until the PR opens and a rebase) → 0 missed, a park holds for every
+checkout as soon as it is written. A record is dropped when origin/main lists the unit, after 72 h,
+or when its worktree is gone.
 
 `tools/rodata_anchors.py` runs that pass. For every unit with strict-only functions, it
 reports the unit's own reference span, its link-order neighbour bounds, the `VuMath.h`

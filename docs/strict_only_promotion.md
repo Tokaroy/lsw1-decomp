@@ -103,8 +103,10 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
    [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout). Finish with
    `python3 tools/sprint_finish.py FN... --unit UNIT --merge`, naming the gate's newly counted
    functions. It marks the claim finished, and the claim keeps the unit from other runs while
-   the PR is open. If the unit will not gate, revert it and add a row
-   to the parked table with the blocker and the next idea.
+   the PR is open. If the unit will not gate, revert it and run
+   `python3 tools/kickoff.py --park-strict UNIT "blocker; next: idea"`. That writes the
+   parked-table row for the docs PR and a shared park record, so other local runs skip the
+   unit at once instead of after the PR merges.
 
 ## Unattended runs
 
@@ -118,7 +120,8 @@ review.
 
 ## Parked units
 
-The lane skips these units. Remove a row when its blocker is gone.
+The lane skips these units, origin/main's rows and pending `--park-strict` records as well as
+this checkout's. Remove a row when its blocker is gone.
 
 | Unit | Blocker and next idea |
 |---|---|

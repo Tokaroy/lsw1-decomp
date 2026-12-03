@@ -469,6 +469,46 @@ class StrictOnlyLaneTests(unittest.TestCase):
                "## Other\n| `auto/b` | not parked |\n")
         self.assertEqual(ko.strict_parked(doc), {"auto/a": "needs a .text cut"})
 
+    DOC = ("# x\n\n## Parked units\n\nIntro.\n\n| Unit | Why |\n|---|---|\n| `auto/a` | old |\n\n"
+           "## Pitfalls seen\n\n- one\n")
+
+    def test_park_doc_appends_or_replaces_the_row(self):
+        added = ko.park_doc(self.DOC, "auto/b", "needs a cut")
+        self.assertEqual(ko.strict_parked(added), {"auto/a": "old", "auto/b": "needs a cut"})
+        self.assertIn("| `auto/b` | needs a cut |\n\n## Pitfalls seen", added)
+        replaced = ko.park_doc(added, "auto/a", "new")
+        self.assertEqual(ko.strict_parked(replaced), {"auto/a": "new", "auto/b": "needs a cut"})
+        self.assertEqual(replaced.count("auto/a"), 1)
+        with self.assertRaises(ValueError):
+            ko.park_doc("# no table\n", "auto/a", "x")
+
+    def test_park_holds_for_other_checkouts_until_main_lists_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine, other, parks = Path(tmp, "mine"), Path(tmp, "other"), Path(tmp, "parks")
+            for tree in (mine, other):
+                (tree / "docs").mkdir(parents=True)
+                (tree / ko.STRICT_REL).write_text(self.DOC)
+            with mock.patch.object(ko, "parks_dir", return_value=parks), \
+                    mock.patch.object(ko.plan, "current_branch", return_value="t3/x"):
+                ko.park_strict("auto/b", "needs a cut", mine, now=1000)
+                # The other checkout's table lacks the row; the record parks it there anyway.
+                self.assertNotIn("auto/b", ko.strict_parked((other / ko.STRICT_REL).read_text()))
+                self.assertIn("auto/b", ko.strict_parked((mine / ko.STRICT_REL).read_text()))
+                self.assertEqual(ko.pending_parks({}, other, now=2000), {"auto/b": "needs a cut"})
+                row, _ = ko.strict_choose(self.UNITS, {}, {**ko.pending_parks({}, other, now=2000), "auto/a": "x"}, set())
+                self.assertEqual(row["unit"], "auto/c")
+                # Expired: the docs PR never landed.
+                self.assertEqual(ko.pending_parks({}, other, now=1000 + 3600 * (ko.PARK_HOURS + 1)), {})
+                self.assertFalse(list(parks.glob("*.json")))
+                # Landed on origin/main: the record is dropped, main's table parks it.
+                ko.park_strict("auto/b", "needs a cut", mine, now=1000)
+                self.assertEqual(ko.pending_parks({"auto/b": "needs a cut"}, other, now=2000), {})
+                self.assertFalse(list(parks.glob("*.json")))
+                # Its worktree is gone.
+                ko.park_strict("auto/b", "needs a cut", mine, now=1000)
+                (mine / ko.STRICT_REL).unlink(); (mine / "docs").rmdir(); mine.rmdir()
+                self.assertEqual(ko.pending_parks({}, other, now=2000), {})
+
     def test_choose_skips_parked_claimed_and_boundary(self):
         leads = {"auto/b": {"kind": "one header copy late", "proposed_start": 0x80000000}}
         row, _ = ko.strict_choose(self.UNITS, leads, {}, set())
