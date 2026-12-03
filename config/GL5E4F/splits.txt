@@ -325,11 +325,11 @@ auto/game/config.c:
 
 auto/game/cut.c:
 	.text       start:0x8011A9FC end:0x8011F17C
-	.rodata     start:0x801ABE28 end:0x801ACB64
+	.rodata     start:0x801ABE28 end:0x801ACB18
 
 auto/game/force.c:
 	.text       start:0x8011F17C end:0x8012724C
-	.rodata     start:0x801ACB64 end:0x801ACDB0
+	.rodata     start:0x801ACB18 end:0x801ACDB0
 
 auto/game/gameai.c:
 	.text       start:0x8012724C end:0x8012D13C

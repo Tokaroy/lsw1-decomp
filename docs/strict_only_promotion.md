@@ -52,7 +52,9 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
    `python3 tools/rodata_promote.py literals UNIT --write` rewrites `lbl[0]` float and double
    labels and bare string labels from the retail bytes, and lists the uses it left alone.
    Generate `static const unk_<ADDR>` placeholders for stripped and asm-only pools with
-   `rodata_layout.py placeholders UNIT LO HI`. A string retail emits between a function's
+   `rodata_layout.py placeholders UNIT LO HI`. `python3 tools/rodata_promote.py asm-pools UNIT
+   --write` does this for every run of pools that only functions without a C definition refer
+   to, and puts each run before the first definition whose literals follow it. A string retail emits between a function's
    strings and its float pool goes in a function-scope `static const char[]` at the end of
    the body. Iterate with `python3 tools/rodata_layout.py diff UNIT` until the functions you
    want sit at retail offsets.
@@ -128,6 +130,16 @@ The lane skips these units. Remove a row when its blocker is gone.
   check, `__FILE__` and the stripped `NuRndrItem` messages). Named file-scope `static const char`
   arrays at those positions reproduce it; shrink the covering `symbols.txt` label to each
   string's size (with its NUL) so strict verification can check the reference.
+- `order` can move a function below another function's local `#define` (force: the
+  `lbl_80409410` cast macro of `fn_80126BF0`), so the next function reads the label through
+  the macro and loses its `@sda21` load. Put the `#undef` back right after the function that
+  owns the macro.
+- Retail can emit one function's string ahead of earlier functions' pools (force:
+  `RattleForce`'s `"LegShakeL"` before `fn_801261FC`). A named file-scope string at that
+  position reproduces it.
+- A pool constant that retail emits first although the code uses it later can come from a
+  dead initializer: `fn_801220A8` matches with `f32 amount = 0.0f;` at the top, and its `0.0f`
+  moves ahead of `1.0f`.
 - A pool can still differ in order inside one function when GCC creates the constants in
   another order than retail. `NuAnimCurveSetApplyBlendToJoint2` (`nuportal_gen_3`) emits
   `1.0f` after `10430.378f`; retail has it right after `-1.0f`.

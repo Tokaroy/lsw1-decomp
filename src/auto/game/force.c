@@ -1,4 +1,5 @@
 #include "game/levels.h"
+#include "numath/VuMath.h"
 #include "numath/nuvec.h"
 
 typedef struct NUFORCEOBJECT_s {
@@ -145,18 +146,192 @@ typedef struct NUFORCESCENE_s {
     u8 unk5DC[0x1e04 - 0x5dc];
     s32 sounds[16];
 } NUFORCESCENE;
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
 
 extern s32 lbl_8040AFB8;
 extern f32 lbl_803E8394[];
-extern f32 lbl_801ACC48[];
-extern f32 lbl_801ACC4C[];
-extern f32 lbl_801ACC50[];
-extern f32 lbl_801ACC54[];
 extern f32 lbl_80409978;
 extern f32 NuFmod(f32, f32);
 extern s32 fn_800B9F38(s32, const struct nuvec_s *, s32, s32, s32, f32, f32, f32, s32);
 
 extern void *memset();
+
+struct FORCEVISIBILITYSLOT_s {
+    struct nuhspecial_s special;
+    u8 flags;
+    u8 padD[3];
+};
+extern s32 fn_800130F4(struct nuhspecial_s *);
+extern void fn_80013200(struct nuhspecial_s *, s32);
+extern struct nuinstanim_s *fn_8001384C(struct nuhspecial_s *);
+extern void fn_80120EF8(NUFORCEOBJECT *, s32, s32);
+extern void JudderGameCamera(void *, s8, s8, f32);
+extern char MenuHeader[];
+extern f32 lbl_80408E9C;
+s32 NuFileExists(void *);
+s32 edforLoadPage(s32 *, void *);
+void fn_80127FBC(void *);
+s32 memset();
+int sprintf(void *, void *, ...);
+void *fn_800133E4(s32);
+void *fn_80013550(s32);
+s32 memset();
+s32 fn_8000ABDC(f32, f32);
+extern void SetupForceGlobalArray(void);
+extern s32 lbl_804005EC[];
+extern s32 lbl_80400BEC[];
+extern s32 lbl_804011EC[];
+typedef struct NUFORCEPOSOBJ_s {
+    u8 unk0[0x30];
+    struct nuvec_s pos;
+} NUFORCEPOSOBJ;
+extern s32 fn_800131B8(void *);
+extern void NuSpecialFindMultiWC(void *, void *);
+extern s32 fn_8013F540();
+typedef struct NUFORCESLOT_s {
+    u8 state;
+    u8 count;
+    u8 unk2;
+    u8 flag;
+    f32 timer;
+    NUFORCEOBJECT *src;
+    u8 unkC[8];
+} NUFORCESLOT;
+extern s32 lbl_803FFE9C[];
+extern s32 lbl_8040B23C;
+extern void fn_80103590(void *, s32);
+extern s32 fn_80013310(void *);
+extern s32 NuCameraTransformClip(void *, void *, s32, s32);
+extern s32 lbl_804005EC[];
+extern s32 fn_8006DEB8(s32);
+extern void fn_8006DE5C(s32, void *);
+extern void fn_8006DCD4(const char *, void *);
+#define FORCE_SOUND_POS(object) ((void *)(SCENE_G->unk598 + (object)->params->index * 0x210 + 0x204))
+extern s32 fn_800B9ED4(void);
+extern void *fn_80013550(s32);
+extern NUFORCEOBJECT *lbl_803EAEC4[];
+extern u8 lbl_803EAF84[];
+extern void fn_8013F0AC(s32);
+static inline s32 ForceGroupReady(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
+    s32 groupIndex = object->params->index;
+
+    if (object != NULL && groupIndex > -1 && groupIndex <= 0x7F && (object->params->unk4 == 0xA || object->params->unk4 == 0x14 || object->params->unk4 == 0x15 || object->params->unk4 == 0x16 || object->params->unk4 == 0x17 || object->params->unk4 == 0x18) && scene != NULL && scene->groups[groupIndex].active != 0) {
+        return 1;
+    }
+    return 0;
+}
+extern f32 fn_8000CD08(void *, void *, void *);
+extern void fn_800B00B8(void *, f32, f32);
+extern f32 lbl_80409710;
+extern void SmashForce(void *, NUFORCEOBJECT *, s32, s32, s32);
+extern void fn_800136CC(struct nuhspecial_s *, struct nuvec_s *, f32 *);
+extern s32 fn_800CFE9C(void *, void *, f32, f32);
+static inline s32 ForceObjectSkipped(NUFORCEOBJECT *object, f32 limit) {
+    s32 skip = 1;
+    s32 type;
+    struct nuinstanim_s *anim;
+
+    if (!(object->flags & 2)
+        && ((type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15 || type == 0x16
+            || type == 0x17 || type == 0x18 || object->unk70 > limit
+            || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0))) {
+        skip = 1;
+    }
+    return skip;
+}
+extern u64 lbl_803ED4B0[];
+extern f32 lbl_80409980;
+extern void fn_800AC020(s32, f32);
+extern void fn_8013CBAC(s32, s32, void *, void *, s32, s32, s32, f32, f32, f32);
+extern s32 fn_8013EDCC();
+extern void NewRumble(s32, f32);
+extern void ProcessForceObject(NUFORCEOBJECT *);
+struct SMASHSRC_s {
+    struct NUFORCEACTOR_s *actor;
+    u8 unk4[0xE0];
+    u8 unkE4;
+};
+struct SMASHITEM_s {
+    void *ptr;
+    u8 flags;
+    u8 pad[11];
+};
+struct SMASHENTRY_s {
+    u8 unk0[0xA];
+    u8 count;
+    u8 unkB[0x21];
+    struct SMASHITEM_s items[1];
+};
+struct SMASHPART_s {
+    u8 unk0[0x18];
+    u32 unk18;
+    u8 unk1C[4];
+    u16 unk20;
+    u16 unk22;
+};
+static inline NUFORCEENTRY *SmashFindEntry(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
+    NUFORCEENTRY *entry = scene->entries;
+    s32 i;
+
+    if (entry != NULL) {
+        for (i = 0; i < scene->entryCount; i++, entry = (NUFORCEENTRY *)((u8 *)entry + entry->size)) {
+            if (entry->object == object) {
+                return entry;
+            }
+        }
+    }
+    return NULL;
+}
+static inline void SmashFinish2(NUFORCEOBJECT *object, s32 index) {
+    if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
+        if (object->unkAF == 0) {
+            if (object->params->unk24 > 0 || object->params->unk28 != 0) {
+                fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
+                            (u8 *)object->params + 0x38, index, 0,
+                            (object->params->unk14 >> 0x13) & 1, 5.0f,
+                            object->params->unk44, 2.0e+06f);
+            }
+            object->unkAF = 1;
+        }
+    }
+}
+#define SmashFinish(o, a) SmashFinish2(o, -1)
+inline void LoadForceFile(void *arg0) {
+    char sp8[0x100];
+    s32 temp_r9;
+
+    memset(arg0 + 0x5A8, 0, 0x20);
+    (*(s32 *)((s8 *)(arg0) + (0x5C8))) = 0;
+    temp_r9 = ((*(s32 *)((s8 *)(arg0) + (0x184))) + 3) & 0xFFFFFFFC;
+    (*(s32 *)((s8 *)(arg0) + (0x580))) = temp_r9;
+    (*(s32 *)((s8 *)(arg0) + (0x184))) = (s32) (temp_r9 + 0x7800);
+    fn_80127FBC(arg0);
+    (*(s32 *)((s8 *)(arg0) + (0x184))) = (s32) (((*(s32 *)((s8 *)(arg0) + (0x184))) + 0x3F) & 0xFFFFFFC0);
+    sprintf(sp8, "%s.for", arg0 + 0x80);
+    if (NuFileExists(sp8) != 0) {
+        edforLoadPage(sp8, arg0);
+    }
+}
+
+/* Pool of asm-only SetupForceGlobalArray (retail .rodata 0x801ACB6C..0x801ACB9C). */
+static const u32 unk_801ACB6C[12] = { 0x5F736861, 0x646F7700, 0x5F646563, 0x616C0000, 0x62000000, 0x3F800000, 0, 0x3F000000, 0x3E800000, 0x3D800000, 0x42C80000, 0x461C4000 };
+
+inline void fn_801271A0(void *arg0) {
+    NUFORCESCENE *scene = arg0;
+    s32 over;
+    s32 a = (scene->bufPos + 3) & ~3;
+    s32 b, c, d, e;
+    scene->objects = (NUFORCEOBJECT *)a;
+    b = a - -0x16E00; scene->groups = (NUFORCELEVELGROUP *)b;
+    c = b - -0xA0; scene->unk598 = c;
+    d = c - -0x18C00; scene->specials = (NUFORCEOBJECT **)d;
+    e = d - -0xB700; scene->unk5D0 = e + 0x600; scene->unk5CC = e;
+    over = e + 0xC00 - scene->bufEnd;
+    scene->bufPos = e + 0xC00;
+    if (over > 0) {
+        fn_80009948("ngc_obj/../force.c", 0x6E7)("Buffer overflow - please save at least %i bytes.", over + fn_8013F540());
+    }
+}
 
 void fn_801205AC(NUFORCESCENE *scene)
 {
@@ -186,14 +361,7 @@ void fn_801205AC(NUFORCESCENE *scene)
     }
 }
 
-struct FORCEVISIBILITYSLOT_s {
-    struct nuhspecial_s special;
-    u8 flags;
-    u8 padD[3];
-};
 
-extern s32 fn_800130F4(struct nuhspecial_s *);
-extern void fn_80013200(struct nuhspecial_s *, s32);
 
 void fn_801209A4(NUFORCESCENE *scene)
 {
@@ -255,6 +423,9 @@ void fn_801209A4(NUFORCESCENE *scene)
     }
 }
 
+/* Pool of asm-only fn_8011FB44, fn_8011FCCC, fn_8012073C, fn_80120AEC, fn_80120EF8 (retail .rodata 0x801ACBE4..0x801ACC48). */
+static const u32 unk_801ACBE4[25] = { 0, 0x3F800000, 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x7F7FFFFF, 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0, 0x3DCCCCCD, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0x40A00000, 0x49F42400 };
+
 void fn_80121724(NUFORCESCENE *scene)
 {
     NUFORCEENTRY *entry;
@@ -264,8 +435,8 @@ void fn_80121724(NUFORCESCENE *scene)
 
     if (lbl_8040AFB8 != 0 && scene->unk57C == 0 && (entry = scene->entries) != NULL) {
         i = 0;
-        phase = (s32)(NuFmod(lbl_803E8394[0], lbl_801ACC48[0]) * lbl_801ACC4C[0] * lbl_801ACC50[0]);
-        angle = (s32)(NuSinApprox(phase * 2) * lbl_801ACC54[0]);
+        phase = (s32)(NuFmod(lbl_803E8394[0], 4.0f) * 0.25f * 65536.0f);
+        angle = (s32)(NuSinApprox(phase * 2) * 1.82e+03f);
         for (; i < scene->entryCount; i++, entry = (NUFORCEENTRY *)((u8 *)entry + entry->size)) {
             if (entry->flags & 8) {
                 NUFORCEOBJECT *object = entry->object;
@@ -279,22 +450,16 @@ void fn_80121724(NUFORCESCENE *scene)
     }
 }
 
-extern struct nuinstanim_s *fn_8001384C(struct nuhspecial_s *);
-extern void fn_80120EF8(NUFORCEOBJECT *, s32, s32);
-extern void JudderGameCamera(void *, s8, s8, f32);
-extern char MenuHeader[];
-extern f32 lbl_80408E9C;
-extern f32 lbl_801ACC6C[];
-extern f32 lbl_801ACC70[];
-extern f32 lbl_801ACC74[];
-extern f32 lbl_801ACC78[];
-extern f32 lbl_801ACC7C[];
+
+/* Pool of asm-only fn_8012184C (retail .rodata 0x801ACC58..0x801ACC6C). */
+static const u32 unk_801ACC58[5] = { 0, 0x3DCCCCCD, 0x3F800000, 0xBF800000, 0x40A00000 };
 
 void fn_801220A8(void *unused, NUFORCEOBJECT *object)
 {
     struct nuhspecial_s *special;
     struct NUFORCEACTOR_s *actor;
     s32 judder = 0;
+    f32 amount = 0.0f;
 
     if ((object->flags & 0x100) == 0) {
         special = &object->special;
@@ -310,18 +475,18 @@ void fn_801220A8(void *unused, NUFORCEOBJECT *object)
                 }
                 goto noActor;
             } else {
-                f32 normalRate = lbl_801ACC70[0];
+                f32 normalRate = 1.0f;
                 f32 rate;
 
                 anim->flags |= 0x80000000;
                 rate = object->rate;
                 if (rate > normalRate) {
-                    object->rate = rate - lbl_80408E9C * lbl_801ACC74[0];
+                    object->rate = rate - lbl_80408E9C * 5.0f;
                     if (object->rate < normalRate) {
                         object->rate = normalRate;
                     }
                 } else if (rate < normalRate) {
-                    object->rate = lbl_80408E9C * lbl_801ACC74[0] + rate;
+                    object->rate = lbl_80408E9C * 5.0f + rate;
                     if (object->rate > normalRate) {
                         object->rate = normalRate;
                     }
@@ -329,7 +494,7 @@ void fn_801220A8(void *unused, NUFORCEOBJECT *object)
                 *(f32 *)((u8 *)anim + 0x40) = *(f32 *)((u8 *)anim + 0x54) * object->rate;
             }
         } else {
-            f32 zero = lbl_801ACC6C[0];
+            f32 zero = 0.0f;
 
             if (object->params->unk20 > zero) {
                 s32 index;
@@ -356,445 +521,19 @@ noActor:
         }
     }
     if (judder) {
-        f32 amount;
-
         if (lbl_8040AFB8 != 0) {
-            amount = lbl_801ACC78[0];
+            amount = -0.4f;
         } else {
-            amount = lbl_801ACC7C[0];
+            amount = -0.2f;
         }
         JudderGameCamera(MenuHeader, 2, 0, amount);
     }
 }
 
-s32 NuFileExists(void *);
-s32 edforLoadPage(s32 *, void *);
-void fn_80127FBC(void *);
-s32 memset();
-int sprintf(void *, void *, ...);
-extern s32 str_Format_ForFile[];
 
-void LoadForceFile(void *arg0) {
-    char sp8[0x100];
-    s32 temp_r9;
+/* Pool of asm-only fn_8012228C (retail .rodata 0x801ACC80..0x801ACCA0). */
+static const u32 unk_801ACC80[8] = { 0, 0x41200000, 0x3F800000, 0x40A00000, 0xBF800000, 0x3F000000, 0x43300000, 0x80000000 };
 
-    memset(arg0 + 0x5A8, 0, 0x20);
-    (*(s32 *)((s8 *)(arg0) + (0x5C8))) = 0;
-    temp_r9 = ((*(s32 *)((s8 *)(arg0) + (0x184))) + 3) & 0xFFFFFFFC;
-    (*(s32 *)((s8 *)(arg0) + (0x580))) = temp_r9;
-    (*(s32 *)((s8 *)(arg0) + (0x184))) = (s32) (temp_r9 + 0x7800);
-    fn_80127FBC(arg0);
-    (*(s32 *)((s8 *)(arg0) + (0x184))) = (s32) (((*(s32 *)((s8 *)(arg0) + (0x184))) + 0x3F) & 0xFFFFFFC0);
-    sprintf(sp8, str_Format_ForFile, arg0 + 0x80);
-    if (NuFileExists(sp8) != 0) {
-        edforLoadPage(sp8, arg0);
-    }
-}
-
-void fn_80126A54(void *arg0) {
-    s32 var_ctr;
-    void *var_r3;
-
-    var_r3 = arg0;
-    var_ctr = 8;
-    do {
-        (*(s8 *)((s8 *)(var_r3) + (1))) = 0;
-        (*(s8 *)((s8 *)(var_r3) + (2))) = 0;
-        (*(s8 *)((s8 *)(var_r3) + (3))) = 0;
-        (*(f32 *)((s8 *)(var_r3) + (4))) = (f32) 0.0f;
-        var_r3 += 0x14;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
-}
-
-#define fn_8001384C ((void *(*)(void *))fn_8001384C)
-extern const f32 lbl_801ACD90[];
-#define lbl_80409410 (*(void *(*))&lbl_80409410)
-
-void fn_80126BF0(void *arg0) {
-    void *temp_r30;
-    void *temp_r3;
-    void *temp_r9;
-
-    temp_r9 = ((*(s32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0x4C)))) + (8))) * 0x14) + (*(s32 *)((s8 *)(lbl_80409410) + (0x594)));
-    temp_r30 = (*(void **)((s8 *)(temp_r9) + (8)));
-    (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) ((*(u16 *)((s8 *)(temp_r30) + (0x20))) & 0xFFFE);
-    temp_r3 = fn_8001384C(temp_r30 + 4);
-    (*(s32 *)((s8 *)(temp_r3) + (0x50))) = (s32) ((*(s32 *)((s8 *)(temp_r3) + (0x50))) | 0x80000000);
-    (*(f32 *)((s8 *)(temp_r30) + (0x1C))) = (f32) lbl_801ACD90[0];
-    (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) (((*(u16 *)((s8 *)(temp_r30) + (0x20))) | 0x80) & 0xFEFF);
-}
-#undef fn_8001384C
-#undef lbl_80409410
-
-void *fn_800133E4(s32);
-void *fn_80013550(s32);
-
-void fn_80126E74(s32 arg0) {
-    s32 temp_r29;
-    void *temp_r30;
-    void *temp_r3;
-
-    temp_r29 = arg0 + 4;
-    temp_r30 = fn_80013550(temp_r29);
-    temp_r3 = fn_800133E4(temp_r29);
-    (*(f32 *)((s8 *)(temp_r30) + (0x30))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x30)));
-    (*(f32 *)((s8 *)(temp_r30) + (0x34))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x34)));
-    (*(f32 *)((s8 *)(temp_r30) + (0x38))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x38)));
-}
-
-s32 memset();
-
-void fn_80126F7C(void *arg0) {
-    void *temp_r3;
-
-    temp_r3 = (*(void **)((s8 *)(arg0) + (0xEEC)));
-    if ((void *) (*(void **)((s8 *)(temp_r3) + (0x81C))) != NULL) {
-        memset(temp_r3 + 0x7EC, 0xFF, 0x30);
-        memset((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x81C))), 0, 0x600);
-    }
-}
-
-s32 fn_8000ABDC(f32, f32);
-
-u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
-    struct nuhspecial_s *special = (struct nuhspecial_s *)(arg1 + 4);
-    struct nuvec_s *pos;
-    u8 *inst;
-
-    inst = (u8 *)fn_8001384C(special);
-    if (inst != NULL) {
-        pos = (struct nuvec_s *)(inst + 0x30);
-    } else {
-        pos = (struct nuvec_s *)((u8 *)fn_80013550((s32)special) + 0x30);
-    }
-    return fn_8000ABDC(pos->x - arg0->x, pos->z - arg0->z);
-}
-
-extern void SetupForceGlobalArray(void);
-extern s32 lbl_804005EC[];
-extern s32 lbl_80400BEC[];
-extern s32 lbl_804011EC[];
-
-void fn_80126FDC(void *arg0) {
-    NUFORCESCENE *scene = arg0;
-    s32 i;
-
-    if (scene->unk57C == 0) {
-        for (i = 0; i < 0x180; i++) {
-            scene->objects[i].slotIds[0] = -1;
-            scene->objects[i].slotIds[1] = -1;
-            scene->objects[i].slotIds[2] = -1;
-        }
-        SetupForceGlobalArray();
-        memset(lbl_804005EC, 0, 0x600);
-        memset(lbl_80400BEC, 0, 0x600);
-        memset(lbl_804011EC, 0, 0x600);
-    }
-}
-
-typedef struct NUFORCEPOSOBJ_s {
-    u8 unk0[0x30];
-    struct nuvec_s pos;
-} NUFORCEPOSOBJ;
-
-void fn_80126EC8(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) {
-    obj->pos = *src;
-    switch (mode) {
-    case 20:
-        obj->pos.x += amount;
-        break;
-    case 21:
-        obj->pos.x -= amount;
-        break;
-    case 10:
-        obj->pos.y += amount;
-        break;
-    case 22:
-        obj->pos.y -= amount;
-        break;
-    case 23:
-        obj->pos.z += amount;
-        break;
-    case 24:
-        obj->pos.z -= amount;
-        break;
-    }
-}
-
-extern s32 fn_800131B8(void *);
-extern void NuSpecialFindMultiWC(void *, void *);
-
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-void fn_80126C6C(void) {
-    NUFORCESCENE *scene;
-    s32 i;
-
-    scene = SCENE_G;
-    i = 0;
-
-    if (scene->unk57C == 0 && i < scene->specialCount) {
-        do {
-            if (fn_800131B8(&scene->specials[i]->special) == 0) {
-                NUFORCEOBJECT *object = SCENE_G->specials[i];
-
-                if (object->flags & 0x100) {
-                    NuSpecialFindMultiWC(&object->alt, (void *)fn_80013550((s32)&object->special));
-                }
-            }
-            i++;
-            scene = SCENE_G;
-        } while (i < scene->specialCount);
-    }
-}
-#undef SCENE_G
-
-s32 fn_801259EC(void) {
-    char pad[0x80];
-
-    return 0;
-}
-
-void (*fn_80009948(const char *, s32))(const char *, ...);
-extern s32 fn_8013F540();
-extern char str_SourceFile_Force[];
-extern char str_Assert_BufferOverflow_SaveBytes[];
-
-void fn_801271A0(void *arg0) {
-    NUFORCESCENE *scene = arg0;
-    s32 over;
-    s32 a = (scene->bufPos + 3) & ~3;
-    s32 b, c, d, e;
-    scene->objects = (NUFORCEOBJECT *)a;
-    b = a - -0x16E00; scene->groups = (NUFORCELEVELGROUP *)b;
-    c = b - -0xA0; scene->unk598 = c;
-    d = c - -0x18C00; scene->specials = (NUFORCEOBJECT **)d;
-    e = d - -0xB700; scene->unk5D0 = e + 0x600; scene->unk5CC = e;
-    over = e + 0xC00 - scene->bufEnd;
-    scene->bufPos = e + 0xC00;
-    if (over > 0) {
-        fn_80009948(str_SourceFile_Force, 0x6E7)(str_Assert_BufferOverflow_SaveBytes, over + fn_8013F540());
-    }
-}
-
-typedef struct NUFORCESLOT_s {
-    u8 state;
-    u8 count;
-    u8 unk2;
-    u8 flag;
-    f32 timer;
-    NUFORCEOBJECT *src;
-    u8 unkC[8];
-} NUFORCESLOT;
-
-extern f32 lbl_801ACD8C[];
-
-void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
-    f32 step = lbl_801ACD8C[0];
-    NUFORCESLOT *slot;
-    s32 remaining;
-
-    if (slots[index].count != 0) {
-        switch (mode) {
-        case 20:
-        case 21:
-            step = object->stepA;
-            break;
-        case 10:
-        case 22:
-            step = object->stepB;
-            break;
-        case 23:
-        case 24:
-            step = object->stepC;
-            break;
-        }
-        slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
-        slot->flag = 0;
-        remaining = slot->count - 1;
-        slot->timer -= step;
-        slot->count = remaining;
-        slot->src = (u8)remaining ? slot->src->next : 0;
-        slots->state = 2;
-    }
-}
-
-extern s32 lbl_803FFE9C[];
-extern s32 lbl_8040B23C;
-
-void fn_801269AC(void) {
-    NUFORCEOBJECT *object;
-    s32 i;
-
-    memset(lbl_803FFE9C, 0, 0x600);
-    lbl_8040B23C = 0;
-    object = ((NUFORCESCENE *)lbl_80409410)->objects;
-    for (i = 0; i < ((NUFORCESCENE *)lbl_80409410)->objectCount; i++, object++) {
-        if (object->unkC0 != 0 || object->params->unk4 == 0x1A) {
-            lbl_803FFE9C[lbl_8040B23C] = (s32)object;
-            lbl_8040B23C++;
-        }
-    }
-}
-
-extern f32 lbl_801ACD88[];
-
-void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
-    f32 step = lbl_801ACD88[0];
-    NUFORCESLOT *slot;
-
-    if (slots[index].flag == 0) {
-        switch (mode) {
-        case 20:
-        case 21:
-            step = object->stepA;
-            break;
-        case 10:
-        case 22:
-            step = object->stepB;
-            break;
-        case 23:
-        case 24:
-            step = object->stepC;
-            break;
-        }
-        slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
-        object->savedCount = slot->count;
-        slot->count++;
-        if (slot->count == slot->unk2) {
-            slot->flag = 1;
-        }
-        object->next = slot->src;
-        slot->src = object;
-        object->savedTimer = slot->timer;
-        slot->timer += step;
-        slots->state = 1;
-    }
-}
-
-extern void fn_80103590(void *, s32);
-
-void fn_801268CC(NUFORCEOBJECT *object) {
-    struct NUFORCEGROUP_s *group;
-    NUFORCEOBJECT **items;
-    NUFORCEOBJECT *child;
-    void *null_actor;
-    s32 i;
-    void *cleared;
-
-    if (object != NULL) {
-        if (object->params->unk4 == 8) {
-            group = object->group;
-            i = 0;
-            if (i < group->count) {
-                null_actor = NULL;
-                items = group->items;
-                do {
-                    child = *items;
-                    items++;
-                    child->flags = (child->flags | 0x100) & 0xEFFF;
-                    if (child->actor != null_actor) {
-                        child->actor->player->object = null_actor;
-                        fn_80103590(child->actor, 0);
-                        cleared = null_actor;
-                        child->actor = cleared;
-                    }
-                    i++;
-                } while (i < group->count);
-            }
-        } else {
-            object->flags = (object->flags | 0x100) & 0xEFFF;
-            if (object->actor != NULL) {
-                object->actor->player->object = NULL;
-                fn_80103590(object->actor, 0);
-                object->actor = NULL;
-            }
-        }
-    }
-}
-
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-extern f32 lbl_801ACD6C[];
-
-NUFORCEOBJECT *fn_8012647C(s32 id) {
-    NUFORCEOBJECT *object;
-    f32 limit;
-    s32 i;
-
-    if (SCENE_G->unk57C != 0) {
-        return NULL;
-    }
-    i = 0;
-    object = SCENE_G->objects;
-    if (i < SCENE_G->objectCount) {
-        limit = lbl_801ACD6C[0];
-        do {
-            if (!(object->flags & 2)) {
-                s32 type = object->params->unk4;
-
-                if (type != 0xA && type != 0x14 && type != 0x15 && type != 0x16 && type != 0x17 && type != 0x18
-                    && !(object->unk70 > limit)
-                    && (fn_8001384C(&object->special) == NULL || fn_8001384C(&object->special)->flags >= 0)
-                    && object->id == id) {
-                    return object;
-                }
-            }
-            i++;
-            object++;
-        } while (i < SCENE_G->objectCount);
-    }
-    return NULL;
-}
-#undef SCENE_G
-
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-extern f32 lbl_801ACD14[];
-extern s32 fn_80013310(void *);
-extern s32 NuCameraTransformClip(void *, void *, s32, s32);
-
-void fn_801258B4(void) {
-    NUFORCEOBJECT *object;
-    struct nuhspecial_s special;
-    f32 value;
-    s32 i;
-
-    if (SCENE_G->unk57C == 0) {
-        i = 0;
-        object = SCENE_G->objects;
-        if (i < SCENE_G->objectCount) {
-            value = lbl_801ACD14[0];
-            do {
-                if (object->params->unk4 == 0x19 && (object->flags & 0x101) != 0) {
-                    special.display = NULL;
-                    special.special = NULL;
-                } else if ((object->flags & 0x104) == 0x104) {
-                    special = object->alt;
-                } else {
-                    special = object->special;
-                }
-                if (fn_800130F4(&special) != 0 && fn_80013310(&special) != 0 && fn_800131B8(&special) != 0) {
-                    NuCameraTransformClip(object->clipBox, &object->position, 1, 0);
-                    object->unkC0 = 1;
-                } else {
-                    object->clipValue = value;
-                    object->unkC0 = 0;
-                }
-                i++;
-                object++;
-            } while (i < SCENE_G->objectCount);
-        }
-    }
-}
-#undef SCENE_G
-
-extern s32 lbl_804005EC[];
-extern s32 lbl_801ACCA0[];
-extern s32 fn_8006DEB8(s32);
-extern void fn_8006DE5C(s32, void *);
-extern void fn_8006DCD4(const char *, void *);
-
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-#define FORCE_SOUND_POS(object) ((void *)(SCENE_G->unk598 + (object)->params->index * 0x210 + 0x204))
 void fn_801236A8(s32 slot, NUFORCEOBJECT *object, s16 *done) {
     s32 sound = SCENE_G->sounds[object->params->soundBits >> 28];
 
@@ -816,12 +555,11 @@ void fn_801236A8(s32 slot, NUFORCEOBJECT *object, s16 *done) {
         if (done[object->params->index] != 0) {
             return;
         }
-        fn_8006DCD4((const char *)lbl_801ACCA0, object->unkC1 + 0x13);
+        fn_8006DCD4((const char *)(s32 *)"LegoForm", object->unkC1 + 0x13);
     }
     done[object->params->index] = 1;
 }
 
-extern f32 lbl_801ACCAC[];
 s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
     struct nuinstanim_s *anim;
     s32 sound;
@@ -836,7 +574,7 @@ s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
         sound = id;
         if (id != -1) {
             if ((anim != NULL && anim->flags < 0) || isSmash == 1) {
-                if ((anim != NULL && anim->ltime > lbl_801ACCAC[0]) || isSmash == 1) {
+                if ((anim != NULL && anim->ltime > 1.0f) || isSmash == 1) {
                     if (fn_8006DEB8(sound) != 0) {
                         if (object->params->unk4 == 8) {
                             if (done[object->params->index] == 0) {
@@ -871,7 +609,7 @@ s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
             if ((bits & 0xF0000000) != 0x30000000 && anim != NULL) {
                 sound = anim->flags < 0;
                 if (sound != 0) {
-                    if (anim->ltime > lbl_801ACCAC[0]) {
+                    if (anim->ltime > 1.0f) {
                         if (object->params->unk4 == 8) {
                             fn_801236A8(slot, object, done);
                         } else if (SCENE_G->sounds[bits >> 28] != -1) {
@@ -882,7 +620,7 @@ s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
                                 lbl_804005EC[slot] = 1;
                             }
                         } else {
-                            fn_8006DCD4((const char *)lbl_801ACCA0, (void *)(object->unkC1 + 0x13));
+                            fn_8006DCD4((const char *)(s32 *)"LegoForm", (void *)(object->unkC1 + 0x13));
                         }
                     }
                 } else {
@@ -897,122 +635,306 @@ s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
     }
     return 1;
 }
-#undef SCENE_G
 
-extern s32 fn_800B9ED4(void);
-extern f32 lbl_801ACDA0[];
-extern f32 lbl_801ACDA4[];
-extern f32 lbl_801ACDA8[];
-extern s32 lbl_801ACD58[];
-extern void *fn_80013550(s32);
 
-void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
-    NUFORCEPOSOBJ *target = fn_80013550((s32)&object->special);
-    f32 a, b, c;
-    target->pos.x = object->origin.x + ((f32)fn_800B9ED4() * (a = lbl_801ACDA0[0]) * (b = lbl_801ACDA4[0]) - (c = lbl_801ACDA8[0])) + dx;
-    target->pos.y = object->origin.y + ((f32)fn_800B9ED4() * a * b - c) + dy;
-    target->pos.z = object->origin.z + ((f32)fn_800B9ED4() * a * b - c) + dz;
-    if (object->slotIds[0] != -1) {
-        fn_8006DE5C(object->slotIds[0], &object->position);
-    } else {
-        fn_8006DCD4((const char *)lbl_801ACD58, &object->position);
+void fn_80123B34(NUFORCEOBJECT *arg0) {
+    NUFORCEOBJECT *object;
+    struct nuinstanim_s *anim;
+    struct NUFORCEGROUP_s *group;
+    f32 step;
+    f32 end;
+    f32 value;
+    s32 i = 0;
+    s32 played = 0;
+
+    group = arg0->group;
+    if (i < group->count) {
+        step = 5.0f;
+        do {
+            object = group->items[i];
+            if (arg0->flags & 2) {
+                object->flags = object->flags | 0x1002;
+            } else {
+                object->flags = object->flags & 0xEFFD;
+            }
+            anim = fn_8001384C(&object->special);
+            if (anim != NULL) {
+                end = anim->ltime;
+                lbl_80409980 = (1.0f / (*object->special.scene->instanim_data[anim->anim_ix] - 1.0f))
+                    * (end - 1.0f);
+                if ((object->params->unk34 & 0xB0000000) && anim->flags >= 0 && end > 1.0f) {
+                    if (!(object->flags & 1)) {
+                        value = object->params->unk20;
+                        if (value > 0.0f) {
+                            object->timer = value;
+                        }
+                        if (!(object->params->unk14 & 0x100000)) {
+                            if (object != NULL) {
+                                if (object->actor != NULL) {
+                                    if (!(object->flags & 0x80) && (object->actor->flags20C & 0x01000000)
+                                        && !(object->flags & 1)) {
+                                        fn_800AC020(*object->actor->player->unk61C, 0.1f);
+                                    }
+                                    fn_80103590(object->actor, 0);
+                                    object->actor->player->object = NULL;
+                                    object->actor = NULL;
+                                }
+                                object->flags = (object->flags & 0xFF05) | 1;
+                            }
+                            if (object->params->unk20 == 0.0f) {
+                                object->flags = object->flags | 0x100;
+                            }
+                        } else {
+                            object->flags = object->flags | 1;
+                        }
+                        if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
+                            if (object->unkAF == 0) {
+                                if (object->params->unk24 > 0 || object->params->unk28 != 0) {
+                                    fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
+                                                (u8 *)object->params + 0x38, -1, 0,
+                                                (object->params->unk14 >> 0x13) & 1, 5.0f,
+                                                object->params->unk44, 2.0e+06f);
+                                }
+                                object->unkAF = 1;
+                            }
+                        }
+                        if (arg0->slotIds[1] != -1 && played == 0) {
+                            played = 1;
+                            fn_8006DE5C(arg0->slotIds[1], (u8 *)arg0 + 0xD4);
+                        }
+                    }
+                } else if (!(object->flags & 1)) {
+                    object->flags = object->flags & 0xBFFF;
+                    anim->flags |= 0x80000000;
+                    if (SCENE_G->unk198 == 0x39 && lbl_803EAEC4[0] != NULL && arg0 == lbl_803EAEC4[0]) {
+                        object->rate = 1.0f;
+                    } else {
+                        value = object->rate;
+                        if (value > 1.0f) {
+                            object->rate = value - lbl_80408E9C * step;
+                            if (object->rate < 1.0f) {
+                                object->rate = 1.0f;
+                            }
+                        } else if (value < 1.0f) {
+                            object->rate = lbl_80408E9C * step + value;
+                            if (object->rate > 1.0f) {
+                                object->rate = 1.0f;
+                            }
+                        }
+                    }
+                    anim->tfactor = *(f32 *)((u8 *)anim + 0x54) * object->rate;
+                }
+            }
+            i++;
+        } while (i < group->count);
     }
 }
 
-extern NUFORCEOBJECT *lbl_803EAEC4[];
-extern u8 lbl_803EAF84[];
-extern void fn_8013F0AC(s32);
 
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-static inline s32 ForceGroupReady(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
-    s32 groupIndex = object->params->index;
+/* Pool of asm-only fn_80123E98, fn_80124438, fn_80124930, ProcessForceObject (retail .rodata 0x801ACCC4..0x801ACD14). */
+static const u32 unk_801ACCC4[20] = { 0, 0x3F800000, 0x3DCCCCCD, 0x40A00000, 0x49F42400, 0, 0x3F800000, 0x3DCCCCCD, 0xBF800000, 0x40A00000, 0, 0x3F800000, 0x3DCCCCCD, 0x40A00000, 0x49F42400, 0xBF800000, 0, 0x40A00000, 0x49F42400, 0x3DCCCCCD };
 
-    if (object != NULL && groupIndex > -1 && groupIndex <= 0x7F && (object->params->unk4 == 0xA || object->params->unk4 == 0x14 || object->params->unk4 == 0x15 || object->params->unk4 == 0x16 || object->params->unk4 == 0x17 || object->params->unk4 == 0x18) && scene != NULL && scene->groups[groupIndex].active != 0) {
-        return 1;
-    }
-    return 0;
-}
-void fn_8012676C(s32 index) {
-    NUFORCEOBJECT *head;
-    NUFORCELEVELGROUP *group;
+void fn_801258B4(void) {
+    NUFORCEOBJECT *object;
+    struct nuhspecial_s special;
+    f32 value;
     s32 i;
 
-    if (lbl_803EAF84[index] == 0) {
-        if (ForceGroupReady(SCENE_G, lbl_803EAEC4[0])) {
-            group = &SCENE_G->groups[lbl_803EAEC4[0]->params->index];
-            if (group != NULL) {
-                head = group->head;
-                i = group->count - 1;
-                while (head != NULL && i >= 0 && head == lbl_803EAEC4[i]) {
-                    head = head->next;
-                    i--;
+    if (SCENE_G->unk57C == 0) {
+        i = 0;
+        object = SCENE_G->objects;
+        if (i < SCENE_G->objectCount) {
+            value = 0.0f;
+            do {
+                if (object->params->unk4 == 0x19 && (object->flags & 0x101) != 0) {
+                    special.display = NULL;
+                    special.special = NULL;
+                } else if ((object->flags & 0x104) == 0x104) {
+                    special = object->alt;
+                } else {
+                    special = object->special;
                 }
-                if (i < 0) {
-                    lbl_803EAF84[index] = 1;
-                    fn_8013F0AC(index);
+                if (fn_800130F4(&special) != 0 && fn_80013310(&special) != 0 && fn_800131B8(&special) != 0) {
+                    NuCameraTransformClip(object->clipBox, &object->position, 1, 0);
+                    object->unkC0 = 1;
+                } else {
+                    object->clipValue = value;
+                    object->unkC0 = 0;
                 }
+                i++;
+                object++;
+            } while (i < SCENE_G->objectCount);
+        }
+    }
+}
+
+s32 fn_801259EC(void) {
+    char pad[0x80];
+
+    return 0;
+}
+
+
+
+
+
+void SmashForce(void *arg0, NUFORCEOBJECT *object, s32 arg2, s32 arg3, s32 arg4) {
+    struct SMASHSRC_s *src = (struct SMASHSRC_s *)arg3;
+    struct NUFORCEACTOR_s *actor = arg0;
+    if (object->params->unk4 == 0x19 || (object->params->unk14 & 0x40000) || (object->params->unk34 & 0x60000000)) {
+        s32 hit = 0;
+        s32 ok = 1;
+        NUFORCEENTRY *entry = SmashFindEntry(SCENE_G, object);
+        s32 i;
+
+        if (entry != NULL) {
+            struct SMASHENTRY_s *se = (struct SMASHENTRY_s *)entry;
+
+            for (i = 0; i < se->count; i++) {
+                struct SMASHITEM_s *item = &se->items[i];
+
+                if (item->flags & 4) {
+                    struct SMASHPART_s *part = item->ptr;
+
+                    if (part->unk22 != 0x200) {
+                        if (*(u8 *)&part->unk22 == 1 && (part->unk18 & 0x20) == 0) {
+                            ok = 0;
+                        }
+                    } else {
+                        ok = 0;
+                    }
+                } else if (item->flags & 8) {
+                    if ((((struct SMASHPART_s *)item->ptr)->unk20 & 0x101) == 0) {
+                        ok = 0;
+                    }
+                }
+                if (ok == 0) {
+                    break;
+                }
+            }
+        }
+        if (ok != 0) {
+            object->flags = object->flags | 2;
+            object->unk70 = object->params->unk1C;
+            if (actor != NULL && *(s16 *)((u8 *)actor + 0x1074) == 0x71) {
+                fn_8006DCD4("Grv_GuardImpact", &object->position);
+            } else {
+                fn_8006DCD4("SaberSmack01", &object->position);
+            }
+            if (arg4 == 2) {
+                if (object->params->unk4 == 0) {
+                    object->flags = object->flags | 0x100;
+                }
+                object->flags = object->flags | 8;
+                if (object->params->unk14 & 0x40000) {
+                    object->flags = object->flags | 0x180A;
+                    ProcessForceObject(object);
+                }
+                NewRumble(*actor->player->unk61C, 0.7f);
+                SmashFinish(object, actor);
+                hit = 1;
+            } else if (arg2 != 0) {
+                if (object->params->unk34 & 0x20000000) {
+                    s32 index;
+
+                    if (object->params->unk4 == 0) {
+                        object->flags = object->flags | 0x100;
+                    }
+                    object->flags = object->flags | 8;
+                    if (object->params->unk14 & 0x40000) {
+                        object->flags = object->flags | 0x180A;
+                        ProcessForceObject(object);
+                    }
+                    if (src->actor->flags20C & 0x01000000) {
+                        f32 amount;
+
+                        if (src->unkE4 == 1) {
+                            amount = 0.4f;
+                        } else {
+                            amount = 0.7f;
+                        }
+                        NewRumble(*src->actor->player->unk61C, amount);
+                    }
+                    index = src->actor->unk284;
+                    SmashFinish2(object, index);
+                    hit = 1;
+                }
+            } else {
+                if (object->params->unk34 & 0x40000000) {
+                    if (object->params->unk4 == 0) {
+                        object->flags = object->flags | 0x100;
+                    }
+                    object->flags = object->flags | 0x10;
+                    if (object->params->unk14 & 0x40000) {
+                        object->flags = object->flags | 0x1812;
+                        ProcessForceObject(object);
+                    }
+                    NewRumble(*actor->player->unk61C, 0.7f);
+                    SmashFinish2(object, -1);
+                    hit = 1;
+                }
+            }
+            if (hit != 0) {
+                f32 amount;
+
+                if (lbl_8040AFB8 != 0) {
+                    amount = -0.4f;
+                } else {
+                    amount = -0.2f;
+                }
+                JudderGameCamera(MenuHeader, 2, 0, amount);
             }
         }
     }
 }
-#undef SCENE_G
 
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-extern f32 lbl_801ACD70[];
-extern f32 lbl_801ACD74[];
-extern f32 lbl_801ACD78[];
-extern f32 lbl_801ACD7C[];
-extern f32 fn_8000CD08(void *, void *, void *);
 
-NUFORCEOBJECT *fn_80126584(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
+
+NUFORCEOBJECT *fn_80125EA8(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s32 arg5, s32 arg6, s32 arg7, f32 farg0) {
     struct nuvec_s sp8;
+    f32 sp18;
     NUFORCEOBJECT *best;
     NUFORCEOBJECT *object;
     f32 bestDist;
     f32 dist;
-    f32 dot;
-    f32 limitA;
-    f32 nearLimit;
-    f32 midLimit;
+    f32 limit;
     s32 i;
-    s32 angle;
-    s32 type;
-    s32 skip;
-    struct nuinstanim_s *anim;
+    s32 probe;
 
     if (SCENE_G->unk57C != 0) {
         return NULL;
     }
     best = NULL;
     object = SCENE_G->objects;
-    bestDist = lbl_801ACD70[0];
+    bestDist = 1.0e+06f;
     i = 0;
     if (i < SCENE_G->objectCount) {
-        limitA = lbl_801ACD74[0];
-        nearLimit = lbl_801ACD78[0];
-        midLimit = lbl_801ACD7C[0];
+        limit = 0.0f;
         do {
-            if (object->unkC0 != 0 && (object->params->unk34 & 0x20000000)) {
-                if ((object->flags & 0x101) == 0) {
-                    if ((object->flags & 2) || (type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15
-                        || type == 0x16 || type == 0x17 || type == 0x18 || object->unk70 > limitA
-                        || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0)) {
-                        skip = 1;
-                    }
-                    if (skip == 0) {
-                        dist = fn_8000CD08(&object->position, (void *)arg0, &sp8);
-                        if (dist < farg0) {
-                            NuVecNorm(&sp8, &sp8);
-                            dot = NuVecDot(&sp8, arg1);
-                            if (dist < nearLimit) {
-                                angle = 0x38E3;
-                            } else {
-                                angle = dist < midLimit ? 0x238E : 0xE38;
-                            }
-                            if (dot > NuCosApprox(angle) && dist < bestDist) {
-                                bestDist = dist;
-                                best = object;
-                            }
+            if (object->unkC0 != 0) {
+                if ((arg5 != 0 ? object->id == -1 : !ForceObjectSkipped(object, limit)) && (arg7 != 1 || (object->params->unk34 & 0x20000000) != 0)
+                    && (arg7 != 2 || object->params->unk4 == 0x19)) {
+                    if (!(arg4[0] < object->boxMin.x) && !(arg3[0] > object->boxMax.x)
+                        && !(arg4[2] < object->boxMin.z) && !(arg3[2] > object->boxMax.z)
+                        && !(arg4[1] < object->boxMin.y) && !(arg3[1] > object->boxMax.y)) {
+                        s32 k = arg2 - 1;
+
+                        if (k >= 0) {
+                            probe = arg1 + k * 0xC;
+                            do {
+                                fn_800136CC(&object->special, &sp8, &sp18);
+                                do {
+                                    if (fn_800CFE9C(&object->position, (void *)probe, sp18, farg0) != 0) {
+                                        dist = fn_8000CD08((void *)(arg0 != 0 ? arg0 + 0x90 : probe), &object->position, NULL);
+                                        if (dist < bestDist) {
+                                            best = object;
+                                            bestDist = dist;
+                                        }
+                                        break;
+                                    }
+                                } while (0);
+                                probe -= 0xC;
+                            } while (probe >= arg1);
                         }
                     }
                 }
@@ -1021,14 +943,21 @@ NUFORCEOBJECT *fn_80126584(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
             object++;
         } while (i < SCENE_G->objectCount);
     }
+    if (best != NULL) {
+        if (arg5 != 0) {
+            if (!ForceObjectSkipped(best, 0.0f)) {
+                SmashForce((void *)arg0, best, arg5, arg6, arg7);
+            }
+        } else {
+            SmashForce((void *)arg0, best, arg5, arg6, arg7);
+        }
+    }
     return best;
 }
-#undef SCENE_G
 
-extern void fn_800B00B8(void *, f32, f32);
-extern f32 lbl_801ACD64[];
-extern f32 lbl_801ACD68[];
-extern f32 lbl_80409710;
+
+/* RattleForce's sound name: retail emits it here, ahead of its float pool. */
+static const char rattle_force_sound[] = "LegShakeL";
 
 void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
     switch (actor->player->state) {
@@ -1036,7 +965,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
         NUFORCEOBJECT *object;
 
         if (actor->flags20C & 0x01000000) {
-            fn_800B00B8(MenuHeader, lbl_801ACD64[0], lbl_801ACD68[0]);
+            fn_800B00B8(MenuHeader, 1.0f, 0.0f);
         }
         object = actor->player->object;
         if (object != NULL) {
@@ -1087,7 +1016,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
             actor->player->other650->player->state = -1;
             actor->player->other650 = NULL;
         }
-        actor->player->unk73C = lbl_801ACD68[0];
+        actor->player->unk73C = 0.0f;
         fn_80103590(actor, arg1);
         /* fallthrough */
     case 39:
@@ -1096,78 +1025,93 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
         break;
     case 40:
         actor->player->state = -1;
-        actor->player->unk6E8 = lbl_801ACD68[0];
+        actor->player->unk6E8 = 0.0f;
         break;
     }
     actor->player->other650 = NULL;
 }
 
-extern void SmashForce(void *, NUFORCEOBJECT *, s32, s32, s32);
-extern void fn_800136CC(struct nuhspecial_s *, struct nuvec_s *, f32 *);
-extern s32 fn_800CFE9C(void *, void *, f32, f32);
-extern f32 lbl_801ACD50[];
-extern f32 lbl_801ACD54[];
 
-static inline s32 ForceObjectSkipped(NUFORCEOBJECT *object, f32 limit) {
-    s32 skip = 1;
-    s32 type;
-    struct nuinstanim_s *anim;
+NUFORCEOBJECT *fn_8012647C(s32 id) {
+    NUFORCEOBJECT *object;
+    f32 limit;
+    s32 i;
 
-    if (!(object->flags & 2)
-        && ((type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15 || type == 0x16
-            || type == 0x17 || type == 0x18 || object->unk70 > limit
-            || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0))) {
-        skip = 1;
+    if (SCENE_G->unk57C != 0) {
+        return NULL;
     }
-    return skip;
+    i = 0;
+    object = SCENE_G->objects;
+    if (i < SCENE_G->objectCount) {
+        limit = 0.0f;
+        do {
+            if (!(object->flags & 2)) {
+                s32 type = object->params->unk4;
+
+                if (type != 0xA && type != 0x14 && type != 0x15 && type != 0x16 && type != 0x17 && type != 0x18
+                    && !(object->unk70 > limit)
+                    && (fn_8001384C(&object->special) == NULL || fn_8001384C(&object->special)->flags >= 0)
+                    && object->id == id) {
+                    return object;
+                }
+            }
+            i++;
+            object++;
+        } while (i < SCENE_G->objectCount);
+    }
+    return NULL;
 }
 
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-NUFORCEOBJECT *fn_80125EA8(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s32 arg5, s32 arg6, s32 arg7, f32 farg0) {
+
+NUFORCEOBJECT *fn_80126584(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
     struct nuvec_s sp8;
-    f32 sp18;
     NUFORCEOBJECT *best;
     NUFORCEOBJECT *object;
     f32 bestDist;
     f32 dist;
-    f32 limit;
+    f32 dot;
+    f32 limitA;
+    f32 nearLimit;
+    f32 midLimit;
     s32 i;
-    s32 probe;
+    s32 angle;
+    s32 type;
+    s32 skip;
+    struct nuinstanim_s *anim;
 
     if (SCENE_G->unk57C != 0) {
         return NULL;
     }
     best = NULL;
     object = SCENE_G->objects;
-    bestDist = lbl_801ACD50[0];
+    bestDist = 1.0e+08f;
     i = 0;
     if (i < SCENE_G->objectCount) {
-        limit = lbl_801ACD54[0];
+        limitA = 0.0f;
+        nearLimit = 0.25f;
+        midLimit = 1.0f;
         do {
-            if (object->unkC0 != 0) {
-                if ((arg5 != 0 ? object->id == -1 : !ForceObjectSkipped(object, limit)) && (arg7 != 1 || (object->params->unk34 & 0x20000000) != 0)
-                    && (arg7 != 2 || object->params->unk4 == 0x19)) {
-                    if (!(arg4[0] < object->boxMin.x) && !(arg3[0] > object->boxMax.x)
-                        && !(arg4[2] < object->boxMin.z) && !(arg3[2] > object->boxMax.z)
-                        && !(arg4[1] < object->boxMin.y) && !(arg3[1] > object->boxMax.y)) {
-                        s32 k = arg2 - 1;
-
-                        if (k >= 0) {
-                            probe = arg1 + k * 0xC;
-                            do {
-                                fn_800136CC(&object->special, &sp8, &sp18);
-                                do {
-                                    if (fn_800CFE9C(&object->position, (void *)probe, sp18, farg0) != 0) {
-                                        dist = fn_8000CD08((void *)(arg0 != 0 ? arg0 + 0x90 : probe), &object->position, NULL);
-                                        if (dist < bestDist) {
-                                            best = object;
-                                            bestDist = dist;
-                                        }
-                                        break;
-                                    }
-                                } while (0);
-                                probe -= 0xC;
-                            } while (probe >= arg1);
+            if (object->unkC0 != 0 && (object->params->unk34 & 0x20000000)) {
+                if ((object->flags & 0x101) == 0) {
+                    if ((object->flags & 2) || (type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15
+                        || type == 0x16 || type == 0x17 || type == 0x18 || object->unk70 > limitA
+                        || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0)) {
+                        skip = 1;
+                    }
+                    if (skip == 0) {
+                        dist = fn_8000CD08(&object->position, (void *)arg0, &sp8);
+                        if (dist < farg0) {
+                            NuVecNorm(&sp8, &sp8);
+                            dot = NuVecDot(&sp8, arg1);
+                            if (dist < nearLimit) {
+                                angle = 0x38E3;
+                            } else {
+                                angle = dist < midLimit ? 0x238E : 0xE38;
+                            }
+                            if (dot > NuCosApprox(angle) && dist < bestDist) {
+                                bestDist = dist;
+                                best = object;
+                            }
                         }
                     }
                 }
@@ -1176,297 +1120,311 @@ NUFORCEOBJECT *fn_80125EA8(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s
             object++;
         } while (i < SCENE_G->objectCount);
     }
-    if (best != NULL) {
-        if (arg5 != 0) {
-            if (!ForceObjectSkipped(best, lbl_801ACD54[0])) {
-                SmashForce((void *)arg0, best, arg5, arg6, arg7);
-            }
-        } else {
-            SmashForce((void *)arg0, best, arg5, arg6, arg7);
-        }
-    }
     return best;
 }
-#undef SCENE_G
 
-extern f32 lbl_801ACCB0[];
-extern f32 lbl_801ACCB4[];
-extern f32 lbl_801ACCB8[];
-extern f32 lbl_801ACCBC[];
-extern f32 lbl_801ACCC0[];
-extern u64 lbl_803ED4B0[];
-extern f32 lbl_80409980;
-extern void fn_800AC020(s32, f32);
-extern void fn_8013CBAC(s32, s32, void *, void *, s32, s32, s32, f32, f32, f32);
-extern s32 fn_8013EDCC();
 
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-void fn_80123B34(NUFORCEOBJECT *arg0) {
-    NUFORCEOBJECT *object;
-    struct nuinstanim_s *anim;
-    struct NUFORCEGROUP_s *group;
-    f32 step;
-    f32 end;
-    f32 value;
-    s32 i = 0;
-    s32 played = 0;
+void fn_8012676C(s32 index) {
+    NUFORCEOBJECT *head;
+    NUFORCELEVELGROUP *group;
+    s32 i;
 
-    group = arg0->group;
-    if (i < group->count) {
-        step = lbl_801ACCBC[0];
-        do {
-            object = group->items[i];
-            if (arg0->flags & 2) {
-                object->flags = object->flags | 0x1002;
-            } else {
-                object->flags = object->flags & 0xEFFD;
+    if (lbl_803EAF84[index] == 0) {
+        if (ForceGroupReady(SCENE_G, lbl_803EAEC4[0])) {
+            group = &SCENE_G->groups[lbl_803EAEC4[0]->params->index];
+            if (group != NULL) {
+                head = group->head;
+                i = group->count - 1;
+                while (head != NULL && i >= 0 && head == lbl_803EAEC4[i]) {
+                    head = head->next;
+                    i--;
+                }
+                if (i < 0) {
+                    lbl_803EAF84[index] = 1;
+                    fn_8013F0AC(index);
+                }
             }
-            anim = fn_8001384C(&object->special);
-            if (anim != NULL) {
-                end = anim->ltime;
-                lbl_80409980 = (lbl_801ACCB4[0] / (*object->special.scene->instanim_data[anim->anim_ix] - lbl_801ACCB4[0]))
-                    * (end - lbl_801ACCB4[0]);
-                if ((object->params->unk34 & 0xB0000000) && anim->flags >= 0 && end > lbl_801ACCB4[0]) {
-                    if (!(object->flags & 1)) {
-                        value = object->params->unk20;
-                        if (value > lbl_801ACCB0[0]) {
-                            object->timer = value;
-                        }
-                        if (!(object->params->unk14 & 0x100000)) {
-                            if (object != NULL) {
-                                if (object->actor != NULL) {
-                                    if (!(object->flags & 0x80) && (object->actor->flags20C & 0x01000000)
-                                        && !(object->flags & 1)) {
-                                        fn_800AC020(*object->actor->player->unk61C, lbl_801ACCB8[0]);
-                                    }
-                                    fn_80103590(object->actor, 0);
-                                    object->actor->player->object = NULL;
-                                    object->actor = NULL;
-                                }
-                                object->flags = (object->flags & 0xFF05) | 1;
-                            }
-                            if (object->params->unk20 == lbl_801ACCB0[0]) {
-                                object->flags = object->flags | 0x100;
-                            }
-                        } else {
-                            object->flags = object->flags | 1;
-                        }
-                        if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
-                            if (object->unkAF == 0) {
-                                if (object->params->unk24 > 0 || object->params->unk28 != 0) {
-                                    fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
-                                                (u8 *)object->params + 0x38, -1, 0,
-                                                (object->params->unk14 >> 0x13) & 1, lbl_801ACCBC[0],
-                                                object->params->unk44, lbl_801ACCC0[0]);
-                                }
-                                object->unkAF = 1;
-                            }
-                        }
-                        if (arg0->slotIds[1] != -1 && played == 0) {
-                            played = 1;
-                            fn_8006DE5C(arg0->slotIds[1], (u8 *)arg0 + 0xD4);
-                        }
+        }
+    }
+}
+
+
+void fn_801268CC(NUFORCEOBJECT *object) {
+    struct NUFORCEGROUP_s *group;
+    NUFORCEOBJECT **items;
+    NUFORCEOBJECT *child;
+    void *null_actor;
+    s32 i;
+    void *cleared;
+
+    if (object != NULL) {
+        if (object->params->unk4 == 8) {
+            group = object->group;
+            i = 0;
+            if (i < group->count) {
+                null_actor = NULL;
+                items = group->items;
+                do {
+                    child = *items;
+                    items++;
+                    child->flags = (child->flags | 0x100) & 0xEFFF;
+                    if (child->actor != null_actor) {
+                        child->actor->player->object = null_actor;
+                        fn_80103590(child->actor, 0);
+                        cleared = null_actor;
+                        child->actor = cleared;
                     }
-                } else if (!(object->flags & 1)) {
-                    object->flags = object->flags & 0xBFFF;
-                    anim->flags |= 0x80000000;
-                    if (SCENE_G->unk198 == 0x39 && lbl_803EAEC4[0] != NULL && arg0 == lbl_803EAEC4[0]) {
-                        object->rate = lbl_801ACCB4[0];
-                    } else {
-                        value = object->rate;
-                        if (value > lbl_801ACCB4[0]) {
-                            object->rate = value - lbl_80408E9C * step;
-                            if (object->rate < lbl_801ACCB4[0]) {
-                                object->rate = lbl_801ACCB4[0];
-                            }
-                        } else if (value < lbl_801ACCB4[0]) {
-                            object->rate = lbl_80408E9C * step + value;
-                            if (object->rate > lbl_801ACCB4[0]) {
-                                object->rate = lbl_801ACCB4[0];
-                            }
-                        }
-                    }
-                    anim->tfactor = *(f32 *)((u8 *)anim + 0x54) * object->rate;
+                    i++;
+                } while (i < group->count);
+            }
+        } else {
+            object->flags = (object->flags | 0x100) & 0xEFFF;
+            if (object->actor != NULL) {
+                object->actor->player->object = NULL;
+                fn_80103590(object->actor, 0);
+                object->actor = NULL;
+            }
+        }
+    }
+}
+
+
+void fn_801269AC(void) {
+    NUFORCEOBJECT *object;
+    s32 i;
+
+    memset(lbl_803FFE9C, 0, 0x600);
+    lbl_8040B23C = 0;
+    object = ((NUFORCESCENE *)lbl_80409410)->objects;
+    for (i = 0; i < ((NUFORCESCENE *)lbl_80409410)->objectCount; i++, object++) {
+        if (object->unkC0 != 0 || object->params->unk4 == 0x1A) {
+            lbl_803FFE9C[lbl_8040B23C] = (s32)object;
+            lbl_8040B23C++;
+        }
+    }
+}
+
+/* Stripped retail pool word (retail .rodata 0x801ACD80). */
+static const u32 unk_801ACD80[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
+
+void fn_80126A54(void *arg0) {
+    s32 var_ctr;
+    void *var_r3;
+
+    var_r3 = arg0;
+    var_ctr = 8;
+    do {
+        (*(s8 *)((s8 *)(var_r3) + (1))) = 0;
+        (*(s8 *)((s8 *)(var_r3) + (2))) = 0;
+        (*(s8 *)((s8 *)(var_r3) + (3))) = 0;
+        (*(f32 *)((s8 *)(var_r3) + (4))) = (f32) 0.0f;
+        var_r3 += 0x14;
+        var_ctr -= 1;
+    } while (var_ctr != 0);
+}
+
+
+void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
+    f32 step = 0.0f;
+    NUFORCESLOT *slot;
+
+    if (slots[index].flag == 0) {
+        switch (mode) {
+        case 20:
+        case 21:
+            step = object->stepA;
+            break;
+        case 10:
+        case 22:
+            step = object->stepB;
+            break;
+        case 23:
+        case 24:
+            step = object->stepC;
+            break;
+        }
+        slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
+        object->savedCount = slot->count;
+        slot->count++;
+        if (slot->count == slot->unk2) {
+            slot->flag = 1;
+        }
+        object->next = slot->src;
+        slot->src = object;
+        object->savedTimer = slot->timer;
+        slot->timer += step;
+        slots->state = 1;
+    }
+}
+
+
+
+void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
+    f32 step = 0.0f;
+    NUFORCESLOT *slot;
+    s32 remaining;
+
+    if (slots[index].count != 0) {
+        switch (mode) {
+        case 20:
+        case 21:
+            step = object->stepA;
+            break;
+        case 10:
+        case 22:
+            step = object->stepB;
+            break;
+        case 23:
+        case 24:
+            step = object->stepC;
+            break;
+        }
+        slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
+        slot->flag = 0;
+        remaining = slot->count - 1;
+        slot->timer -= step;
+        slot->count = remaining;
+        slot->src = (u8)remaining ? slot->src->next : 0;
+        slots->state = 2;
+    }
+}
+
+#define fn_8001384C ((void *(*)(void *))fn_8001384C)
+#define lbl_80409410 (*(void *(*))&lbl_80409410)
+
+void fn_80126BF0(void *arg0) {
+    void *temp_r30;
+    void *temp_r3;
+    void *temp_r9;
+
+    temp_r9 = ((*(s32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0x4C)))) + (8))) * 0x14) + (*(s32 *)((s8 *)(lbl_80409410) + (0x594)));
+    temp_r30 = (*(void **)((s8 *)(temp_r9) + (8)));
+    (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) ((*(u16 *)((s8 *)(temp_r30) + (0x20))) & 0xFFFE);
+    temp_r3 = fn_8001384C(temp_r30 + 4);
+    (*(s32 *)((s8 *)(temp_r3) + (0x50))) = (s32) ((*(s32 *)((s8 *)(temp_r3) + (0x50))) | 0x80000000);
+    (*(f32 *)((s8 *)(temp_r30) + (0x1C))) = (f32) 0.0f;
+    (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) (((*(u16 *)((s8 *)(temp_r30) + (0x20))) | 0x80) & 0xFEFF);
+}
+
+#undef fn_8001384C
+#undef lbl_80409410
+
+
+void fn_80126C6C(void) {
+    NUFORCESCENE *scene;
+    s32 i;
+
+    scene = SCENE_G;
+    i = 0;
+
+    if (scene->unk57C == 0 && i < scene->specialCount) {
+        do {
+            if (fn_800131B8(&scene->specials[i]->special) == 0) {
+                NUFORCEOBJECT *object = SCENE_G->specials[i];
+
+                if (object->flags & 0x100) {
+                    NuSpecialFindMultiWC(&object->alt, (void *)fn_80013550((s32)&object->special));
                 }
             }
             i++;
-        } while (i < group->count);
+            scene = SCENE_G;
+        } while (i < scene->specialCount);
     }
 }
-#undef SCENE_G
 
-extern void NewRumble(s32, f32);
-extern void ProcessForceObject(NUFORCEOBJECT *);
-extern f32 lbl_801ACD18[];
-extern f32 lbl_801ACD28[];
-extern f32 lbl_801ACD38[];
-extern f32 lbl_801ACD3C[];
-extern f32 lbl_801ACD40[];
-extern f32 lbl_801ACD44[];
-extern f32 lbl_801ACD48[];
-extern f32 lbl_801ACD4C[];
 
-struct SMASHSRC_s {
-    struct NUFORCEACTOR_s *actor;
-    u8 unk4[0xE0];
-    u8 unkE4;
-};
-struct SMASHITEM_s {
-    void *ptr;
-    u8 flags;
-    u8 pad[11];
-};
-struct SMASHENTRY_s {
-    u8 unk0[0xA];
-    u8 count;
-    u8 unkB[0x21];
-    struct SMASHITEM_s items[1];
-};
-struct SMASHPART_s {
-    u8 unk0[0x18];
-    u32 unk18;
-    u8 unk1C[4];
-    u16 unk20;
-    u16 unk22;
-};
+void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
+    NUFORCEPOSOBJ *target = fn_80013550((s32)&object->special);
+    f32 a, b, c;
+    target->pos.x = object->origin.x + ((f32)fn_800B9ED4() * (a = 1.5259022e-05f) * (b = 0.05f) - (c = 0.025f)) + dx;
+    target->pos.y = object->origin.y + ((f32)fn_800B9ED4() * a * b - c) + dy;
+    target->pos.z = object->origin.z + ((f32)fn_800B9ED4() * a * b - c) + dz;
+    if (object->slotIds[0] != -1) {
+        fn_8006DE5C(object->slotIds[0], &object->position);
+    } else {
+        fn_8006DCD4(rattle_force_sound, &object->position);
+    }
+}
 
-static inline NUFORCEENTRY *SmashFindEntry(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
-    NUFORCEENTRY *entry = scene->entries;
+
+void fn_80126E74(s32 arg0) {
+    s32 temp_r29;
+    void *temp_r30;
+    void *temp_r3;
+
+    temp_r29 = arg0 + 4;
+    temp_r30 = fn_80013550(temp_r29);
+    temp_r3 = fn_800133E4(temp_r29);
+    (*(f32 *)((s8 *)(temp_r30) + (0x30))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x30)));
+    (*(f32 *)((s8 *)(temp_r30) + (0x34))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x34)));
+    (*(f32 *)((s8 *)(temp_r30) + (0x38))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x38)));
+}
+
+
+void fn_80126EC8(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) {
+    obj->pos = *src;
+    switch (mode) {
+    case 20:
+        obj->pos.x += amount;
+        break;
+    case 21:
+        obj->pos.x -= amount;
+        break;
+    case 10:
+        obj->pos.y += amount;
+        break;
+    case 22:
+        obj->pos.y -= amount;
+        break;
+    case 23:
+        obj->pos.z += amount;
+        break;
+    case 24:
+        obj->pos.z -= amount;
+        break;
+    }
+}
+
+
+void fn_80126F7C(void *arg0) {
+    void *temp_r3;
+
+    temp_r3 = (*(void **)((s8 *)(arg0) + (0xEEC)));
+    if ((void *) (*(void **)((s8 *)(temp_r3) + (0x81C))) != NULL) {
+        memset(temp_r3 + 0x7EC, 0xFF, 0x30);
+        memset((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x81C))), 0, 0x600);
+    }
+}
+
+
+void fn_80126FDC(void *arg0) {
+    NUFORCESCENE *scene = arg0;
     s32 i;
 
-    if (entry != NULL) {
-        for (i = 0; i < scene->entryCount; i++, entry = (NUFORCEENTRY *)((u8 *)entry + entry->size)) {
-            if (entry->object == object) {
-                return entry;
-            }
+    if (scene->unk57C == 0) {
+        for (i = 0; i < 0x180; i++) {
+            scene->objects[i].slotIds[0] = -1;
+            scene->objects[i].slotIds[1] = -1;
+            scene->objects[i].slotIds[2] = -1;
         }
-    }
-    return NULL;
-}
-
-static inline void SmashFinish2(NUFORCEOBJECT *object, s32 index) {
-    if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
-        if (object->unkAF == 0) {
-            if (object->params->unk24 > 0 || object->params->unk28 != 0) {
-                fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
-                            (u8 *)object->params + 0x38, index, 0,
-                            (object->params->unk14 >> 0x13) & 1, lbl_801ACD3C[0],
-                            object->params->unk44, lbl_801ACD40[0]);
-            }
-            object->unkAF = 1;
-        }
+        SetupForceGlobalArray();
+        memset(lbl_804005EC, 0, 0x600);
+        memset(lbl_80400BEC, 0, 0x600);
+        memset(lbl_804011EC, 0, 0x600);
     }
 }
-#define SmashFinish(o, a) SmashFinish2(o, -1)
 
-#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
-void SmashForce(void *arg0, NUFORCEOBJECT *object, s32 arg2, s32 arg3, s32 arg4) {
-    struct SMASHSRC_s *src = (struct SMASHSRC_s *)arg3;
-    struct NUFORCEACTOR_s *actor = arg0;
-    if (object->params->unk4 == 0x19 || (object->params->unk14 & 0x40000) || (object->params->unk34 & 0x60000000)) {
-        s32 hit = 0;
-        s32 ok = 1;
-        NUFORCEENTRY *entry = SmashFindEntry(SCENE_G, object);
-        s32 i;
 
-        if (entry != NULL) {
-            struct SMASHENTRY_s *se = (struct SMASHENTRY_s *)entry;
+u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
+    struct nuhspecial_s *special = (struct nuhspecial_s *)(arg1 + 4);
+    struct nuvec_s *pos;
+    u8 *inst;
 
-            for (i = 0; i < se->count; i++) {
-                struct SMASHITEM_s *item = &se->items[i];
-
-                if (item->flags & 4) {
-                    struct SMASHPART_s *part = item->ptr;
-
-                    if (part->unk22 != 0x200) {
-                        if (*(u8 *)&part->unk22 == 1 && (part->unk18 & 0x20) == 0) {
-                            ok = 0;
-                        }
-                    } else {
-                        ok = 0;
-                    }
-                } else if (item->flags & 8) {
-                    if ((((struct SMASHPART_s *)item->ptr)->unk20 & 0x101) == 0) {
-                        ok = 0;
-                    }
-                }
-                if (ok == 0) {
-                    break;
-                }
-            }
-        }
-        if (ok != 0) {
-            object->flags = object->flags | 2;
-            object->unk70 = object->params->unk1C;
-            if (actor != NULL && *(s16 *)((u8 *)actor + 0x1074) == 0x71) {
-                fn_8006DCD4((const char *)lbl_801ACD18, &object->position);
-            } else {
-                fn_8006DCD4((const char *)lbl_801ACD28, &object->position);
-            }
-            if (arg4 == 2) {
-                if (object->params->unk4 == 0) {
-                    object->flags = object->flags | 0x100;
-                }
-                object->flags = object->flags | 8;
-                if (object->params->unk14 & 0x40000) {
-                    object->flags = object->flags | 0x180A;
-                    ProcessForceObject(object);
-                }
-                NewRumble(*actor->player->unk61C, lbl_801ACD38[0]);
-                SmashFinish(object, actor);
-                hit = 1;
-            } else if (arg2 != 0) {
-                if (object->params->unk34 & 0x20000000) {
-                    s32 index;
-
-                    if (object->params->unk4 == 0) {
-                        object->flags = object->flags | 0x100;
-                    }
-                    object->flags = object->flags | 8;
-                    if (object->params->unk14 & 0x40000) {
-                        object->flags = object->flags | 0x180A;
-                        ProcessForceObject(object);
-                    }
-                    if (src->actor->flags20C & 0x01000000) {
-                        f32 amount;
-
-                        if (src->unkE4 == 1) {
-                            amount = lbl_801ACD44[0];
-                        } else {
-                            amount = lbl_801ACD38[0];
-                        }
-                        NewRumble(*src->actor->player->unk61C, amount);
-                    }
-                    index = src->actor->unk284;
-                    SmashFinish2(object, index);
-                    hit = 1;
-                }
-            } else {
-                if (object->params->unk34 & 0x40000000) {
-                    if (object->params->unk4 == 0) {
-                        object->flags = object->flags | 0x100;
-                    }
-                    object->flags = object->flags | 0x10;
-                    if (object->params->unk14 & 0x40000) {
-                        object->flags = object->flags | 0x1812;
-                        ProcessForceObject(object);
-                    }
-                    NewRumble(*actor->player->unk61C, lbl_801ACD38[0]);
-                    SmashFinish2(object, -1);
-                    hit = 1;
-                }
-            }
-            if (hit != 0) {
-                f32 amount;
-
-                if (lbl_8040AFB8 != 0) {
-                    amount = lbl_801ACD48[0];
-                } else {
-                    amount = lbl_801ACD4C[0];
-                }
-                JudderGameCamera(MenuHeader, 2, 0, amount);
-            }
-        }
+    inst = (u8 *)fn_8001384C(special);
+    if (inst != NULL) {
+        pos = (struct nuvec_s *)(inst + 0x30);
+    } else {
+        pos = (struct nuvec_s *)((u8 *)fn_80013550((s32)special) + 0x30);
     }
+    return fn_8000ABDC(pos->x - arg0->x, pos->z - arg0->z);
 }
-#undef SCENE_G

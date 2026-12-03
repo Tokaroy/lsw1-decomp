@@ -175,3 +175,36 @@ class LiteralTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AsmPoolTests(unittest.TestCase):
+    RETAIL = [
+        {"offset": 0x0, "size": 0x4C, "kind": "header", "refs": []},
+        {"offset": 0x50, "size": 4, "kind": "float", "refs": ["c_fn"]},
+        {"offset": 0x54, "size": 4, "kind": "float", "refs": ["asm_a"]},
+        {"offset": 0x58, "size": 2, "kind": "stripped", "refs": []},
+        {"offset": 0x5C, "size": 4, "kind": "float", "refs": ["asm_b", "asm_a"]},
+        {"offset": 0x60, "size": 4, "kind": "float", "refs": ["c_late", "c_next"]},
+        {"offset": 0x64, "size": 4, "kind": "float", "refs": ["asm_c"]},
+        {"offset": 0x68, "size": 4, "kind": "stripped", "refs": []},
+    ]
+
+    def test_runs_stop_at_defined_refs(self):
+        runs = rp.asm_pool_runs(self.RETAIL, {"c_fn", "c_next", "c_late"})
+        self.assertEqual(runs, [
+            {"start": 0x54, "end": 0x60, "owners": ["asm_a", "asm_b"], "before": "c_late"},
+            {"start": 0x64, "end": 0x68, "owners": ["asm_c"], "before": None},
+        ])
+
+    def test_place_before_definition_and_at_end(self):
+        src = "int a;\n\nvoid c_fn(void) {\n}\n\nvoid c_late(void) {\n}\n"
+        runs = rp.asm_pool_runs(self.RETAIL, {"c_fn", "c_late"})
+        out, notes = rp.place_asm_pools(src, runs, [["static const u32 unk_80000054[3];"],
+                                                    ["static const u32 unk_80000064[1];"]], 0x80000000)
+        self.assertLess(out.index("unk_80000054"), out.index("void c_late"))
+        self.assertGreater(out.index("unk_80000054"), out.index("void c_fn"))
+        self.assertTrue(out.rstrip().endswith("unk_80000064[1];"))
+        self.assertEqual(len(notes), 2)
+        again, notes = rp.place_asm_pools(out, runs, [["x"], ["y"]], 0x80000000)
+        self.assertEqual(again, out)
+        self.assertTrue(all("already has a placeholder" in n for n in notes))

@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections import defaultdict
 import subprocess
 import sys
 from pathlib import Path
@@ -798,6 +799,83 @@ def literal_rewrites(src: str, data: bytes, base: int,
 
 # --------------------------------------------------------------------------- gate
 
+def asm_pool_runs(retail: list[dict], defined: set[str]) -> list[dict]:
+    """Retail `.rodata` runs that only functions without a C definition refer to.
+
+    `retail` is `unit_layout(...)["retail"]`. A run spans the items of asm-only functions
+    and the unreferenced bytes between them; it stops at the first item a defined function
+    refers to, which names the definition the placeholder goes before (`before`, None at
+    the end of the section). Header copies are skipped; trailing unreferenced bytes are left
+    to the next object's alignment.
+    """
+    runs: list[dict] = []
+    cur: dict | None = None
+    pending_end = None
+    for it in sorted(retail, key=lambda i: i["offset"]):
+        if it["kind"] == "header":
+            continue
+        refs = set(it.get("refs") or [])
+        end = it["offset"] + it["size"]
+        if not refs:
+            if cur is not None:
+                pending_end = end
+            continue
+        if refs & defined:
+            if cur is not None:
+                cur["before"] = min(refs & defined)
+                runs.append(cur)
+                cur = None
+            continue
+        if cur is None:
+            cur = {"start": it["offset"], "end": end, "owners": [], "before": None}
+        cur["end"] = end
+        pending_end = None
+        for r in sorted(refs):
+            if r not in cur["owners"]:
+                cur["owners"].append(r)
+    if cur is not None:
+        runs.append(cur)
+    for r in runs:
+        r["end"] = (r["end"] + 3) & ~3
+    return runs
+
+
+def place_asm_pools(src: str, runs: list[dict], decls: list[list[str]], base: int) -> tuple[str, list[str]]:
+    """Insert each run's placeholder declarations before its `before` definition.
+
+    A run is skipped when the source already names an `unk_` placeholder inside it.
+    Returns the new source and one note per run.
+    """
+    have = {int(m, 16) for m in re.findall(r"\bunk_([0-9A-Fa-f]{8})\b", src)}
+    chunks = split_chunks(src)
+    index = {definition_name(c): i for i, c in enumerate(chunks) if definition_name(c)}
+    inserts: dict[int | None, list[str]] = defaultdict(list)
+    notes = []
+    for run, lines in zip(runs, decls):
+        lo, hi = base + run["start"], base + run["end"]
+        label = f"0x{lo:08X}..0x{hi:08X} ({', '.join(run['owners'])})"
+        if any(lo <= a < hi for a in have):
+            notes.append(f"{label}: already has a placeholder")
+            continue
+        at = index.get(run["before"]) if run["before"] else None
+        if run["before"] and at is None:
+            notes.append(f"{label}: {run['before']} has no definition here; skipped")
+            continue
+        text = (f"/* Pool of asm-only {', '.join(run['owners'])} "
+                f"(retail .rodata 0x{lo:08X}..0x{hi:08X}). */\n" + "\n".join(lines) + "\n")
+        inserts[at].append(text)
+        notes.append(f"{label}: before {run['before'] or 'end of file'}")
+    out = []
+    for i, c in enumerate(chunks):
+        for t in inserts.get(i, []):
+            out.append(t)
+        out.append(c)
+    text = "\n".join(out)
+    for t in inserts.get(None, []):
+        text = text.rstrip("\n") + "\n\n" + t
+    return text, notes
+
+
 def newly_counted(old: dict, new: dict) -> list[tuple[str, int]]:
     def scores(report):
         return {f["name"]: (f.get("fuzzy_match_percent", 0.0), int(f.get("size", 0)))
@@ -911,6 +989,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("literals", help="replace extern .rodata pool labels with literals")
     p.add_argument("unit")
     p.add_argument("--write", action="store_true")
+    p = sub.add_parser("asm-pools", help="placeholders for the pools of functions without C definitions")
+    p.add_argument("unit")
+    p.add_argument("--write", action="store_true")
     p = sub.add_parser("gate", help="DOL, regress, strict verify and counted bytes after a build")
     p.add_argument("unit")
     p.add_argument("--base", type=Path, required=True, help="report.json saved before the change")
@@ -947,6 +1028,32 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "split":
         return apply_split(split_plan(args.unit), args.write)
+    if args.cmd == "asm-pools":
+        import verify_fn as vf
+        lay = rl.unit_layout(args.unit)
+        if lay.get("error"):
+            print(f"error: {lay['error']}", file=sys.stderr)
+            return 1
+        base = lay["rodata"][0]
+        elf = vf.Elf(rl.BUILD / "obj" / f"{args.unit}.o")
+        data = elf.section_bytes(next(x for x in elf.sections if x.name == ".rodata"))
+        path = source_path(args.unit)
+        src = path.read_text()
+        defined = {definition_name(c) for c in split_chunks(src)} - {None}
+        runs = asm_pool_runs(lay["retail"], defined)
+        decls = []
+        for r in runs:
+            try:
+                decls.append(rl.placeholder_decls(data, base, r["start"], r["end"]))
+            except ValueError as e:
+                decls.append([f"/* FIXME: {e} */"])
+        text, notes = place_asm_pools(src, runs, decls, base)
+        for n in notes:
+            print(n)
+        if args.write and text != src:
+            path.write_text(text)
+            print(f"wrote {path.relative_to(rl.ROOT)}")
+        return 0
     if args.cmd == "literals":
         import verify_fn as vf
         start, end = rl.split_ranges(args.unit)[".rodata"][:2]
