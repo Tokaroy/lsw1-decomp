@@ -289,7 +289,7 @@ auto/ai/aisys/aisys.c:
 
 auto/characters/apiobject/apiobject.c:
 	.text       start:0x8008F434 end:0x80092E18
-	.rodata     start:0x8019DE24 end:0x8019DF65
+	.rodata     start:0x8019DDD8 end:0x8019DF65
 
 auto/camera/socksys/socksys.c:
 	.text       start:0x80092E18 end:0x8009CD4C

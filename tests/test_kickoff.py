@@ -456,3 +456,23 @@ class StrictOnlyLaneTests(unittest.TestCase):
         self.assertEqual(row["unit"], "auto/b")
         row, why = ko.strict_choose(self.UNITS, {}, {}, set(), want="auto/z")
         self.assertIn("no strict-only functions", why)
+
+
+class ReportStaleTests(unittest.TestCase):
+    def test_source_newer_than_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / "src").mkdir()
+            src = root / "src" / "a.c"
+            src.write_text("int a;\n")
+            subprocess.run(["git", "add", "src/a.c"], cwd=root, check=True)
+            report = root / "report.json"
+            report.write_text("{}")
+            os.utime(src, (1, 1))
+            with mock.patch.object(ko, "ROOT", root):
+                self.assertEqual(ko.report_stale(report), [])
+                os.utime(src, None)
+                os.utime(report, (2, 2))
+                self.assertEqual(ko.report_stale(report), ["src/a.c"])
+                self.assertEqual(ko.report_stale(root / "missing.json"), [])

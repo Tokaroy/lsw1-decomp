@@ -432,6 +432,16 @@ def strict_choose(units: list[dict], leads: dict[str, dict], parked: dict[str, s
     return None, f"no free strict-only unit ({counts or 'none left'})"
 
 
+def report_stale(report: Path) -> list[str]:
+    """Tracked build inputs modified after the objdiff report was written (missing report: [])."""
+    if not report.exists():
+        return []
+    built = report.stat().st_mtime
+    out = subprocess.run(["git", "ls-files", "src", "include", "config", "configure.py"],
+                         cwd=ROOT, capture_output=True, text=True).stdout.split()
+    return [f for f in out if (ROOT / f).exists() and (ROOT / f).stat().st_mtime > built]
+
+
 def strict_pick(args) -> dict | None:
     """Choose and describe the unit for --start-lane strict-only; None after printing why not."""
     import rodata_layout as rl
@@ -450,6 +460,12 @@ def strict_pick(args) -> dict | None:
     before = ROOT / "work" / f"report-before-{leaf}.json"
     before.parent.mkdir(exist_ok=True)
     if not before.exists() or args.restart:
+        newer = report_stale(rl.REPORT)
+        if newer:
+            print(f"strict-only lane: {rl.REPORT.relative_to(ROOT)} is older than {len(newer)} source "
+                  f"file(s), e.g. {newer[0]} (a branch switch?); run `bash build.sh`, then start "
+                  "again so the gate baseline matches this checkout", file=sys.stderr)
+            return None
         before.write_bytes(rl.REPORT.read_bytes())
     lead = row["lead"]
     print(f"strict-only: {row['unit']} ({len(row['functions'])} functions, {row['bytes']:,} B)"

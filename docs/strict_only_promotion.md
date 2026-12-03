@@ -16,7 +16,8 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
 1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only`. It takes the unit with
    the most strict-only bytes that no other checkout claims and the parked table below does not
    list, claims it, saves the objdiff report to `work/report-before-LEAF.json` and prints this
-   loop's commands for the unit. `--unit UNIT` names a unit. `kickoff.py` (the `strict-only` line),
+   loop's commands for the unit. It refuses when a tracked source or config file is newer
+   than the objdiff report (after a branch switch, say): run `bash build.sh` first. `--unit UNIT` names a unit. `kickoff.py` (the `strict-only` line),
    `rodata_layout.py gap` and `rodata_promote.py boundaries` show the whole ranking.
 2. **Fix the TU boundaries first** (`boundaries`). A ProDG TU's `.rodata` is 8-aligned and
    opens with a `VuMath.h` header copy (0x4C bytes). Read the output this way:
