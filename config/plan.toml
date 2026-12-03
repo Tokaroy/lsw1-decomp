@@ -3001,10 +3001,6 @@ function = "fn_800ABE30"
 reason = "best 26/32: both 12-byte stack vectors and renderer arguments recovered; final size load and output address are scheduled too early; next: compare the ProDG argument RTL for explicit copies versus by-value parameter lowering"
 
 [[parked]]
-function = "fn_800AC8C8"
-reason = "retried: best 136/140 after 51 distinct compiled candidates: the fallback argument copy is eliminated, leaving f1 in the comparison and dropping both fmr instructions. ProDG RTL and explicit copy, type and scope variants retain the coalescing. Next: reconstruct the selection as the output of a caller-equivalent inline speed clamp and compare where its incoming and outgoing pseudos first overlap"
-
-[[parked]]
 function = "Menu_Unknown5_BuildOptions"
 reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
 

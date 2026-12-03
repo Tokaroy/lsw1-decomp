@@ -78,8 +78,6 @@ struct levels_fade_s {
 
 extern f32 lbl_801A005C[];
 
-extern const f32 lbl_8019FF84[];
-
 extern s32 lbl_8040AFB8;
 
 s32 fn_80059C44(struct nuvec_s *, struct nuvec_s *, f32, void *);
@@ -154,6 +152,120 @@ void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d, s32 use_end
 
 void fn_800B02E0(f32 x, f32 y, f32 z, u8* a);
 
+struct NUCAMERASHAKE_s {
+    u8 pad0[0x40];
+    struct numtx_s matrix;
+    u8 pad80[0x10c - 0x80];
+    struct nuvec_s shake;
+    struct nuvec_s sample;
+    struct nuvec_s target;
+    u8 pad130[0x144 - 0x130];
+    f32 strength;
+    f32 timedStrength;
+    f32 timer;
+    f32 timedBlend;
+};
+
+f32 fn_8000CD08(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *out);
+void fn_8010388C(void *out, void *a, void *b, f32 blend);
+void fn_8000E318(struct numtx_s *matrix, s32 angle);
+void fn_8000E498(struct numtx_s *matrix, s32 angle);
+
+/* The three zero loads share the first literal in the retail camera pool. */
+extern f32 lbl_8019FF6C[];
+static const f32 cameraShakeZero[] __asm__("lbl_8019FF6C") __attribute__((section(".rodata"))) = {0.0f};
+extern f32 lbl_804090C0;
+extern f32 lbl_804090C4;
+extern f32 lbl_804090C8;
+extern f32 lbl_804090CC;
+
+void fn_800AC8C8(struct NUCAMERASHAKE_s *camera, f32 strength)
+{
+    struct nuvec_s offset;
+    struct nuvec_s *sample;
+    struct nuvec_s *target;
+    struct nuvec_s *shake;
+    struct numtx_s *matrix;
+    f32 timer = camera->timer;
+    f32 zero = lbl_8019FF6C[0];
+    f32 blendZero;
+    register f32 goal asm("fr1");
+    f32 current;
+    f32 blend;
+    f32 angleScale;
+
+    if (timer > zero) {
+        f32 step = lbl_80408E9C;
+        step = timer - step;
+        /* Keep the countdown result in the step register. */
+        asm("" : "+f"(step));
+        camera->timer = step;
+    }
+    if (camera->timer > zero) {
+        goal = camera->timedStrength;
+    } else {
+        goal = strength;
+        /* Keep the selected value in f1 and the input live for the comparison. */
+        asm("" : "+f"(goal));
+        if (!(strength > zero)) {
+            goal = zero;
+        }
+    }
+
+    current = camera->strength;
+    if (current > goal) {
+        f32 next = current - 2.0f * lbl_80408E9C;
+        camera->strength = next;
+        if (!(next < goal)) {
+            goto adjusted;
+        }
+        goto clamp;
+    } else if (current < goal) {
+        f32 next = current + 2.0f * lbl_80408E9C;
+        camera->strength = next;
+        if (next > goal) {
+clamp:
+            camera->strength = goal;
+        }
+    }
+
+adjusted:
+    sample = &camera->sample;
+    target = &camera->target;
+    if (fn_8000CD08(sample, target, NULL) < lbl_804090C4 * lbl_804090C4) {
+        f32 random;
+        f32 y;
+        f32 targetZero = lbl_8019FF6C[0];
+        camera->target.x = targetZero;
+        random = (f32)(s32)fn_800B9ED4();
+        y = lbl_804090C0 * (random * (1.0f / 65535.0f));
+        camera->target.z = targetZero;
+        camera->target.y = y;
+        NuVecRotateZ(target, target, fn_800B9ED4());
+        camera->target.x *= (4.0f / 3.0f);
+    }
+
+    blendZero = lbl_8019FF6C[0];
+    blend = lbl_804090C8;
+    if (camera->timer > blendZero) {
+        blend *= camera->timedBlend;
+    }
+    fn_8010388C(sample, sample, target, blend);
+
+    blend = lbl_804090CC;
+    if (camera->timer > blendZero) {
+        blend *= camera->timedBlend;
+    }
+    shake = &camera->shake;
+    fn_8010388C(shake, shake, sample, blend);
+
+    matrix = &camera->matrix;
+    NuVecScale(&offset, shake, camera->strength);
+    angleScale = 910.0f;
+    fn_8000E318(matrix, (s32)(camera->strength * angleScale * (offset.y / lbl_804090C0)));
+    fn_8000E498(matrix, (s32)(camera->strength * angleScale * (offset.x / lbl_804090C0)));
+}
+
 void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
     f32 dist[2];
     f32 h;
@@ -163,7 +275,7 @@ void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
 
     h = (*(f32 *)((s8 *)arg0 + 0x1014) + *(f32 *)((s8 *)arg0 + 0x1018))
         * *(f32 *)(*(s8 **)((s8 *)arg0 + 0x64) + 0x38)
-        * lbl_8019FF84[0];
+        * 0.5f;
     sub = *(void **)((s8 *)arg0 + 0xEEC);
     if (sub != NULL
         && (*(s8 *)((s8 *)arg0 + 0x28F) != 0 || *(u8 *)((s8 *)sub + 0x7D5) != 0)
@@ -212,10 +324,9 @@ void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
     }
 }
 
-/* Retail .rodata 0x8019FF6C..0x8019FF90 (stripped/unmatched pool). */
-static const u32 unk_8019FF6C[9] = {
-    0, 0x43300000, 0x80000000, 0x37800080, 0x3FAAAAAB, 0x44638000, 0x3F000000, 0x3EAA7EFA,
-    0x3E800000,
+/* Retail literals for the unmatched fn_800ACCC8. */
+static const u32 __attribute__((section(".rodata"))) unk_8019FF88[] = {
+    0x3EAA7EFA, 0x3E800000,
 };
 
 void NuPs2CreateSkinNorm(void) {
