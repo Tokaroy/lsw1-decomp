@@ -39,10 +39,13 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
      previous unit, with the declarations the moved code needs; when the previous source
      uses other types for the same names (nuqfnt: about 20 clashes with `nuportal_gen.c`),
      add `--head-unit` to put the head in a new `PREVIOUS_N` unit linked before UNIT instead.
+     The head starts 4 mod 8, so as its own object any double it uses lands 4 bytes off:
+     prefer appending when the head's functions use doubles (ps2dma's head went into `ngcapi.c`).
      A piece with no C definitions (all asm) gets no source file, since an empty object fails
      `dtk elf fixup`. Run it against target objects
      built from the original splits: after a failed build, restore `splits.txt` and rebuild
-     before splitting again. Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
+     before splitting again (`split` refuses a target object whose `.text` size disagrees
+     with `splits.txt`). Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
    - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
 3. **Retail `.text` order.** Run `python3 tools/rodata_promote.py order UNIT --write`.
    Pools are emitted in definition order. Placeholder chunks stay with the definition that
@@ -167,3 +170,6 @@ The lane skips these units. Remove a row when its blocker is gone.
   follow it. When another function's strings sit between them in retail (pickups: the
   `fn_8013EF38` strings after `fn_8013DB18`'s pool), move the placeholder to the asm
   function's `.text` position.
+- A word C code reads through its retail label (`extern f32 lbl_ADDR[]`) is not emitted by
+  that function, so `asm-pools` keeps it in the run (ngcapi `lbl_80192B78`, read by
+  `fn_80037FEC`).

@@ -192,9 +192,13 @@ auto/nu3d/ngc/nudlistngc.c:
 auto/nu3d/ngc/nuqfnt_ngc.c:
 	.text       start:0x8002BB60 end:0x8002C644
 
+auto/nu3d/ngc/nuqfnt_ngc_2.c:
+	.text       start:0x8002C644 end:0x8002CEF4
+	.rodata     start:0x80191DD4 end:0x80191E50
+
 auto/nu3d/ngc/nustream.c:
-	.text       start:0x8002C644 end:0x8002D0FC
-	.rodata     start:0x80191DD4 end:0x80191FC8
+	.text       start:0x8002CEF4 end:0x8002D0FC
+	.rodata     start:0x80191E50 end:0x80191FC8
 
 auto/nu3d/ngc/ngc_mtl.c:
 	.text       start:0x8002D0FC end:0x80033FA8

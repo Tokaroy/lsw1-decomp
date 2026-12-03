@@ -163,8 +163,10 @@ def definition_name(chunk: str) -> str | None:
     if not body.endswith("}") or "{" not in body or body.startswith("#"):
         return None  # a continued `#define` can hold a block; it is no definition
     head = body[:body.index("{")]
-    if re.match(r"\s*(typedef|struct|union|enum)\b", head) or "=" in head:
+    if re.match(r"\s*typedef\b", head) or "=" in head:
         return None
+    if re.match(r"\s*(struct|union|enum)\b", head) and "(" not in head:
+        return None  # a tag body; `struct s *f(...)` is a function returning a pointer
     m = re.search(r"(\w+)\s*\([^()]*(\([^()]*\)[^()]*)*\)\s*$", head.strip())
     return m.group(1) if m else None
 
@@ -313,6 +315,16 @@ def _data_refs(unit: str, symbols: dict[str, tuple[str, int]]) -> dict[str, list
     return out
 
 
+def stale_target_check(target: Path, text_size: int) -> None:
+    """Refuse a target object cut from other splits (a split rerun before the rebuild)."""
+    import verify_fn as vf
+    got = sum(sec.size for sec in vf.Elf(target).sections if sec.name == ".text")
+    if got != text_size:
+        raise SystemExit(f"error: {target.relative_to(rl.ROOT)} has 0x{got:X} bytes of .text but "
+                         f"splits.txt gives 0x{text_size:X}: the target objects come from other "
+                         "splits; run tools/build-quiet first")
+
+
 def split_plan(unit: str) -> dict:
     """Cut UNIT at its `.rodata` header copies: one piece per retail TU with its `.text` range.
 
@@ -338,6 +350,7 @@ def split_plan(unit: str) -> dict:
             a["end"] = b["start"] = h
     symbols = rl._symbol_sections()
     target = rl.BUILD / "obj" / f"{unit}.o"
+    stale_target_check(target, tend - tstart)
     refs, _ = rl.object_refs(target, rstart, symbols)
     order = _function_addresses(unit)
     seg_of = lambda addr: next(i for i, s in enumerate(segs) if rstart + s["start"] <= addr < rstart + s["end"])
@@ -762,6 +775,10 @@ def apply_split(plan: dict, write: bool, head_unit: bool = False) -> int:
         # the declarations it was written with
         names = [None, *_piece_names(unit, pieces[1:], False, None)]
         names[0] = head_unit_name(previous, {u for u, _ in units} | set(names[1:]))
+        if pieces[0]["rodata"][0] % 8:
+            print(f"  warning: the head's .rodata starts 4 mod 8 (0x{pieces[0]['rodata'][0]:08X}); as an "
+                  "object of its own its doubles land 4 bytes off retail. Append it to "
+                  f"{previous} (drop --head-unit) when its sources allow (ps2dma -> ngcapi)")
         plan = dict(plan, head_to_previous=False)
         previous = None
     else:
@@ -950,14 +967,15 @@ def literal_rewrites(src: str, data: bytes, base: int,
 
 # --------------------------------------------------------------------------- gate
 
-def asm_pool_runs(retail: list[dict], defined: set[str]) -> list[dict]:
+def asm_pool_runs(retail: list[dict], defined: set[str], extern_offsets: set[int] = frozenset()) -> list[dict]:
     """Retail `.rodata` runs that only functions without a C definition refer to.
 
     `retail` is `unit_layout(...)["retail"]`. A run spans the items of asm-only functions
     and the unreferenced bytes between them; it stops at the first item a defined function
     refers to, which names the definition the placeholder goes before (`before`, None at
     the end of the section). Header copies are skipped; trailing unreferenced bytes are left
-    to the next object's alignment.
+    to the next object's alignment. An item at one of EXTERN_OFFSETS is read through its
+    retail label (`extern ... lbl_ADDR[]`), so no definition emits it: it joins the run.
     """
     runs: list[dict] = []
     cur: dict | None = None
@@ -971,7 +989,7 @@ def asm_pool_runs(retail: list[dict], defined: set[str]) -> list[dict]:
             if cur is not None:
                 pending_end = end
             continue
-        if refs & defined:
+        if refs & defined and it["offset"] not in extern_offsets:
             if cur is not None:
                 cur["before"] = min(refs & defined)
                 runs.append(cur)
@@ -1207,7 +1225,8 @@ def main(argv=None) -> int:
         path = source_path(args.unit)
         src = path.read_text()
         defined = {definition_name(c) for c in split_chunks(src)} - {None}
-        runs = asm_pool_runs(lay["retail"], defined)
+        named = {int(a, 16) - base for a in re.findall(r"\blbl_([0-9A-F]{8})\b", src)}
+        runs = asm_pool_runs(lay["retail"], defined, named)
         decls = []
         for r in runs:
             try:

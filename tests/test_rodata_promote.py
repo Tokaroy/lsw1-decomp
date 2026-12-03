@@ -199,6 +199,21 @@ void b(void)
         self.assertEqual(rp.head_unit_name("d/p", {"d/p", "d/p_2", "d/p_3"}), "d/p_4")
         self.assertEqual(rp.head_unit_name("d/p", {"d/p"}), "d/p_2")
 
+    def test_definition_name_struct_pointer_return(self):
+        self.assertEqual(rp.definition_name("struct s* f(int a)\n{\n    return 0;\n}"), "f")
+        self.assertIsNone(rp.definition_name("struct s {\n    int (*cb)(void);\n}"))
+
+    def test_stale_target_check(self):
+        from unittest import mock
+        import verify_fn as vf
+        sec = mock.Mock(size=0x208)
+        sec.name = ".text"
+        target = rp.rl.ROOT / "build" / "x.o"
+        with mock.patch.object(vf, "Elf", return_value=mock.Mock(sections=[sec])):
+            rp.stale_target_check(target, 0x208)
+            with self.assertRaises(SystemExit):
+                rp.stale_target_check(target, 0xAB8)
+
     def test_has_definition(self):
         self.assertFalse(rp.has_definition('#include "x.h"\nextern int a;\nvoid f(void);\n', {"f"}))
         self.assertTrue(rp.has_definition('extern int a;\nvoid f(void)\n{\n    a = 1;\n}\n', {"f"}))
@@ -277,6 +292,14 @@ class AsmPoolTests(unittest.TestCase):
         self.assertEqual(runs, [
             {"start": 0x54, "end": 0x60, "owners": ["asm_a", "asm_b"], "before": "c_late"},
             {"start": 0x64, "end": 0x68, "owners": ["asm_c"], "before": None},
+        ])
+
+    def test_extern_read_word_joins_the_run(self):
+        # c_late/c_next read 0x60 through lbl_ADDR, so the run carries it on to asm_c's float
+        runs = rp.asm_pool_runs(self.RETAIL, {"c_fn", "c_next", "c_late"}, {0x60})
+        self.assertEqual(runs, [
+            {"start": 0x54, "end": 0x68, "owners": ["asm_a", "asm_b", "c_late", "c_next", "asm_c"],
+             "before": None},
         ])
 
     def test_place_before_definition_and_at_end(self):
