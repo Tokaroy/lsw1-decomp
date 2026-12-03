@@ -1,6 +1,12 @@
 #include "types.h"
 #include "game/levels.h"
 
+/* strings that retail pools ahead of the code's literals (0x8018FC1C..0x8018FCF0) */
+extern const char lbl_8018FC1C[];
+extern const char lbl_8018FC64[];
+extern const char lbl_8018FC88[];
+extern const char lbl_8018FCB8[];
+
 /* Texture animation types: CrashWOC DWARF (nutexanimprog_s, nutexanimenv_s) with the
  * OpenSaga additions (mask at 0x1B8, code at 0x1BA), both confirmed against the pfta*
  * handlers and fn_80015C88 below. */
@@ -61,115 +67,8 @@ extern u32 lbl_8040A304;
 extern u32 lbl_8040A300;
 extern u32 lbl_8040A2FC;
 
-void NuTexAnimSetSignals(u32 s)
-{
-    u32 old = lbl_8040A304;
-    u32 x;
-    lbl_8040A304 = s;
-    x = s ^ old;
-    lbl_8040A2FC = x & s;
-    lbl_8040A300 = x & ~s;
-}
-
-void fn_80014248(u32 v)
-{
-    lbl_801B14D8[0] = v & 0xff;
-    lbl_801B14D8[1] = (v >> 8) & 0xff;
-    lbl_801B14D8[2] = (v >> 16) & 0xff;
-    lbl_801B14D8[3] = v >> 24;
-}
-
-void fn_80014214(s32 a, s32 b)
-{
-    lbl_80407BE0 = b * lbl_8040AD2C / lbl_8040AD24 - lbl_8040AD18;
-    lbl_80407BDC = a * lbl_8040AD28 / lbl_8040AD20;
-}
-
-void fn_80015F7C(void *fp)
-{
-    lbl_8040A2F8->mask = NuFParGetInt(fp);
-}
-
-s32 fn_80013890(void *arg0, void *arg1) {
-    s32 temp_r9;
-    s32 temp_r9_2;
-
-    temp_r9 = (*(s32 *)((s8 *)(arg0) + (4)));
-    if ((temp_r9 != 0) && (temp_r9 == (s32) (*(s32 *)((s8 *)(arg1) + (4))))) {
-        return 1;
-    }
-    temp_r9_2 = (*(s32 *)((s8 *)(arg0) + (8)));
-    if (temp_r9_2 != 0 && temp_r9_2 == (s32) (*(s32 *)((s8 *)(arg1) + (8)))) {
-        return 1;
-    }
-    return 0;
-}
-
 void *NuMemAlloc(s32, s32 *, s32);
-extern s32 lbl_8018FC1C[];
-
-s32 fn_80015C88(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    s32 var_r0;
-    s32 var_r3;
-
-    if (arg0 != NULL) {
-        var_r3 = (*arg0 + 3) & 0xFFFFFFFC;
-        *arg0 = var_r3 + 0xEC;
-    } else {
-        var_r3 = NuMemAlloc(0xEC, lbl_8018FC1C, 0x1BD);
-    }
-    if (var_r3 != 0) {
-        (*(s32 *)((s8 *)(var_r3) + (0))) = arg3;
-        (*(s32 *)((s8 *)(var_r3) + (4))) = 0;
-        (*(s32 *)((s8 *)(var_r3) + (0x88))) = 0;
-        (*(s32 *)((s8 *)(var_r3) + (0xCC))) = 0;
-        (*(s32 *)((s8 *)(var_r3) + (0xD0))) = 0;
-        (*(s32 *)((s8 *)(var_r3) + (0xD4))) = 0;
-        (*(s32 *)((s8 *)(var_r3) + (0xD8))) = 0;
-        (*(s32 *)((s8 *)(var_r3) + (0xDC))) = arg1;
-        (*(s32 *)((s8 *)(var_r3) + (0xE0))) = arg2;
-        (*(s32 *)((s8 *)(var_r3) + (0xE4))) = 0;
-        if (arg0 != NULL) {
-            var_r0 = (*(s32 *)((s8 *)(var_r3) + (0xE8))) & 0x7FFFFFFF;
-        } else {
-            var_r0 = (*(s32 *)((s8 *)(var_r3) + (0xE8))) | 0x80000000;
-        }
-        (*(s32 *)((s8 *)(var_r3) + (0xE8))) = var_r0;
-    }
-    return var_r3;
-}
-
-/* Instance animation behind a special handle (levels.h: nuinstanim_s). Through the
- * special: special+0x40 -> +0x48. Through the display special: +0xC4, where -1 and 0 mean
- * none. */
-struct nuinstanim_s *fn_8001384C(struct nuhspecial_s *sph) {
-    if (sph->special != NULL) {
-        return *(struct nuinstanim_s **)(*(s8 **)((s8 *)sph->special + 0x40) + 0x48);
-    }
-    if (sph->display != NULL && *(s32 *)((s8 *)sph->display + 0xC4) != -1
-        && *(struct nuinstanim_s **)((s8 *)sph->display + 0xC4) != NULL) {
-        return *(struct nuinstanim_s **)((s8 *)sph->display + 0xC4);
-    }
-    return NULL;
-}
-
 extern s32 NuStrICmp(const char *a, const char *b);
-
-struct nugspline_s *NuSplineFind(struct nugscn_s *scene, const char *name) {
-    struct nugspline_s *spline;
-    s32 i;
-
-    if (scene != NULL) {
-        spline = scene->splines;
-        for (i = 0; i < scene->numsplines; i++, spline++) {
-            if (NuStrICmp(name, spline->name) == 0) {
-                return spline;
-            }
-        }
-    }
-    return NULL;
-}
-
 extern struct nutexanimprog_s *lbl_80407BF0;   /* sys_progs */
 extern struct nutexanimlist_s lbl_80312E50[64]; /* ntalsysbuff */
 extern struct nutexanimlist_s *lbl_80407BF8;   /* ntal_free */
@@ -178,79 +77,6 @@ extern s32 lbl_8040A2F4;                       /* xdeflabtabcnt */
 extern s32 lbl_8040A2F0;                       /* labtabcnt */
 extern char lbl_8020A558[64][21];              /* labtab */
 extern s32 lbl_80312D50[64];                   /* nta_labels */
-extern void (*lbl_80407B1C)(void);             /* critical section enter */
-extern void (*lbl_80407B20)(void);             /* critical section leave */
-
-void fn_80015BD0(void)
-{
-    s32 i;
-
-    lbl_80407BF0 = NULL;
-    for (i = 0; i < 63; i++) {
-        lbl_80312E50[i].succ = &lbl_80312E50[i + 1];
-    }
-    lbl_80407BF8 = &lbl_80312E50[0];
-    lbl_8040A2FC = 0;
-    lbl_80407BF4 = NULL;
-    lbl_8040A2F4 = 0;
-    lbl_8040A304 = 0;
-    lbl_8040A300 = 0;
-    lbl_80312E50[i].succ = NULL;
-}
-
-struct nutexanimprog_s *NuTexAnimProgFind(char *name)
-{
-    struct nutexanimprog_s *p;
-
-    p = lbl_80407BF0;
-    while (p != NULL) {
-        if (strcasecmp(name, p->name) == 0) {
-            break;
-        }
-        p = p->succ;
-    }
-    return p;
-}
-
-void fn_80015FA4(void *fp)
-{
-    s32 tex = NuFParGetInt(fp);
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 0;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = tex;
-}
-
-void fn_80016000(void *fp)
-{
-    s32 a = NuFParGetInt(fp);
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 1;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = a;
-}
-
-void fn_8001605C(void *fp)
-{
-    s32 a = NuFParGetInt(fp);
-    s32 b = NuFParGetInt(fp);
-    s32 c = NuFParGetInt(fp);
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 2;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = a;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = b;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = c;
-}
-
-void fn_8001610C(void *fp)
-{
-    s32 sig = NuFParGetInt(fp);
-    lbl_8040A2F8->on_sig[sig] = lbl_8040A2F8->eop;
-    lbl_8040A2F8->on_mask |= 1 << sig;
-}
-
-void fn_80016154(void *fp)
-{
-    s32 sig = NuFParGetInt(fp);
-    lbl_8040A2F8->off_sig[sig] = lbl_8040A2F8->eop;
-    lbl_8040A2F8->off_mask |= 1 << sig;
-}
-
 struct nutexanimenv_s {
     struct nutexanimprog_s *prog;   /* 0x00 */
     s32 pc;                         /* 0x04 */
@@ -267,87 +93,25 @@ struct nutexanimenv_s {
     s32 tex_ix;                     /* 0xE4 */
     u32 dynalloc : 1;               /* 0xE8 */
 };
-
 extern void NuMemFree(void *p, s32 *file, s32 line);
 extern void NuTexAnimEnvProc(struct nutexanimenv_s *env);
-
-void fn_80015D60(struct nutexanim_s *nta)
-{
-    if (nta->env != NULL && nta->env->dynalloc) {
-        NuMemFree(nta->env, lbl_8018FC1C, 0x1A1);
-    }
-    if (nta->dynalloc) {
-        NuMemFree(nta, lbl_8018FC1C, 0x566);
-    }
-}
-
-void fn_80015DD0(struct nutexanim_s *nta)
-{
-    struct nutexanimlist_s *entry;
-
-    lbl_80407B1C();
-    entry = lbl_80407BF8;
-    if (entry != NULL) {
-        lbl_80407BF8 = entry->succ;
-        entry->prev = NULL;
-        entry->nta = nta;
-        entry->succ = lbl_80407BF4;
-        if (lbl_80407BF4 != NULL) {
-            lbl_80407BF4->prev = entry;
-        }
-        lbl_80407BF4 = entry;
-    }
-    lbl_80407B20();
-}
-
-void fn_80015E48(struct nutexanim_s *nta)
-{
-    struct nutexanimlist_s *cur;
-
-    lbl_80407B1C();
-    for (cur = lbl_80407BF4; cur != NULL; cur = cur->succ) {
-        if (cur->nta == nta) {
-            if (cur->succ != NULL) {
-                cur->succ->prev = cur->prev;
-            }
-            if (cur->prev != NULL) {
-                cur->prev->succ = cur->succ;
-            } else {
-                lbl_80407BF4 = cur->succ;
-            }
-            cur->succ = lbl_80407BF8;
-            lbl_80407BF8 = cur;
-            lbl_80407B20();
-            return;
-        }
-    }
-    lbl_80407B20();
-}
-
 extern s32 lbl_8040A30C;
 extern f32 lbl_8040A308;
 extern s16 lbl_8040A310;
-
-void fn_80015EFC(void)
-{
-    struct nutexanimlist_s *list;
-    struct nutexanim_s *nta;
-
-    lbl_8040A30C = 0x44;
-    lbl_8040A308 = 0.016666668f;
-    lbl_8040A310 = -1;
-    for (list = lbl_80407BF4; list != NULL; list = list->succ) {
-        for (nta = list->nta; nta != NULL; nta = nta->succ) {
-            if (nta->env != NULL) {
-                NuTexAnimEnvProc(nta->env);
-            }
-        }
-    }
-}
-
 extern void NuStrCpy(char *dst, const char *src);
 extern void *(*fn_80009948(s32 *file, s32 line))(const char *fmt, ...);
-extern char lbl_8018FC88[];
+/* Retail .rodata 0x8018FBD0..0x8018FCF0 (stripped/unmatched pool). */
+static const u32 unk_8018FBD0[72] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533,
+    0x642F6E67, 0x635F6F62, 0x6A2F2E2E, 0x2F6E7574, 0x6578616E, 0x6D2E6300, 0x756E6B6E, 0x6F776E20,
+    0x636F6E64, 0x6974696F, 0x6E20636F, 0x64652025, 0x64000000, 0x756E6B6E, 0x6F776E20, 0x636F6E64,
+    0x6974696F, 0x6E202725, 0x73272061, 0x74206C69, 0x6E652025, 0x64000000, 0x54657820, 0x416E696D,
+    0x20417373, 0x656D626C, 0x65722046, 0x6174616C, 0x20457272, 0x6F723A20, 0x746F6F20, 0x6D616E79,
+    0x206C6162, 0x656C7300, 0x54657820, 0x416E696D, 0x20417373, 0x656D626C, 0x65722046, 0x6174616C,
+    0x20457272, 0x6F723A20, 0x746F6F20, 0x6D616E79, 0x20676C6F, 0x62616C20, 0x6C616265, 0x6C730000,
+};
 
 static inline s32 LabTabFind(char *name)
 {
@@ -362,23 +126,11 @@ static inline s32 LabTabFind(char *name)
         }
     }
     if (lbl_8040A2F0 > 63) {
-        fn_80009948(lbl_8018FC1C, 0x249)(lbl_8018FC88);
+        fn_80009948((s32 *)lbl_8018FC1C, 0x249)(lbl_8018FC88);
     }
     NuStrCpy(lbl_8020A558[lbl_8040A2F0++], name);
     return lbl_8040A2F0 - 1;
 }
-
-void fn_8001619C(void *fp)
-{
-    s32 idx;
-
-    NuFParGetWord(fp);
-    idx = LabTabFind((char *)fp + 0x30A);
-    lbl_80312D50[idx] = lbl_8040A2F8->eop;
-}
-
-extern char lbl_8018FC64[];
-
 static inline s32 ParGetCCInline(void *fp)
 {
     s32 cc;
@@ -411,22 +163,11 @@ static inline s32 ParGetCCInline(void *fp)
         cc = 5;
         break;
     default:
-        fn_80009948(lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
+        fn_80009948((s32 *)lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
         break;
     }
     return cc;
 }
-
-/* pftaUntiltex (opcode 0xF: condition, value) with ParGetCC inlined. */
-void pftaUntiltex(void *fp)
-{
-    s32 cc = ParGetCCInline(fp);
-    s32 val = NuFParGetInt(fp);
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 0xF;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = cc;
-    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = val;
-}
-
 struct nutxtglyph_s {
     f32 u0;     /* 0x00 */
     f32 v0;     /* 0x04 */
@@ -436,7 +177,6 @@ struct nutxtglyph_s {
     u8 h;       /* 0x11 */
     u8 pad12[2];
 };
-
 /* Fixed-point text metrics (font pointer at lbl_80407BC0, scale at BCC..BD8). */
 struct nutxtfont_s {
     u8 pad0[0xC];
@@ -449,7 +189,6 @@ struct nutxtfont_s {
     u8 map[256];    /* 0x020: character -> glyph index, 0xFF = none */
     struct nutxtglyph_s glyph[1];   /* 0x120 */
 };
-
 extern struct nutxtfont_s *lbl_80407BC0;
 extern struct nutxtfont_s *lbl_80407E04;
 extern s32 lbl_80407BC4;
@@ -461,42 +200,48 @@ extern s32 lbl_80407BD8;
 extern s32 lbl_8040AD04;
 extern s32 lbl_8040AD14;
 extern s32 lbl_8040AD1C;
-
-void fn_800140EC(struct nutxtfont_s *f)
+extern char lbl_8020AA98[256][21];  /* xdeflabtab */
+static inline s32 XDefLabTabFind(char *name)
 {
-    s32 t;
+    s32 i;
 
-    if (f != NULL) {
-        if (lbl_80407E04 == NULL) {
-            lbl_80407E04 = f;
-        }
-    } else {
-        f = lbl_80407E04;
+    if (strlen(name) > 20) {
+        name[20] = 0;
     }
-    t = ((f->h << 3) * lbl_80407BD0) >> 4;
-    lbl_80407BC0 = f;
-    lbl_8040AD1C = ((f->h << 3) * lbl_80407BD8) >> 4;
-    lbl_8040AD04 = t;
-    lbl_80407BC4 = (f->gap * lbl_80407BCC) >> 4;
-    lbl_80407BC8 = (f->gap * lbl_80407BD4) >> 4;
-    lbl_8040AD14 = ((f->w << 3) * lbl_80407BD0) >> 4;
-    lbl_8040AD18 = ((f->w << 3) * lbl_80407BD8) >> 4;
+    for (i = 0; i < lbl_8040A2F4; i++) {
+        if (strcasecmp(lbl_8020AA98[i], name) == 0) {
+            return i;
+        }
+    }
+    if (lbl_8040A2F4 > 255) {
+        fn_80009948((s32 *)lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
+    }
+    NuStrCpy(lbl_8020AA98[lbl_8040A2F4++], name);
+    return lbl_8040A2F4 - 1;
 }
+extern s32 vsprintf(char *buf, char *fmt, void *args);
+extern s32 tolower();
+extern s32 isdigit();
+extern s32 toupper();
+extern char lbl_8020A158[];
+extern char *lbl_8040A2EC;
+extern s32 lbl_80407E00;
+extern s32 lbl_8040AD08;
+extern s32 lbl_8040AD0C;
+/* Draws one glyph at the text cursor and returns its advance; with lbl_8040AD10 set,
+ * digits are centred in the width of '0'. NONMATCHING 90/109: colour word 0 is loaded
+ * with lwz+clrlwi in the target, and the font pointer stays in r27 across the call. */
+extern void fn_80027868(s32 x, s32 y, s32 w, s32 h, f32 u0, f32 v0, f32 u1, f32 v1, u32 col, void *mtl);
+extern s32 lbl_8040AD10;
+extern s32 lbl_80407BDC;
+extern s32 lbl_80407BE0;
+extern s32 lbl_8040AD20;
+extern s32 lbl_8040AD24;
+extern s32 lbl_8040AD28;
+extern s32 lbl_8040AD2C;
 
-/* NONMATCHING 9/37: scheduling of the scale divides and stores; see config/plan.toml. */
-void fn_80014180(s32 sx, s32 sy)
-{
-    lbl_80407BCC = sx;
-    lbl_80407BD0 = sy;
-    lbl_80407BD4 = sx * lbl_8040AD28 / lbl_8040AD20;
-    lbl_80407BD8 = sy * lbl_8040AD2C / lbl_8040AD24;
-    lbl_8040AD18 = (lbl_80407BC0->w << 3) * lbl_80407BD8 >> 4;
-    lbl_80407BC8 = (lbl_80407BC0->gap * lbl_80407BD4) >> 4;
-    lbl_8040AD1C = (lbl_80407BC0->h << 3) * lbl_80407BD8 >> 4;
-    lbl_8040AD04 = (lbl_80407BC0->h << 3) * lbl_80407BD0 >> 4;
-    lbl_8040AD14 = (lbl_80407BC0->w << 3) * lbl_80407BD0 >> 4;
-    lbl_80407BC4 = (lbl_80407BC0->gap * lbl_80407BCC) >> 4;
-}
+
+
 
 void fn_80014274(struct nutexanimprog_s *p)
 {
@@ -595,27 +340,7 @@ void fn_8001459C(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = (s32)((f32)b * 0.016666668f * 4096.0f);
 }
 
-extern char lbl_8020AA98[256][21];  /* xdeflabtab */
-extern char lbl_8018FCB8[];
 
-static inline s32 XDefLabTabFind(char *name)
-{
-    s32 i;
-
-    if (strlen(name) > 20) {
-        name[20] = 0;
-    }
-    for (i = 0; i < lbl_8040A2F4; i++) {
-        if (strcasecmp(lbl_8020AA98[i], name) == 0) {
-            return i;
-        }
-    }
-    if (lbl_8040A2F4 > 255) {
-        fn_80009948(lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
-    }
-    NuStrCpy(lbl_8020AA98[lbl_8040A2F4++], name);
-    return lbl_8040A2F4 - 1;
-}
 
 void fn_800146AC(void *fp)
 {
@@ -648,6 +373,7 @@ void fn_800148F4(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = idx;
 }
 
+
 /* pftaBtex (opcode 0xB: condition, value, label) with ParGetCC inlined. */
 void pftaBtex(void *fp)
 {
@@ -675,130 +401,242 @@ void fn_80014C5C(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = idx;
 }
 
-extern s32 vsprintf(char *buf, char *fmt, void *args);
-extern s32 tolower();
-extern s32 isdigit();
-extern s32 toupper();
-extern char lbl_8020A158[];
-extern char *lbl_8040A2EC;
-extern s32 lbl_80407E00;
-extern s32 lbl_8040AD08;
-extern s32 lbl_8040AD0C;
 
-/* Formats into a scratch buffer and returns the widest line in fixed-point pixels;
- * "#h", "#d" and digit runs closed by '#' are inline codes with no width. */
-s32 fn_8001394C(char *fmt, void *args)
+
+/* pftaUntiltex (opcode 0xF: condition, value) with ParGetCC inlined. */
+void pftaUntiltex(void *fp)
 {
-    struct nutxtglyph_s *glyph;
-    s32 w;
-    char *q;
-    u8 c;
-
-    w = 0;
-    lbl_8040AD08 = 0;
-    lbl_8040AD0C = lbl_8040AD04 >> 3;
-    if (lbl_80407BC0 != NULL) {
-        vsprintf(lbl_8020A158, fmt, args);
-        for (lbl_8040A2EC = lbl_8020A158; *lbl_8040A2EC != 0; lbl_8040A2EC++) {
-            switch (*lbl_8040A2EC) {
-            case '\r':
-            case '\n':
-                lbl_8040AD08 = (lbl_8040AD08 < w) ? w : lbl_8040AD08;
-                w = 0;
-                lbl_8040AD0C += lbl_8040AD04 >> 3;
-                continue;
-            case '#':
-                q = lbl_8040A2EC + 1;
-                if (tolower(*q) == 'h') {
-                    q++;
-                }
-                if (tolower(*q) == 'd') {
-                    q++;
-                }
-                while (isdigit(*q) != 0) {
-                    q++;
-                }
-                if (*q == '#') {
-                    lbl_8040A2EC = q;
-                    continue;
-                }
-                break;
-            }
-            c = *lbl_8040A2EC;
-            if (lbl_80407E00 != 0) {
-                c = toupper(c);
-            }
-            c = lbl_80407BC0->map[c];
-            if (c != 0xFF) {
-                glyph = lbl_80407BC0->glyph;
-                w += (((glyph[c].w - 1) << 4) * lbl_80407BCC) >> 4;
-            } else {
-                w += (((lbl_80407BC0->glyph[0].w - 1) << 4) * lbl_80407BCC) >> 4;
-            }
-        }
-        lbl_8040AD08 = (lbl_8040AD08 < w) ? w : lbl_8040AD08;
-    }
-    return lbl_8040AD08;
+    s32 cc = ParGetCCInline(fp);
+    s32 val = NuFParGetInt(fp);
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 0xF;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = cc;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = val;
 }
 
-/* Draws one glyph at the text cursor and returns its advance; with lbl_8040AD10 set,
- * digits are centred in the width of '0'. NONMATCHING 90/109: colour word 0 is loaded
- * with lwz+clrlwi in the target, and the font pointer stays in r27 across the call. */
-extern void fn_80027868(s32 x, s32 y, s32 w, s32 h, f32 u0, f32 v0, f32 u1, f32 v1, u32 col, void *mtl);
-extern s32 lbl_8040AD10;
-extern s32 lbl_80407BDC;
-extern s32 lbl_80407BE0;
-extern s32 lbl_8040AD20;
-extern s32 lbl_8040AD24;
-extern s32 lbl_8040AD28;
-extern s32 lbl_8040AD2C;
 
-s32 fn_80013B28(s32 c)
+extern void (*lbl_80407B1C)(void);             /* critical section enter */
+extern void (*lbl_80407B20)(void);             /* critical section leave */
+
+void fn_80015BD0(void)
 {
-    struct nutxtfont_s *f;
-    struct nutxtglyph_s *g;
-    struct nutxtglyph_s *dg;
-    s32 gw;
-    s32 gh;
-    s32 adv;
-    s32 dw;
-    s32 dadv;
-    s32 off;
-    u8 ix;
+    s32 i;
 
-    f = lbl_80407BC0;
-    dw = 0;
-    off = 0;
-    if (f != NULL) {
-    ix = f->map[(u8)c];
-    if (ix != 0xFF) {
-        g = &f->glyph[ix];
-        gw = ((g->w << 4) * lbl_80407BD4) >> 4;
-        gh = (((g->h - 1) << 3) * lbl_80407BD8) >> 4;
-        adv = (((g->w + lbl_80407BC4) << 4) * lbl_80407BD4) >> 4;
-        if (lbl_8040AD10 != 0 && c > '/' && c <= '9') {
-            dg = &f->glyph[f->map['0']];
-            if (dg != NULL) {
-                dw = ((dg->w << 4) * lbl_80407BD4) >> 4;
-                dadv = (((dg->w + lbl_80407BC4) << 4) * lbl_80407BD4) >> 4;
-            }
-            off = (dw - gw) >> 1;
+    lbl_80407BF0 = NULL;
+    for (i = 0; i < 63; i++) {
+        lbl_80312E50[i].succ = &lbl_80312E50[i + 1];
+    }
+    lbl_80407BF8 = &lbl_80312E50[0];
+    lbl_8040A2FC = 0;
+    lbl_80407BF4 = NULL;
+    lbl_8040A2F4 = 0;
+    lbl_8040A304 = 0;
+    lbl_8040A300 = 0;
+    lbl_80312E50[i].succ = NULL;
+}
+
+struct nutexanimprog_s *NuTexAnimProgFind(char *name)
+{
+    struct nutexanimprog_s *p;
+
+    p = lbl_80407BF0;
+    while (p != NULL) {
+        if (strcasecmp(name, p->name) == 0) {
+            break;
         }
-        fn_80027868((lbl_80407BDC + off) * lbl_8040AD20 / lbl_8040AD28,
-                    lbl_80407BE0 * lbl_8040AD24 / lbl_8040AD2C,
-                    gw * lbl_8040AD20 / lbl_8040AD28,
-                    gh * lbl_8040AD24 / lbl_8040AD2C,
-                    g->u0, g->v0, g->u1, g->v1,
-                    (u8)lbl_801B14D8[3] << 24 | (u8)lbl_801B14D8[2] << 16 |
-                        (u8)lbl_801B14D8[1] << 8 | (u8)lbl_801B14D8[0],
-                    f->mtl);
-        if (dw != 0) {
-            adv = dadv;
-        }
+        p = p->succ;
+    }
+    return p;
+}
+
+
+s32 fn_80015C88(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    s32 var_r0;
+    s32 var_r3;
+
+    if (arg0 != NULL) {
+        var_r3 = (*arg0 + 3) & 0xFFFFFFFC;
+        *arg0 = var_r3 + 0xEC;
     } else {
-        adv = (((f->glyph[0].w + lbl_80407BC8) << 4) * lbl_80407BD4) >> 4;
+        var_r3 = NuMemAlloc(0xEC, (s32 *)lbl_8018FC1C, 0x1BD);
     }
-    return adv;
+    if (var_r3 != 0) {
+        (*(s32 *)((s8 *)(var_r3) + (0))) = arg3;
+        (*(s32 *)((s8 *)(var_r3) + (4))) = 0;
+        (*(s32 *)((s8 *)(var_r3) + (0x88))) = 0;
+        (*(s32 *)((s8 *)(var_r3) + (0xCC))) = 0;
+        (*(s32 *)((s8 *)(var_r3) + (0xD0))) = 0;
+        (*(s32 *)((s8 *)(var_r3) + (0xD4))) = 0;
+        (*(s32 *)((s8 *)(var_r3) + (0xD8))) = 0;
+        (*(s32 *)((s8 *)(var_r3) + (0xDC))) = arg1;
+        (*(s32 *)((s8 *)(var_r3) + (0xE0))) = arg2;
+        (*(s32 *)((s8 *)(var_r3) + (0xE4))) = 0;
+        if (arg0 != NULL) {
+            var_r0 = (*(s32 *)((s8 *)(var_r3) + (0xE8))) & 0x7FFFFFFF;
+        } else {
+            var_r0 = (*(s32 *)((s8 *)(var_r3) + (0xE8))) | 0x80000000;
+        }
+        (*(s32 *)((s8 *)(var_r3) + (0xE8))) = var_r0;
     }
-    return 0;
+    return var_r3;
 }
+void NuTexAnimSetSignals(u32 s)
+{
+    u32 old = lbl_8040A304;
+    u32 x;
+    lbl_8040A304 = s;
+    x = s ^ old;
+    lbl_8040A2FC = x & s;
+    lbl_8040A300 = x & ~s;
+}
+
+
+
+void fn_80015D60(struct nutexanim_s *nta)
+{
+    if (nta->env != NULL && nta->env->dynalloc) {
+        NuMemFree(nta->env, (s32 *)lbl_8018FC1C, 0x1A1);
+    }
+    if (nta->dynalloc) {
+        NuMemFree(nta, (s32 *)lbl_8018FC1C, 0x566);
+    }
+}
+
+void fn_80015DD0(struct nutexanim_s *nta)
+{
+    struct nutexanimlist_s *entry;
+
+    lbl_80407B1C();
+    entry = lbl_80407BF8;
+    if (entry != NULL) {
+        lbl_80407BF8 = entry->succ;
+        entry->prev = NULL;
+        entry->nta = nta;
+        entry->succ = lbl_80407BF4;
+        if (lbl_80407BF4 != NULL) {
+            lbl_80407BF4->prev = entry;
+        }
+        lbl_80407BF4 = entry;
+    }
+    lbl_80407B20();
+}
+
+void fn_80015E48(struct nutexanim_s *nta)
+{
+    struct nutexanimlist_s *cur;
+
+    lbl_80407B1C();
+    for (cur = lbl_80407BF4; cur != NULL; cur = cur->succ) {
+        if (cur->nta == nta) {
+            if (cur->succ != NULL) {
+                cur->succ->prev = cur->prev;
+            }
+            if (cur->prev != NULL) {
+                cur->prev->succ = cur->succ;
+            } else {
+                lbl_80407BF4 = cur->succ;
+            }
+            cur->succ = lbl_80407BF8;
+            lbl_80407BF8 = cur;
+            lbl_80407B20();
+            return;
+        }
+    }
+    lbl_80407B20();
+}
+
+
+/* Retail .rodata 0x8018FD10..0x8018FDB0 (stripped/unmatched pool). */
+static const u32 unk_8018FD10[40] = {
+    0x78726566, 0, 0x78646566, 0, 0x73637269, 0x70746E61, 0x6D650000, 0x656E6400,
+    0x756E7469, 0x6C746578, 0, 0x72657065, 0x6E640000, 0x72657065, 0x61740000, 0x72657400,
+    0x676F7375, 0x62000000, 0x62746578, 0, 0x676F746F, 0, 0x6C616265, 0x6C000000,
+    0x6F666600, 0x6F6E0000, 0x72617465, 0, 0x77616974, 0, 0x74657861, 0x646A7200,
+    0x74657861, 0x646A0000, 0x74657872, 0, 0x74657800, 0x73637269, 0x70746D61, 0x736B0000,
+};
+
+/* Pool of asm-only fn_80014EC0, NuTexAnimEnvProc (retail .rodata 0x8018FDB0..0x8018FF24). */
+static const char unk_8018FDB0[] = "TexAnimBuffer overflow while reading %s - you're gonna need a bigger buffer!";
+static const char unk_8018FE00[] = "TexAnim Processor Alert: Call Stack Overflow at (%d)";
+static const char unk_8018FE38[] = "TexAnim Processor Alert: Call Stack Underflow at (%d)";
+static const char unk_8018FE70[] = "TexAnim Processor Alert: Too Many Nested Repeat Loops at (%d)";
+static const char unk_8018FEB0[] = "TexAnim Processor Alert: REPEND without REPEAT at (%d)";
+static const char unk_8018FEE8[] = "TexAnim Processor Alert: UNTILTEX without REPEAT at (%d)";
+
+void fn_80015EFC(void)
+{
+    struct nutexanimlist_s *list;
+    struct nutexanim_s *nta;
+
+    lbl_8040A30C = 0x44;
+    lbl_8040A308 = 0.016666668f;
+    lbl_8040A310 = -1;
+    for (list = lbl_80407BF4; list != NULL; list = list->succ) {
+        for (nta = list->nta; nta != NULL; nta = nta->succ) {
+            if (nta->env != NULL) {
+                NuTexAnimEnvProc(nta->env);
+            }
+        }
+    }
+}
+
+void fn_80015F7C(void *fp)
+{
+    lbl_8040A2F8->mask = NuFParGetInt(fp);
+}
+
+void fn_80015FA4(void *fp)
+{
+    s32 tex = NuFParGetInt(fp);
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 0;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = tex;
+}
+
+void fn_80016000(void *fp)
+{
+    s32 a = NuFParGetInt(fp);
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 1;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = a;
+}
+
+void fn_8001605C(void *fp)
+{
+    s32 a = NuFParGetInt(fp);
+    s32 b = NuFParGetInt(fp);
+    s32 c = NuFParGetInt(fp);
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 2;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = a;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = b;
+    lbl_8040A2F8->code[lbl_8040A2F8->eop++] = c;
+}
+
+void fn_8001610C(void *fp)
+{
+    s32 sig = NuFParGetInt(fp);
+    lbl_8040A2F8->on_sig[sig] = lbl_8040A2F8->eop;
+    lbl_8040A2F8->on_mask |= 1 << sig;
+}
+
+void fn_80016154(void *fp)
+{
+    s32 sig = NuFParGetInt(fp);
+    lbl_8040A2F8->off_sig[sig] = lbl_8040A2F8->eop;
+    lbl_8040A2F8->off_mask |= 1 << sig;
+}
+
+
+
+void fn_8001619C(void *fp)
+{
+    s32 idx;
+
+    NuFParGetWord(fp);
+    idx = LabTabFind((char *)fp + 0x30A);
+    lbl_80312D50[idx] = lbl_8040A2F8->eop;
+}
+
+/* Retail .rodata 0x8018FF28..0x8018FF7C (stripped/unmatched pool). */
+static const u32 unk_8018FF28[21] = {
+    0x45800000, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F,
+    0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54,
+    0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
+};

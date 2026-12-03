@@ -109,9 +109,13 @@ auto/nu3d/nuspecial.c:
 	.text       start:0x80012C44 end:0x8001384C
 	.rodata     start:0x8018F914 end:0x8018FBB4
 
+auto/nu3d/nuspecial_2.c:
+	.text       start:0x8001384C end:0x80014274
+	.rodata     start:0x8018FBB4 end:0x8018FBD0
+
 auto/nu3d/nutexanm.c:
-	.text       start:0x8001384C end:0x800162A0
-	.rodata     start:0x8018FBB4 end:0x8018FF7C
+	.text       start:0x80014274 end:0x800162A0
+	.rodata     start:0x8018FBD0 end:0x8018FF7C
 
 auto/nu3d/nutimebar.c:
 	.text       start:0x800162A0 end:0x80016558
