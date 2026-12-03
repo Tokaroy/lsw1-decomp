@@ -212,3 +212,6 @@ s32 NuMtlSetCurrentRenderPlane(u32 plane)
     lbl_80407D20 = plane;
     return old;
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct numtl_s lbl_8020E9B4[100] __attribute__((section(".bss")));

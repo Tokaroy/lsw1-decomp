@@ -979,3 +979,6 @@ s32 fn_8002A4B0(u32 *buf, u32 *bufend, char *name)
     }
     return 0;
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct nuscnload_s lbl_8021F9E4 __attribute__((section(".bss")));

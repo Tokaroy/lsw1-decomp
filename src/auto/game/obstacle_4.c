@@ -98,7 +98,9 @@ extern s32 lbl_801A5E48[];
 
 s32 fn_8006DBB8(s32 *);
 
-extern s32 lbl_802E1C74[];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct Fn800E6338Entry lbl_802E18F4[0x20] __attribute__((section(".bss")));
+s32 lbl_802E1C74[0x68 / sizeof(s32)] __attribute__((section(".bss")));
 
 extern f32 lbl_801A9A0C[];
 
@@ -753,7 +755,6 @@ struct Fn800E6338Entry {
     s32 x18;
 };
 
-extern struct Fn800E6338Entry lbl_802E18F4[0x20];
 
 extern s32 lbl_8040A718;
 

@@ -14,7 +14,14 @@ struct ngcsound_voice_s {
     f32 minDistance;
     f32 maxDistance;
 };
-extern struct ngcsound_voice_s lbl_802AFC20[];
+/* One 0x58-byte slot per sample: retail clears all 1024 with memset(lbl_80299C20, 0, 0x16000)
+   and indexes them with mulli 0x58. */
+struct ngcsound_slot_s { u8 data[0x58]; };
+static struct ngcsound_slot_s lbl_80299C20[1024] __attribute__((section(".bss")));
+/* Global, yet in this unit's .bss after the slots: NGCStreaming reads it too. Both objects
+   name .bss so they stay in declaration order (as puts .lcomm statics after section data);
+   -fno-common would lay them out the same. */
+struct ngcsound_voice_s lbl_802AFC20[64] __attribute__((section(".bss")));
 extern f32 lbl_804082AC, lbl_804082B0;
 extern void AXSetVoiceMix(void *, void *);
 void AXFreeVoice(void *);

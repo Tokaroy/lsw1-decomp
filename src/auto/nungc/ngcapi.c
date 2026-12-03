@@ -11,7 +11,12 @@ extern u8 lbl_80340588[];
 s32 OSGetResetButtonState();
 extern s32 lbl_804080F0;
 extern s32 lbl_804080F8;
-extern u8 lbl_802293E0[];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+u8 lbl_802293E0[0x40 / sizeof(u8)] __attribute__((section(".bss")));
+static u8 lbl_80229420[0x60000] __attribute__((section(".bss")));
+static u8 lbl_80289420[0x94] __attribute__((section(".bss")));
+static u8 lbl_802894B4[0x94] __attribute__((section(".bss")));
+static u8 lbl_80289548[0x18] __attribute__((section(".bss")));
 extern void OSCreateAlarm(void* alarm);
 extern void OSSetPeriodicAlarm(void* alarm, s64 start, s64 period, void (*handler)(void));
 void AXFXSetHooks(s32, s32, f32);

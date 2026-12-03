@@ -59,7 +59,10 @@ struct CHRIS43468_s {
 };
 
 extern struct CHRISACTION_s lbl_801E17C0[];
-extern f32 lbl_802E9B40[4];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E9B20[0x10] __attribute__((section(".bss")));
+static u8 lbl_802E9B30[0x10] __attribute__((section(".bss")));
+f32 lbl_802E9B40[4] __attribute__((section(".bss")));
 
 void *memset(void *dest, int ch, unsigned int count);
 

@@ -640,3 +640,7 @@ static const u32 unk_8018FF28[21] = {
     0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54,
     0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
 };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+char lbl_8020A558[64][21] __attribute__((section(".bss")));
+char lbl_8020AA98[256][21] __attribute__((section(".bss")));

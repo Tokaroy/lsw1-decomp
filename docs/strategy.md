@@ -144,12 +144,13 @@ Run boundaries are candidate `.bss` split ranges. They are evidence only and sti
 
 **Order of work, by bytes per unit of effort:**
 
-1. **Game `.bss` ranges** (931 KB). For each single-owner unit:
-   - add its run to `splits.txt`;
-   - define the run's symbols as statics, in address order and with retail sizes;
-   - check sizes, offsets and the linked image as the layout policy requires.
+1. **Game `.bss` ranges** (931 KB). `python3 tools/bss_promote.py --all --apply` does each
+   single-owner unit:
+   - it adds the unit's block of runs to `splits.txt`;
+   - it defines the block's symbols in address order with retail sizes;
+   - it keeps the change only when the layout, linked image and scores pass.
 
-   The pilot is `NGCSound`: one run, `0x80299C20..0x802B0C20`, 90,112 B and four symbols.
+   The pilot was `NGCSound` (`0x80299C20..0x802B0C20`, by hand).
 2. **COMMON** (618 KB single-owner). This needs a decision on how dtk and objdiff attribute
    COMMON symbols to a unit before any split. The build config rules out borrowing another
    game's common-BSS recipe without evidence.
@@ -158,18 +159,24 @@ Run boundaries are candidate `.bss` split ranges. They are evidence only and sti
 4. **`.data`** (283 KB). Mostly the two `auto_03` blobs (272 KB) of tables. The
    2026-11-04 survey rated them slow table work, so they come last.
 
-**Open questions the pilot settles:**
+**What the pilot settled** (2026-12-03, NGCSound; rules in
+[BSS layout policy](build_config.md#bss-layout-policy)):
 
-- **Shared globals in the game region.** `lbl_802AFC20` (4 KB) sits there, but NGCStreaming
-  reads it too, and a global cannot be a static. Either the two units are one TU, or some
-  objects were built with `-fno-common`. The 62,665 B of multi-owner game runs carry the
-  same question.
-- **Small `.bss` objects.** 8-byte objects such as `lbl_80299C20` are in `.bss`, not
-  `.sbss`. That points to one larger struct that dtk split at a label.
-- **Statics only asm reads.** The source must emit statics that only unmatched asm functions
-  read; check that ProDG keeps an unreferenced static.
-- **Counting.** Whether objdiff counts a unit's `.bss` section before its `.text` is
-  complete.
+- **Shared globals.** `lbl_802AFC20` is a global defined in a unit's `.bss`, not COMMON:
+  `-fno-common` and an explicit `section(".bss")` give the same layout. Which unit defines a
+  shared object at a TU edge is layout-equivalent, so the script leaves edge runs as gap units
+  and bridges shared runs only between a unit's own runs.
+- **Small `.bss` objects.** `lbl_80299C20` (8 B) was an interior label of one 0x16000 array
+  (`memset(.., 0x16000)` and `mulli 0x58`); `symbols.txt` now has the merged object. Small
+  objects with no such evidence are kept in `.bss` by the explicit section.
+- **Statics only asm reads.** ProDG keeps unreferenced statics.
+- **Counting.** objdiff counts `.bss` before `.text` is complete, matching by name only, so the
+  verifier gates every promotion.
+
+`tools/bss_promote.py --all --apply` then promoted 24 more units: data 175,782 →
+890,202 B ([metrics](workflow_metrics.md#game-bss-promotion)). The 14 units it rolls back
+each name their blocker: unaligned boundaries, alignment sizes, link-order cycles and
+declarations to move. The next data step is those, then COMMON.
 
 `.bss` bytes count as data, not code, so this lane does not move `matching_progress.py`'s
 code figure.

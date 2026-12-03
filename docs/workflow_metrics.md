@@ -345,6 +345,38 @@ Before → after:
 - Parked `obstacle_2` `fn_800E2770`, still strict-only, stays out.
 - Runs recorded with model `unknown` → refused at start.
 
+## Game `.bss` promotion
+
+`tools/bss_promote.py --all --apply` gives each game unit its retail `.bss` range from the
+`bss_owners.py` runs. For each unit it builds, proves the layout with
+`verify_unit.py --sections .bss`, checks DOL identity and that no function score falls, and
+rolls back otherwise. The metric is matched data bytes (objdiff `matched_data`), with matched
+code unchanged as the guard.
+
+| Step, 2026-12-03 | Units with `.bss` | Matched data | Code |
+|---|---:|---:|---:|
+| main 162ed247 | 0 | 175,782 | 889,108 |
+| NGCSound pilot (hand, with a `symbols.txt` merge) | 1 | 269,990 | 889,108 |
+| Script, contiguous single-owner runs only | 18 | 364,934 | 889,108 |
+| Definitions where the first `extern` stood (ProDG emits earlier-declared variables first) | 22 | 446,310 | 889,108 |
+| Largest block per unit, bridging shared or unnamed runs between its own | **25** | **890,202** | 889,108 |
+
+The net gain is **+714,420 B of data, 0 B of code**. A full `--all --apply` pass takes
+26–65 s.
+
+The 14 units it rolls back each name the next manual step:
+
+| Reason | Units |
+|---|---|
+| Unaligned boundary at `0x802D4EF7` (needs an interior-label merge) | socksys, main |
+| Size off by alignment | levels_3, ngc_mtl, terrain |
+| dtk link-order cycle (ownership contradicts `.text` order) | NGCStreaming2, HVQM4PlayerEx |
+| Type declared after the first `extern`, or extern of an incomplete type | obstacle_5, nuportal_gen_5, saveload |
+| Only block-scope `extern`s | nufile_1, NGCStreaming, nufile_ngc_2 |
+| Multi-name declaration | nuportal_gen_3 |
+
+Tests: `tests/test_bss_promote.py`, `tests/test_verify_unit.py`.
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value

@@ -181,8 +181,17 @@ def check_linked_bss(ranges, mine, linked):
     return None
 
 
-def prove_unit(target, mine, ranges, symbols, dol):
-    """Return proved section bases, or None. No name-only relocation matches."""
+def prove_unit(target, mine, ranges, symbols, dol, only=None):
+    """Return proved section bases, or None. No name-only relocation matches.
+
+    ONLY (section names) proves just those sections: a unit whose `.text` is not
+    complete can still prove its `.bss` layout (the data lane, docs/strategy.md).
+    """
+    if only:
+        missing = sorted(set(only) - set(ranges))
+        if missing:
+            return refuse(f"{', '.join(missing)} has no split range")
+        ranges = {name: r for name, r in ranges.items() if name in only}
     if not ranges or dol is None:
         return refuse("no split ranges or no retail DOL")
     try:
@@ -195,6 +204,8 @@ def prove_unit(target, mine, ranges, symbols, dol):
         result = {}
         for section in elf.sections:
             if section.flags & 2 and section.size:
+                if only and section.name not in only:
+                    continue
                 if section.name in result or section.name not in ranges:
                     return refuse(f"{section.name} is duplicated or has no split range")
                 result[section.name] = section
@@ -378,7 +389,11 @@ def main(argv=None):
     parser.add_argument("--functions", action="store_true",
                         help="also strictly verify every function in the unit (like verify_fn.py "
                              "--strict-symbols, in one process)")
+    parser.add_argument("--sections", default="",
+                        help="comma-separated sections to prove alone, for example .bss for a unit "
+                             "whose code is not complete yet")
     args = parser.parse_args(argv)
+    only = [s for s in args.sections.split(",") if s]
     if not re.fullmatch(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*", args.unit):
         print("FAIL: invalid unit path", file=sys.stderr)
         return 1
@@ -390,7 +405,9 @@ def main(argv=None):
         dol = vf.load_dol(vf.DOL_PATH, notes)
         ranges = split_ranges(vf.SPLITS.read_text(), args.unit)
         mine = vf.Elf(source_path)
-        proof = prove_unit(vf.Elf(target_path), mine, ranges, vf.SymbolTable(), dol)
+        proof = prove_unit(vf.Elf(target_path), mine, ranges, vf.SymbolTable(), dol, only)
+        if only:
+            ranges = {name: r for name, r in ranges.items() if name in only}
         refusal = LAST_REFUSAL
         if proof is not None and any(s.sh_type == 8 and s.name in proof for s in mine.sections):
             # The BSS layout is proved; the link must also have put it at the retail addresses.
@@ -404,7 +421,8 @@ def main(argv=None):
     if proof is None:
         print(f"FAIL: {args.unit}: full section and relocation proof did not succeed: {refusal}")
         return 1
-    print(f"PASS: {args.unit}: {len(proof)} complete sections match retail")
+    scope = f" ({', '.join(only)})" if only else ""
+    print(f"PASS: {args.unit}: {len(proof)} complete sections match retail{scope}")
     if not args.functions:
         return 0
     rows = verify_functions(vf, args.unit)

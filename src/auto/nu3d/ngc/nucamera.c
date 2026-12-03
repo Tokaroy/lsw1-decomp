@@ -1187,3 +1187,6 @@ static const char unk_80191190[] = "Failed to open scene file %s!";
 static const u32 unk_801911B0[1] __attribute__((section(".rodata"))) = { 0 };
 static const char unk_801911B4[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_801911DC[] = "VuMtxInitRot NOT fully implemented!";
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct nuvp_s lbl_8020E8F4 __attribute__((section(".bss")));

@@ -143,3 +143,6 @@ void fn_800484F8(void)
 {
     OSSendMessage(lbl_802B10C0, 7, 1);
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+s32 lbl_802B10E0[0x20 / sizeof(s32)] __attribute__((section(".bss")));

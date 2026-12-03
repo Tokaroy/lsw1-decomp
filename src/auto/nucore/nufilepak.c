@@ -312,3 +312,7 @@ failed:
     lbl_80407AD8 = error;
     return 0;
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+char lbl_802055AC[0x400 / sizeof(char)] __attribute__((section(".bss")));
+char lbl_802059AC[0x114 / sizeof(char)] __attribute__((section(".bss")));

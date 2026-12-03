@@ -2659,3 +2659,7 @@ void fn_800AC85C(void) {
 static const u32 __attribute__((section(".rodata"))) unk_8019FF18[2] = {
     0x2D2FEBFF, 0,
 };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+f32 lbl_802DA01C[0xC / sizeof(f32)] __attribute__((section(".bss")));
+static u8 lbl_802DA028[0x1C0] __attribute__((section(".bss")));

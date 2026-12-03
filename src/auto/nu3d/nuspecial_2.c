@@ -444,3 +444,6 @@ void fn_80014248(u32 v)
     lbl_801B14D8[2] = (v >> 16) & 0xff;
     lbl_801B14D8[3] = v >> 24;
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+char lbl_8020A158[0x400 / sizeof(char)] __attribute__((section(".bss")));

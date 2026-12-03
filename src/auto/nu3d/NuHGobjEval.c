@@ -812,3 +812,8 @@ void* fn_8001BFC4(void* data, void* source, f32 time)
 #include "sn/include/va-ppc.h"
 
 static const u32 unk_801905EC[1] __attribute__((section(".rodata"))) = { 0 };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct numtx_s lbl_8020BF98 __attribute__((section(".bss")));
+static u8 lbl_8020BFD8[0xC00] __attribute__((section(".bss")));
+static u8 lbl_8020CBD8[0xC00] __attribute__((section(".bss")));

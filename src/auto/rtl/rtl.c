@@ -711,3 +711,6 @@ void fn_80071128(struct rtldata_s* p)
         p->blendedValue = p->cachedValue;
     }
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+u32 lbl_802C4EC8[0x14 / sizeof(u32)] __attribute__((section(".bss")));
