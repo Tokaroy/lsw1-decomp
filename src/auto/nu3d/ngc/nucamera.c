@@ -853,6 +853,7 @@ void fn_800234A8(struct numtx_s* mtx, f32 fov, f32 aspect, f32 nearclip, f32 far
     m->_33 = 0.0f;
 }
 
+extern u8 lbl_803132B4[];
 s32 fn_80023628(struct nuvec_s* min, struct nuvec_s* max, struct numtx_s* wm, f32 farclip)
 {
     struct nuvec_s src[8];
@@ -865,7 +866,7 @@ s32 fn_80023628(struct nuvec_s* min, struct nuvec_s* max, struct numtx_s* wm, f3
     s32 r;
 
     if (farclip == 0.0f) {
-        farclip = lbl_80313268.farclip;
+        farclip = (*(__typeof__(lbl_80313268) *)((u8 *)&lbl_803132B4 - 0x4C)).farclip;
     }
     if (wm == 0 || wm == &lbl_801B0F08) {
         m = lbl_801B1638;
