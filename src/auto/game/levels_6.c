@@ -5151,10 +5151,9 @@ void fn_800D5580(void) {
     }
 }
 
-/* Retail .rodata 0x801A52E4..0x801A530C (stripped/unmatched pool). */
-static const u32 unk_801A52E4[10] = {
+/* Retail .rodata 0x801A52E4..0x801A5304 (stripped/unmatched pool). */
+static const u32 unk_801A52E4[8] = {
     0x49742400, 0x3F800000, 0, 0x436F756E, 0x74657200, 0x4D4B2D50, 0x616E656C, 0,
-    0x3F800000, 0,
 };
 
 void fn_800D59F0(void) {
@@ -5396,10 +5395,9 @@ void fn_800D64B0(void) {
     }
 }
 
-/* Retail .rodata 0x801A533C..0x801A536C (stripped/unmatched pool). */
-static const u32 unk_801A533C[12] = {
-    0x3F800000, 0x47000000, 0, 0x43300000, 0, 0x3C000000, 0xBDCCCCCD, 0x3F800000,
-    0, 0x40A00000, 0x40400000, 0,
+/* Retail .rodata 0x801A5334..0x801A536C (stripped/unmatched pool). */
+static const u32 unk_801A5334[14] = {
+    0, 0x46800000, 0x3F800000, 0x47000000, 0, 0x43300000, 0, 0x3C000000, 0xBDCCCCCD, 0x3F800000, 0, 0x40A00000, 0x40400000, 0,
 };
 
 void fn_800D6C50(u8 show0, s32 top0, f32 alpha0, s32 mid0, s32 bot0, u8 show1, s32 top1, f32 alpha1, s32 mid1,
@@ -5477,10 +5475,9 @@ void fn_800D6C50(u8 show0, s32 top0, f32 alpha0, s32 mid0, s32 bot0, u8 show1, s
     }
 }
 
-/* Retail .rodata 0x801A5390..0x801A53B4 (stripped/unmatched pool). */
-static const u32 unk_801A5390[9] = {
-    0x25690000, 0x43000000, 0, 0x3F800000, 0x46800000, 0x3F000000, 0x43300000, 0x80000000,
-    0x3F800000,
+/* Retail .rodata 0x801A5390..0x801A53A8 (stripped/unmatched pool). */
+static const u32 unk_801A5390[6] = {
+    0x25690000, 0x43000000, 0, 0x3F800000, 0x46800000, 0x3F000000,
 };
 
 void NuRndrGrassGobj(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale) {
@@ -5520,10 +5517,9 @@ void NuRndrGrassGobj(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale) {
     }
 }
 
-/* Retail .rodata 0x801A53DC..0x801A5400 (stripped/unmatched pool). */
-static const u32 unk_801A53DC[9] = {
-    0, 0x40000000, 0x3ECCCCCD, 0x3E4CCCCD, 0x3EAA7EFA, 0x3EA00000, 0, 0x3F800000,
-    0,
+/* Retail .rodata 0x801A53CC..0x801A53F4 (stripped/unmatched pool). */
+static const u32 unk_801A53CC[10] = {
+    0xBDCCCCCD, 0x46800000, 0x3F800000, 0x43000000, 0, 0x40000000, 0x3ECCCCCD, 0x3E4CCCCD, 0x3EAA7EFA, 0x3EA00000,
 };
 
 void fn_800D7B64(u8 *obj, s32 mode, f32 x, f32 y, f32 size) {
@@ -5631,11 +5627,9 @@ void fn_800D7ED8(s32 arg0, s32 arg1, s32 arg2) {
     } while (0);
 }
 
-/* Retail .rodata 0x801A5420..0x801A5468 (stripped/unmatched pool). */
-static const u32 unk_801A5420[18] = {
-    0, 0x40000000, 0xBDCCCCCD, 0x43000000, 0x41626F72, 0x74696E67, 0x20272725, 0x73272700,
-    0x4C6F6164, 0x696E6720, 0x27272573, 0x27270000, 0x6670733A, 0x20256400, 0x3EF53F7D, 0x47800000,
-    0x3D0F5C29, 0x3EDC28F6,
+/* Retail .rodata 0x801A5418..0x801A5458 (stripped/unmatched pool). */
+static const u32 unk_801A5418[16] = {
+    0x25640000, 0x3F800000, 0, 0x40000000, 0xBDCCCCCD, 0x43000000, 0x41626F72, 0x74696E67, 0x20272725, 0x73272700, 0x4C6F6164, 0x696E6720, 0x27272573, 0x27270000, 0x6670733A, 0x20256400,
 };
 
 void fn_800D8038(void) {
@@ -5793,6 +5787,11 @@ void fn_800D875C(s32 arg0, s32 arg1) {
         lbl_80409570 = NULL;
     }
 }
+
+/* Retail .rodata 0x801A54A0..0x801A54A8 (stripped/unmatched pool). */
+static const u32 unk_801A54A0[2] __attribute__((section(".rodata"))) = {
+    0, 0,
+};
 
 void fn_800D88B8(void) {
     s16 *p;
@@ -6156,3 +6155,11 @@ void CancelHint(void) {
 #define fn_800ABF7C ((s32 (*)(s32 *))fn_800ABF7C)
 
 #undef fn_800ABF7C
+
+/* Retail .rodata 0x801A54F0..0x801A5558 (stripped/unmatched pool). */
+static const u32 unk_801A54F0[26] = {
+    0, 0, 0, 0xBDCCCCCD, 0, 0x3F800000, 0xBDCCCCCD, 0x3F000000,
+    0x43300000, 0x80000000, 0x3E800000, 0x3F800000, 0, 0x44200000, 0x3F000000, 0x43600000,
+    0, 0x3F800000, 0, 0, 0x3F000000, 0x46200000, 0x3F000000, 0x45600000,
+    0x3F800000, 0x40000000,
+};
