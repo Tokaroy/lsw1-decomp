@@ -423,6 +423,25 @@ def split_plan(unit: str) -> dict:
             "conflicts": conflicts, "head_to_previous": head_to_previous}
 
 
+def join_pieces(plan: dict, joins: list[int]) -> dict:
+    """PLAN with each piece in JOINS kept in the piece before it (one file, as before the split).
+
+    For a cut the retail `.rodata` supports but the code cannot take yet: ProDG carries
+    loop-optimizer state from one function to the next, so a TU whose first surviving function
+    followed a dead-stripped one can compile differently on its own (`fn_80105194`).
+    """
+    pieces = [dict(p) for p in plan["pieces"]]
+    for n in sorted(set(joins), reverse=True):
+        if not 0 < n < len(pieces):
+            raise SystemExit(f"error: --join {n}: no piece {n} after piece 0")
+        a, b = pieces[n - 1], pieces.pop(n)
+        a["rodata"] = [a["rodata"][0], b["rodata"][1]]
+        a["text"] = [a["text"][0], b["text"][1]]
+        a["functions"] = a["functions"] + b["functions"]
+        a["folded"] = a.get("folded", []) + b["paths"] + b.get("folded", [])
+    return {**plan, "pieces": pieces}
+
+
 def _piece_names(unit: str, pieces: list[dict], head_to_previous: bool, previous: str | None) -> list[str]:
     """The original name stays on the piece whose `__FILE__` matches it, else on the first own piece."""
     stem = unit.rsplit("/", 1)[-1]
@@ -465,8 +484,9 @@ def _chunk_kind(chunk: str, fn_names: set[str]) -> str:
         return "shared"
     if re.match(r"(struct|union|enum)\b[^=]*\{.*\}\s*;$", body, re.S):
         return "shared"
-    if "(" in body and "=" not in body and body.endswith(");") and "(*" not in body:
-        return "shared"
+    if "(" in body and "=" not in body and body.endswith(");") and (
+            "(*" not in body or re.search(r"\(\*\s*\w+\s*\(", body)):
+        return "shared"  # a prototype, including one returning a function pointer
     return "data"
 
 
@@ -1097,6 +1117,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("split", help="cut a multi-TU unit at its .rodata header copies")
     p.add_argument("unit")
     p.add_argument("--write", action="store_true", help="rewrite splits.txt, configure.py and the source")
+    p.add_argument("--join", type=int, action="append", default=[], metavar="N",
+                   help="keep piece N in the piece before it (repeatable)")
     p = sub.add_parser("literals", help="replace extern .rodata pool labels with literals")
     p.add_argument("unit")
     p.add_argument("--write", action="store_true")
@@ -1138,7 +1160,7 @@ def main(argv=None) -> int:
             print(f"wrote {path.relative_to(rl.ROOT)}")
         return 0
     if args.cmd == "split":
-        return apply_split(split_plan(args.unit), args.write)
+        return apply_split(join_pieces(split_plan(args.unit), args.join), args.write)
     if args.cmd == "asm-pools":
         import verify_fn as vf
         lay = rl.unit_layout(args.unit)

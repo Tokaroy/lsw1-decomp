@@ -336,8 +336,24 @@ auto/game/levels_7.c:
 	.rodata     start:0x801A5558 end:0x801A56C8
 
 auto/game/obstacle.c:
-	.text       start:0x800DBDE0 end:0x80108CCC
-	.rodata     start:0x801A56C8 end:0x801A9CA8
+	.text       start:0x800DBDE0 end:0x800DF360
+	.rodata     start:0x801A56C8 end:0x801A5838
+
+auto/game/obstacle_2.c:
+	.text       start:0x800DF360 end:0x800E2944
+	.rodata     start:0x801A5838 end:0x801A5A30
+
+auto/game/obstacle_3.c:
+	.text       start:0x800E2944 end:0x800E346C
+	.rodata     start:0x801A5A30 end:0x801A5D68
+
+auto/game/obstacle_4.c:
+	.text       start:0x800E346C end:0x800E652C
+	.rodata     start:0x801A5D68 end:0x801A8DA8
+
+auto/game/obstacle_5.c:
+	.text       start:0x800E652C end:0x80108CCC
+	.rodata     start:0x801A8DA8 end:0x801A9CA8
 
 auto/game/credits.c:
 	.text       start:0x80108CCC end:0x8010C570

@@ -222,6 +222,27 @@ class LiteralTests(unittest.TestCase):
     def test_forward_tag_declaration_is_shared(self):
         self.assertEqual(rp._chunk_kind("struct nuscene_s;\n", set()), "shared")
 
+    def test_prototype_returning_function_pointer_is_shared(self):
+        self.assertEqual(rp._chunk_kind("void (*fn_80009948(char *, s32))(char *, ...);\n", set()),
+                         "shared")
+        self.assertEqual(rp._chunk_kind("void (*hook)(s32);\n", set()), "data")
+
+    def test_join_pieces_keeps_a_piece_with_the_one_before(self):
+        plan = {"unit": "u", "pieces": [
+            {"rodata": [0, 8], "text": [0, 16], "functions": ["a"], "paths": ["a.c"]},
+            {"rodata": [8, 12], "text": [16, 32], "functions": ["b"], "paths": ["b.c"]},
+            {"rodata": [12, 20], "text": [32, 40], "functions": ["c"], "paths": ["c.c"]},
+        ]}
+        joined = rp.join_pieces(plan, [2])
+        self.assertEqual(len(joined["pieces"]), 2)
+        self.assertEqual(joined["pieces"][1]["rodata"], [8, 20])
+        self.assertEqual(joined["pieces"][1]["text"], [16, 40])
+        self.assertEqual(joined["pieces"][1]["functions"], ["b", "c"])
+        self.assertEqual(joined["pieces"][1]["folded"], ["c.c"])
+        self.assertEqual(len(plan["pieces"]), 3)
+        with self.assertRaises(SystemExit):
+            rp.join_pieces(plan, [0])
+
 
 if __name__ == "__main__":
     unittest.main()
