@@ -393,6 +393,7 @@ s32 fn_800B9928(s32 *, f32);
 s32 fn_800CC6C4(void);
 
 extern struct main_player_s *gPlayer1Pointer[];
+extern struct main_player_s *gPlayerPointers[]; /* gPlayer1Pointer + 4 */
 extern s32 lbl_8019EABC[];
 extern s32 lbl_803E0108[];
 extern s32 lbl_80408BF0;
@@ -1489,7 +1490,7 @@ void fn_8009FB78(s32 *arg0)
         fn_800E6504();
         if (lbl_803E029C[0] != 0) {
             s32 a = (gPlayer1Pointer[0] != NULL && (gPlayer1Pointer[0]->f20c & 0x01000000)) ? *gPlayer1Pointer[0]->sub->f61c : 0;
-            s32 b = (gPlayer1Pointer[1] != NULL && (gPlayer1Pointer[1]->f20c & 0x01000000)) ? *gPlayer1Pointer[1]->sub->f61c : 0;
+            s32 b = (gPlayerPointers[0] != NULL && (gPlayerPointers[0]->f20c & 0x01000000)) ? *gPlayerPointers[0]->sub->f61c : 0;
             fn_80044F6C(a, b);
             fn_800451B4(1);
         } else {
@@ -1871,8 +1872,14 @@ void fn_800A1C70(s32 arg0) {
 }
 
 
+/* retail keeps one copy of this table, lbl_8019EA7C, in fn_8009E8B4's pool */
+struct MainOrder16 {
+    u8 b[16];
+};
+extern const struct MainOrder16 lbl_8019EA7C;
+
 void fn_800A1CEC(void) {
-    u8 order[16] = {4, 2, 5, 3, 0, 6, 1, 7, 5, 3, 4, 2, 1, 7, 0, 6};
+    struct MainOrder16 order = lbl_8019EA7C;
 
     fn_80037170();
     lbl_8040A63C = lbl_8019EB94[0];
@@ -2015,10 +2022,10 @@ extern s32 lbl_8040AF94;
 
 static inline f32 main_reset_transition(void)
 {
-    u8 order[16] = {4, 2, 5, 3, 0, 6, 1, 7, 5, 3, 4, 2, 1, 7, 0, 6};
+    struct MainOrder16 order = lbl_8019EA7C;
 
     fn_80037170();
-    return lbl_8040A63C = 0.0f;
+    return lbl_8040A63C = lbl_8019EAA8[0];
 }
 
 void fn_8009E8B4(void)
@@ -2112,3 +2119,13 @@ finish:
     }
     lbl_80408F2C = 0;
 }
+
+/* Retail .rodata 0x8019EB24..0x8019EBE4 (stripped/unmatched pool). */
+static const u32 unk_8019EB24[48] = {
+    0x3F800000, 0, 0x3F800000, 0, 0x41756469, 0x6F5C4175, 0x64696F2E, 0x63666700,
+    0x4E65774C, 0x6576656C, 0, 0x4E65774D, 0x6F646500, 0x57697065, 0x53637265, 0x656E0000,
+    0x66726D74, 0x6D720000, 0x3F800000, 0x3E99999A, 0, 0xC47A0000, 0xBDCCCCCD, 0xBF800000,
+    0xC0000000, 0x43300000, 0x80000000, 0x3F800000, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65,
+    0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74,
+    0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
+};
