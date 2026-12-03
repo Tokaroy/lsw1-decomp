@@ -1,37 +1,15 @@
 #include "types.h"
+#include "numath/VuMath.h"
 
 s32 OSYieldThread();
 s32 VIWaitForRetrace();
 s32 fn_800466E4();
 s32 fn_80047978();
 
-void fn_80047404(void) {
-    for (;;) {
-        OSYieldThread();
-        fn_800466E4();
-        fn_80047978();
-        VIWaitForRetrace();
-    }
-}
-
 extern volatile s32 lbl_804082D4;
 extern void *lbl_8040A4EC, *lbl_8040A4F0;
 extern u16 lbl_801BA578[];
 extern void AXSetVoiceMix(void *, void *);
-void fn_80047384(void) {
-    if (lbl_804082D4 == 1 || lbl_804082D4 == 3) {
-        void *voice = lbl_8040A4EC;
-        lbl_801BA578[0] = 0;
-        lbl_801BA578[2] = 0;
-        lbl_801BA578[20] = 0;
-        lbl_801BA578[18] = 0;
-        if (voice)
-            AXSetVoiceMix(voice, lbl_801BA578);
-        if (lbl_8040A4F0)
-            AXSetVoiceMix(lbl_8040A4F0, lbl_801BA578 + 18);
-    }
-}
-
 struct stream_voice {
     void *voice;
     s32 unk4;
@@ -50,6 +28,43 @@ extern s32 lbl_8040A51C;
 extern void *lbl_8040A528;
 extern void *lbl_8040A52C;
 extern s32 lbl_8040A530;
+extern void *lbl_8040A500;
+extern s32 NuFilePos(s32);
+extern s32 NuFileRead(s32, void *, s32);
+extern s32 NuFileSeek(s32, s32, s32);
+extern s32 memset();
+extern void DCFlushRange(void *, s32);
+extern s32 lbl_8040AE44;
+extern s32 lbl_80408300;
+extern s32 lbl_80408308;
+extern s32 lbl_8040830C;
+extern s32 lbl_8040A508[2];
+extern s32 lbl_8040A4F8;
+extern s32 lbl_8040A4FC;
+extern s32 lbl_8040A510;
+
+void fn_80047384(void) {
+    if (lbl_804082D4 == 1 || lbl_804082D4 == 3) {
+        void *voice = lbl_8040A4EC;
+        lbl_801BA578[0] = 0;
+        lbl_801BA578[2] = 0;
+        lbl_801BA578[20] = 0;
+        lbl_801BA578[18] = 0;
+        if (voice)
+            AXSetVoiceMix(voice, lbl_801BA578);
+        if (lbl_8040A4F0)
+            AXSetVoiceMix(lbl_8040A4F0, lbl_801BA578 + 18);
+    }
+}
+void fn_80047404(void) {
+    for (;;) {
+        OSYieldThread();
+        fn_800466E4();
+        fn_80047978();
+        VIWaitForRetrace();
+    }
+}
+
 
 void NuRndrShadPolys(void) {
     struct stream_voice *record;
@@ -116,20 +131,6 @@ void NuRndrShadPolys(void) {
     }
 }
 
-extern void *lbl_8040A500;
-extern s32 NuFilePos(s32);
-extern s32 NuFileRead(s32, void *, s32);
-extern s32 NuFileSeek(s32, s32, s32);
-extern s32 memset();
-extern void DCFlushRange(void *, s32);
-extern s32 lbl_8040AE44;
-extern s32 lbl_80408300;
-extern s32 lbl_80408308;
-extern s32 lbl_8040830C;
-extern s32 lbl_8040A508[2];
-extern s32 lbl_8040A4F8;
-extern s32 lbl_8040A4FC;
-extern s32 lbl_8040A510;
 void fn_800475E0(void)
 {
     void **buffer;
@@ -163,3 +164,10 @@ void fn_800475E0(void)
         i += 4;
     } while ((s32)sequence <= (s32)&lbl_8040A4FC);
 }
+
+/* Pools of asm-only fn_800476DC and fn_80047978 (retail .rodata 0x801944E4..0x80194570). */
+static const char unk_801944E4[] = "../nu2api.legogc/nusound3/ngc/ngc_obj/../NGCStreaming2.c";
+static const u32 unk_80194520[1] __attribute__((section(".rodata"))) = { 0x21000000 };
+static const char unk_80194524[] = "Unable to accquire B_voice!";
+static const char unk_80194540[] = "unknown state";
+static const u32 unk_80194550[8] = { 0x43300000, 0, 0x46FA0000, 0x47800000, 0x41E00000, 0, 0x43300000, 0x80000000 };

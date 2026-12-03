@@ -225,19 +225,19 @@ auto/gamelib/ngc/saveload.c:
 
 auto/nusound3/ngc/nusound.c:
 	.text       start:0x80042F58 end:0x800451B4
-	.rodata     start:0x80193D68 end:0x8019416C
+	.rodata     start:0x80193D68 end:0x80194120
 
 auto/nusound3/ngc/NGCSound.c:
 	.text       start:0x800451B4 end:0x8004605C
-	.rodata     start:0x8019416C end:0x801943BC
+	.rodata     start:0x80194120 end:0x80194370
 
 auto/nusound3/ngc/NGCStreaming.c:
 	.text       start:0x8004605C end:0x80047384
-	.rodata     start:0x801943BC end:0x801944E4
+	.rodata     start:0x80194370 end:0x80194498
 
 auto/nusound3/ngc/NGCStreaming2.c:
 	.text       start:0x80047384 end:0x80048348
-	.rodata     start:0x801944E4 end:0x80194570
+	.rodata     start:0x80194498 end:0x80194570
 
 auto/nufmv/ngc/nufmvmtl.c:
 	.text       start:0x80048348 end:0x80049AFC

@@ -1,11 +1,7 @@
 #include "types.h"
+#include "numath/VuMath.h"
 
 extern s32 lbl_80407F30;
-
-void fn_800451B4(s32 a)
-{
-    lbl_80407F30 = a;
-}
 
 struct ngcsound_mix_s { u16 value[18]; };
 struct ngcsound_voice_s {
@@ -21,6 +17,23 @@ struct ngcsound_voice_s {
 extern struct ngcsound_voice_s lbl_802AFC20[];
 extern f32 lbl_804082AC, lbl_804082B0;
 extern void AXSetVoiceMix(void *, void *);
+void AXFreeVoice(void *);
+void AXSetVoiceState(void *, u16);
+struct nusound_vec_s {
+    f32 x, y, z;
+};
+void NuGobjCalcDims(s32, struct nusound_vec_s *, struct nusound_vec_s *);
+void NuRndrShadPolys();
+void fn_80046500();
+extern s32 lbl_80313298[];
+extern f32 NuFsqrt(f32);
+void fn_800451B4(s32 a)
+{
+    lbl_80407F30 = a;
+}
+
+static const char ngcsound_file[] = "../nu2api.legogc/nusound3/ngc/ngc_obj/../NGCSound.c";
+
 void fn_800451BC(s32 index)
 {
     struct ngcsound_mix_s mix;
@@ -31,46 +44,58 @@ void fn_800451BC(s32 index)
     AXSetVoiceMix(lbl_802AFC20[index].voice, &mix);
 }
 
-void (*fn_8000995C(s32 *, s32))(s32 *, ...);
-extern s32 lbl_8019416C[];
-extern s32 lbl_801941C0[];
-extern s32 lbl_801941D4[];
-extern s32 lbl_801941FC[];
-
-void fn_80045F70(s32 arg0) {
-    struct ngcsound_voice_s *voice;
-    u32 count;
-    s32 index;
-
-    voice = lbl_802AFC20;
-    count = 0;
-    index = 0;
-    do {
-        if (voice->voice == (void *)arg0) {
-            voice->state = 0;
-            voice->voice = 0;
-            fn_8000995C(lbl_8019416C, 0x16B)(lbl_801941C0, index);
-            if (count++ != 0) {
-                fn_8000995C(lbl_8019416C, 0x16F)(lbl_801941D4);
-            }
+void NuGobjCalcDims(s32 index, struct nusound_vec_s *listener, struct nusound_vec_s *direction)
+{
+    struct ngcsound_mix_s mix;
+    struct nusound_vec_s delta;
+    struct nusound_vec_s *position = lbl_802AFC20[index].position;
+    f32 distance;
+    f32 falloff;
+    f32 left, right;
+    f32 volume;
+    delta.x = position->x - listener->x;
+    delta.y = position->y - listener->y;
+    delta.z = position->z - listener->z;
+    distance = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (distance > lbl_802AFC20[index].maxDistance * lbl_802AFC20[index].maxDistance)
+        return;
+    if (distance > 0.0f)
+        distance = NuFsqrt(distance);
+    else
+        distance = 0.0f;
+    if (distance > lbl_802AFC20[index].minDistance)
+        falloff = (lbl_802AFC20[index].maxDistance - distance) / (lbl_802AFC20[index].maxDistance - lbl_802AFC20[index].minDistance);
+    else
+        falloff = 1.0f;
+    right = 0.0f;
+    if (distance > right) {
+        f32 inv = 1.0f / distance;
+        f32 pan;
+        delta.z *= inv;
+        delta.x *= inv;
+        delta.y *= inv;
+        pan = delta.x * direction->z + delta.z * direction->x;
+        if (pan > right) {
+            left = 1.0f - pan * 0.5f;
+            right = 1.0f;
+        } else {
+            left = 1.0f;
+            right = left - -pan * 0.5f;
         }
-        index += 1;
-        voice++;
-    } while (index <= 0x3F);
-    if (count == 0) {
-        fn_8000995C(lbl_8019416C, 0x174)(lbl_801941FC);
+    } else {
+        left = right = 1.0f;
     }
+    volume = lbl_804082AC * lbl_804082B0;
+    left *= falloff;
+    right *= falloff;
+    left *= volume;
+    right *= volume;
+    mix = lbl_802AFC20[index].mix;
+    mix.value[0] = lbl_802AFC20[index].mix.value[0] * left;
+    mix.value[2] = lbl_802AFC20[index].mix.value[2] * right;
+    AXSetVoiceMix(lbl_802AFC20[index].voice, &mix);
 }
 
-void AXFreeVoice(void *);
-void AXSetVoiceState(void *, u16);
-struct nusound_vec_s {
-    f32 x, y, z;
-};
-void NuGobjCalcDims(s32, struct nusound_vec_s *, struct nusound_vec_s *);
-void NuRndrShadPolys();
-void fn_80046500();
-extern s32 lbl_80313298[];
 
 void fn_800455A4(void)
 {
@@ -133,58 +158,38 @@ void fn_800455A4(void)
     NuRndrShadPolys();
 }
 
-extern f32 NuFsqrt(f32);
-extern f32 lbl_801941A8[];
-extern f32 lbl_801941AC[];
-extern f32 lbl_801941B0[];
-void NuGobjCalcDims(s32 index, struct nusound_vec_s *listener, struct nusound_vec_s *direction)
-{
-    struct ngcsound_mix_s mix;
-    struct nusound_vec_s delta;
-    struct nusound_vec_s *position = lbl_802AFC20[index].position;
-    f32 distance;
-    f32 falloff;
-    f32 left, right;
-    f32 volume;
-    delta.x = position->x - listener->x;
-    delta.y = position->y - listener->y;
-    delta.z = position->z - listener->z;
-    distance = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
-    if (distance > lbl_802AFC20[index].maxDistance * lbl_802AFC20[index].maxDistance)
-        return;
-    if (distance > lbl_801941A8[0])
-        distance = NuFsqrt(distance);
-    else
-        distance = lbl_801941A8[0];
-    if (distance > lbl_802AFC20[index].minDistance)
-        falloff = (lbl_802AFC20[index].maxDistance - distance) / (lbl_802AFC20[index].maxDistance - lbl_802AFC20[index].minDistance);
-    else
-        falloff = lbl_801941AC[0];
-    right = lbl_801941A8[0];
-    if (distance > right) {
-        f32 inv = lbl_801941AC[0] / distance;
-        f32 pan;
-        delta.z *= inv;
-        delta.x *= inv;
-        delta.y *= inv;
-        pan = delta.x * direction->z + delta.z * direction->x;
-        if (pan > right) {
-            left = lbl_801941AC[0] - pan * lbl_801941B0[0];
-            right = lbl_801941AC[0];
-        } else {
-            left = lbl_801941AC[0];
-            right = left - -pan * lbl_801941B0[0];
+void (*fn_8000995C(char *, s32))(char *, ...);
+
+void fn_80045F70(s32 arg0) {
+    struct ngcsound_voice_s *voice;
+    u32 count;
+    s32 index;
+
+    voice = lbl_802AFC20;
+    count = 0;
+    index = 0;
+    do {
+        if (voice->voice == (void *)arg0) {
+            voice->state = 0;
+            voice->voice = 0;
+            fn_8000995C(ngcsound_file, 0x16B)("VOICE %d DROPPED\n", index);
+            if (count++ != 0) {
+                fn_8000995C(ngcsound_file, 0x16F)(" DROPPED MORE THAN ONE VOICE INSTANCE !");
+            }
         }
-    } else {
-        left = right = lbl_801941AC[0];
+        index += 1;
+        voice++;
+    } while (index <= 0x3F);
+    if (count == 0) {
+        fn_8000995C(ngcsound_file, 0x174)("DROPPED VOICE NOT FOUND - THIS IS VERY BAD.\n");
     }
-    volume = lbl_804082AC * lbl_804082B0;
-    left *= falloff;
-    right *= falloff;
-    left *= volume;
-    right *= volume;
-    mix = lbl_802AFC20[index].mix;
-    mix.value[0] = lbl_802AFC20[index].mix.value[0] * left;
-    mix.value[2] = lbl_802AFC20[index].mix.value[2] * right;
-    AXSetVoiceMix(lbl_802AFC20[index].voice, &mix);
 }
+
+/* Pools of asm-only fn_800457D4 and fn_80045E40 (retail .rodata 0x8019422C..0x8019436B). */
+static const char unk_8019422C[] = "Not enough space for SFX\n";
+static const char unk_80194248[] = "Missing PAK file entry <%s>\n";
+static const char unk_80194268[] = "WARNING! File size is less than zero <%s>\n";
+static const u32 unk_80194294[7] = { 0, 0x43300000, 0, 0x46FA0000, 0x47800000, 0x41E00000, 0 };
+static const char unk_801942B0[] = "NGCAUDIO -> sampleid <%i> is not initialized, sound will be ignored";
+static const char unk_801942F4[] = "NGCAUDIO -> Failed to acquire voice, sound will be ignored";
+static const char unk_80194330[] = "NGCAUDIO -> No more sound instances, sound will be ignored";
