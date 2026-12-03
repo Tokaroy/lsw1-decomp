@@ -1972,6 +1972,28 @@ struct gameaiscript_spline_f24_s {
     u32 unk16 : 10;
 };
 
+/* Stand-in for Action_CreateCreatures, which emits the shared "default" initializer at
+ * 0x801AD3D4 before its own strings; the SN linker strips the deferred body. */
+inline void gameaiscript_stripped_default(char *name)
+{
+    char buf[64] = "default";
+    NuStrCpy(name, buf);
+}
+
+/* Retail .rodata 0x801AD3DC..0x801AD500 (asm-only creature actions' strings and pools). */
+static const u32 unk_801AD3DC[73] = {
+    0x6D696E67, 0x726F7570, 0x73697A65, 0, 0x6D617867, 0x726F7570, 0x73697A65, 0,
+    0x67726F75, 0x7073697A, 0x65000000, 0x73637269, 0x70740000, 0x78737061, 0x63696E67, 0,
+    0x7A737061, 0x63696E67, 0, 0x786F6666, 0x73657400, 0x796F6666, 0x73657400, 0x7A6F6666,
+    0x73657400, 0x6E616372, 0x6F737300, 0x63726174, 0x655F6865, 0x69676874, 0x3D000000, 0x63726174,
+    0x655F6465, 0x6C61793D, 0, 0x6E6F745F, 0x67726F75, 0x70656400, 0x3F4CCCCD, 0,
+    0x64697374, 0x616E6365, 0x5F66726F, 0x6D5F706C, 0x61796572, 0, 0x64697374, 0x616E6365,
+    0x5F66726F, 0x6D5F6361, 0x6D657261, 0, 0x73746172, 0x745F6672, 0x6F6D5F70, 0x6C617965,
+    0x72000000, 0x73746172, 0x745F6672, 0x6F6D5F63, 0x616D6572, 0x61000000, 0, 0x7F7FFFFF,
+    0x3F800000, 0x40800000, 0x73706C69, 0x6E656E61, 0x6D650000, 0x73706565, 0x646D756C, 0x7469706C,
+    0x69657200,
+};
+
 s32 Action_CreateSplineCreatures(void *sys, void *process, struct gameaiscript_packet_s *packet,
     char **params, s32 count, s32 firstTime, f32 time)
 {
@@ -2073,21 +2095,12 @@ s32 Action_CreateSplineCreatures(void *sys, void *process, struct gameaiscript_p
 
 #undef InitSplinePosition
 
-
-/* Retail .rodata 0x801AD3E4..0x801AD528 (stripped pools / extern-referenced strings). */
-static const u32 unk_801AD3E4[81] = {
-    0x73697A65, 0, 0x6D617867, 0x726F7570, 0x73697A65, 0, 0x67726F75, 0x7073697A,
-    0x65000000, 0x73637269, 0x70740000, 0x78737061, 0x63696E67, 0, 0x7A737061, 0x63696E67,
-    0, 0x786F6666, 0x73657400, 0x796F6666, 0x73657400, 0x7A6F6666, 0x73657400, 0x6E616372,
-    0x6F737300, 0x63726174, 0x655F6865, 0x69676874, 0x3D000000, 0x63726174, 0x655F6465, 0x6C61793D,
-    0, 0x6E6F745F, 0x67726F75, 0x70656400, 0x3F4CCCCD, 0, 0x64697374, 0x616E6365,
-    0x5F66726F, 0x6D5F706C, 0x61796572, 0, 0x64697374, 0x616E6365, 0x5F66726F, 0x6D5F6361,
-    0x6D657261, 0, 0x73746172, 0x745F6672, 0x6F6D5F70, 0x6C617965, 0x72000000, 0x73746172,
-    0x745F6672, 0x6F6D5F63, 0x616D6572, 0x61000000, 0, 0x7F7FFFFF, 0x3F800000, 0x40800000,
-    0x73706C69, 0x6E656E61, 0x6D650000, 0x73706565, 0x646D756C, 0x7469706C, 0x69657200, 0,
-    0x3F800000, 0x6D756C74, 0x69706C79, 0x3D000000, 0x6D61783D, 0x64656661, 0x756C7400, 0x6D61783D,
-    0,
+/* Retail .rodata 0x801AD508..0x801AD528 (Action_SetRunSpeed strings). */
+static const u32 unk_801AD508[8] = {
+    0x6D756C74, 0x69706C79, 0x3D000000, 0x6D61783D, 0x64656661, 0x756C7400, 0x6D61783D, 0,
 };
+
+
 
 s32 Action_SetRunSpeed(void *sys, void *process, struct gameaiscript_packet_s *packet,
     char **params, s32 count, s32 firstTime, f32 time)
@@ -7034,8 +7047,6 @@ struct FpMoveView {
     f32 field124[3];
 };
 
-extern f32 lbl_801AEC04[];
-extern f32 lbl_801AEC08[];
 
 #define AI (*(struct FpMoveView **)(*(u8 **)(sys + 0x1380) + 4))
 s32 Action_FollowPlayer_Level(u8 *sys, void *processor, u8 *packet, s32 *params, s32 count, s32 firstTime)
@@ -7052,8 +7063,8 @@ s32 Action_FollowPlayer_Level(u8 *sys, void *processor, u8 *packet, s32 *params,
         }
     }
     if (*(u8 **)(sys + 0x1380)) {
-        if (*(s8 *)(*(u8 **)(packet + 0x50) + 0x284) != -1 && lbl_804099B0 > lbl_801AEC04[0]) {
-            AIMoveInstruction(packet, &AI->field124, AI->field9c, &AI->field10c, 1, lbl_801AEC08[0]);
+        if (*(s8 *)(*(u8 **)(packet + 0x50) + 0x284) != -1 && lbl_804099B0 > 0.0f) {
+            AIMoveInstruction(packet, &AI->field124, AI->field9c, &AI->field10c, 1, 0.01f);
         } else {
             AIMoveInstruction(packet, &AI->field124, AI->field9c, &AI->field10c, 1, *(f32 *)(packet + 0x134));
         }
@@ -7061,3 +7072,6 @@ s32 Action_FollowPlayer_Level(u8 *sys, void *processor, u8 *packet, s32 *params,
     return 0;
 }
 #undef AI
+
+/* Retail .rodata 0x801AEC0C (trailing zero word). */
+static const u32 unk_801AEC0C[1] __attribute__((section(".rodata"))) = {0};
