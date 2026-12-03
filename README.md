@@ -19,16 +19,16 @@ A work-in-progress decompilation of **LEGO Star Wars: The Video Game** for the N
 
 | Measure | Matched | Total | Progress |
 |---------|---------|-------|----------|
-| Code bytes | 878,620 | 1,612,280 | 54.50% |
-| Functions | 3,767 | 4,318 | 87.24% |
+| Code bytes | 883,420 | 1,612,280 | 54.79% |
+| Functions | 3,773 | 4,318 | 87.38% |
 
 **Symbol naming** (`config/GL5E4F/symbols.txt`):
 
 | Section | Named | Total | Progress |
 |---------|-------|-------|----------|
 | `.text` (functions) | 1,973 | 4,329 | 45.6% |
-| `.rodata` | 787 | 8,438 | 9.3% |
-| `.bss` | 107 | 759 | 14.1% |
+| `.rodata` | 787 | 8,439 | 9.3% |
+| `.bss` | 107 | 757 | 14.1% |
 <!-- progress:end -->
 
 CI refreshes these figures after successful GitHub builds on `main`.
