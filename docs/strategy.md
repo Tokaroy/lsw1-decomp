@@ -88,6 +88,92 @@ loader and records two measured `nugscn` plateaus. Revision 10 parks the `nustre
 and `nuspecial` plateaus; the three `nurndr` functions remain in the item, and the
 stage order is unchanged.
 
+## Data lane (stage 7)
+
+Measured 2026-12-03 on main 161a466b: data is 6.7% matched (175,430 of 2,617,726 B).
+
+| Section | Total | Matched |
+|---|---:|---:|
+| `.bss` | 2,140,596 | 114,892 |
+| `.data` | 313,855 | 30,555 |
+| `.rodata` | 146,232 | 69,791 |
+| `.sdata`, `.sbss`, `.sdata2` | 17,043 | 2,523 |
+
+`.bss` is 82% of all data, so the lane starts there.
+
+**Where ProDG puts zero data.** The ldscript gathers `*(.bss) *(COMMON)` in link order, so
+retail `.bss` has three regions:
+
+- game objects from `0x801FD080`;
+- the SDK's splits from `0x802F34C0`;
+- COMMON from `0x8030FE80`.
+
+A ProDG probe (`-O2`) shows where each kind of declaration lands:
+
+- `static` arrays go to `.bss` in declaration order with no extra alignment;
+- a static of 8 bytes or less goes to `.sbss`;
+- uninitialised globals become COMMON;
+- `= {0}` globals go to `.data`.
+
+So the game region is per-object statics, one contiguous range per TU in link order, and the
+COMMON region is uninitialised globals.
+
+**Ownership.** `python3 tools/bss_owners.py` groups `.bss` symbols into runs by the split
+units whose retail assembly names them:
+
+| Region | One owner | Several | None |
+|---|---:|---:|---:|
+| game | 931,040 | 62,665 | 14,979 |
+| SDK | 34,858 | 652 | 81,603 |
+| COMMON | 618,186 | 328,395 | 68,125 |
+
+Among the 38 single owners in the game region, the largest are:
+
+| Unit | Bytes | Runs |
+|---|---:|---:|
+| `ngcapi` | 434,436 | 2 |
+| `NGCSound` | 90,112 | 1 |
+| `audio` | 80,112 | 1 |
+| `socksys` | 65,563 | 1 |
+| `ngc_mtl` | 35,016 | 2 |
+| `nurndr` | 34,948 | 2 |
+| `credits` | 30,720 | 1 |
+
+Run boundaries are candidate `.bss` split ranges. They are evidence only and still need the
+[BSS layout policy](build_config.md#bss-layout-policy) checks.
+
+**Order of work, by bytes per unit of effort:**
+
+1. **Game `.bss` ranges** (931 KB). For each single-owner unit:
+   - add its run to `splits.txt`;
+   - define the run's symbols as statics, in address order and with retail sizes;
+   - check sizes, offsets and the linked image as the layout policy requires.
+
+   The pilot is `NGCSound`: one run, `0x80299C20..0x802B0C20`, 90,112 B and four symbols.
+2. **COMMON** (618 KB single-owner). This needs a decision on how dtk and objdiff attribute
+   COMMON symbols to a unit before any split. The build config rules out borrowing another
+   game's common-BSS recipe without evidence.
+3. **`.rodata`** (76 KB left). It comes with the strict-only lane: TU starts, pool order and
+   stripped-pool placeholders ([strict-only promotion](strict_only_promotion.md)).
+4. **`.data`** (283 KB). Mostly the two `auto_03` blobs (272 KB) of tables. The
+   2026-11-04 survey rated them slow table work, so they come last.
+
+**Open questions the pilot settles:**
+
+- **Shared globals in the game region.** `lbl_802AFC20` (4 KB) sits there, but NGCStreaming
+  reads it too, and a global cannot be a static. Either the two units are one TU, or some
+  objects were built with `-fno-common`. The 62,665 B of multi-owner game runs carry the
+  same question.
+- **Small `.bss` objects.** 8-byte objects such as `lbl_80299C20` are in `.bss`, not
+  `.sbss`. That points to one larger struct that dtk split at a label.
+- **Statics only asm reads.** The source must emit statics that only unmatched asm functions
+  read; check that ProDG keeps an unreferenced static.
+- **Counting.** Whether objdiff counts a unit's `.bss` section before its `.text` is
+  complete.
+
+`.bss` bytes count as data, not code, so this lane does not move `matching_progress.py`'s
+code figure.
+
 ## How an item is worked
 
 One item per thread, one PR, its own worktree, branch `t3/plan-<item>`.
