@@ -218,15 +218,19 @@ auto/nu3d/ngc/ngc_video_3.c:
 
 auto/nu3d/ngc/ngc_video_4.c:
 	.text       start:0x80037A4C end:0x80037C1C
-	.rodata     start:0x80192770 end:0x80192B44
+	.rodata     start:0x80192770 end:0x80192AF8
 
 auto/nungc/ngcapi.c:
-	.text       start:0x80037C1C end:0x800395E8
-	.rodata     start:0x80192B44 end:0x80192D7C
+	.text       start:0x80037C1C end:0x80039DB4
+	.rodata     start:0x80192AF8 end:0x80192DC0
 
 auto/nungc/ps2dma.c:
-	.text       start:0x800395E8 end:0x8003A214
-	.rodata     start:0x80192D7C end:0x80193040
+	.text       start:0x80039DB4 end:0x80039E78
+	.rodata     start:0x80192DC0 end:0x80192EA4
+
+auto/nungc/ps2dma_2.c:
+	.text       start:0x80039E78 end:0x8003A214
+	.rodata     start:0x80192EA4 end:0x80193040
 
 auto/gamelib/gcutscn.c:
 	.text       start:0x8003A214 end:0x80040A88
