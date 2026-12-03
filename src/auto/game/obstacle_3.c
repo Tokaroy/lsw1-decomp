@@ -2756,3 +2756,6 @@ static const u32 unk_801A5A30[206] = {
     0x69000000, 0, 0x41F00000, 0x43000000, 0x41E00000, 0x3F000000, 0x3F800000, 0,
     0x43300000, 0, 0x3F400000, 0x40A00000, 0x3FE00000, 0,
 };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+s32 lbl_802E18B4[0x40 / sizeof(s32)] __attribute__((section(".bss")));

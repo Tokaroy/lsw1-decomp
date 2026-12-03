@@ -2954,3 +2954,17 @@ void Menu_ResetFromGame(void) {
 static const u32 unk_801A5A24[3] = {
     0x3F800000, 0, 0,
 };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E0F64[0x80] __attribute__((section(".bss")));
+static u8 lbl_802E0FE4[0x80] __attribute__((section(".bss")));
+static u8 lbl_802E1064[0x10] __attribute__((section(".bss")));
+static u8 lbl_802E1074[0x580] __attribute__((section(".bss")));
+static u8 lbl_802E15F4[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E164C[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E16A4[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E16FC[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E1754[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E17AC[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E1804[0x58] __attribute__((section(".bss")));
+static u8 lbl_802E185C[0x58] __attribute__((section(".bss")));

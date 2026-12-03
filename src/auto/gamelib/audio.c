@@ -412,7 +412,11 @@ static inline s32 audio_in_range(struct nuvec_s *pos, f32 maxDist)
 }
 
 
-extern char lbl_802BEAA8[][32];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct nuvec_s lbl_802B15D8 __attribute__((section(".bss")));
+char lbl_802B15E4[0xC840 / sizeof(char[64])][64] __attribute__((section(".bss")));
+static u8 lbl_802BDE24[0xC84] __attribute__((section(".bss")));
+char lbl_802BEAA8[0x6420 / sizeof(char[32])][32] __attribute__((section(".bss")));
 extern struct AudioNameEntry lbl_803C3F24[];
 extern s32 lbl_804086D0;
 
@@ -472,7 +476,6 @@ extern void fn_80037E1C(void);
 extern void fn_80037FEC(void);
 extern s32 fn_8009D320();
 extern s32 fn_8009D414(void);
-extern char lbl_802B15E4[][64];
 extern s32 lbl_804086CC;
 extern s32 lbl_80408710;
 
@@ -488,7 +491,6 @@ extern void fn_80044B50(s32, s32, s32, s32, f32, s32, f32, s8, f32);
 extern void fn_80044D90(struct nuvec_s *, s32, s32, s32, s32, f32, s32, f32, f32);
 extern void fn_80044E0C(struct nuvec_s *, s32, s32, s32, s32, f32, s32, f32, f32);
 extern void fn_80044E88(struct nuvec_s *, s32, s32, s32, s32, f32, s32, f32, s8, f32);
-extern struct nuvec_s lbl_802B15D8;
 extern struct nuvec_s lbl_80313298;
 extern f32 lbl_80408284;
 extern f32 lbl_80408288;

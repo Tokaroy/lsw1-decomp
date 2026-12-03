@@ -2657,3 +2657,9 @@ s32 fn_800DF2D4(struct Fn800DF25CArg *arg0) {
     }
     return 0;
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E0C94[0x30] __attribute__((section(".bss")));
+static u8 lbl_802E0CC4[0x10] __attribute__((section(".bss")));
+static u8 lbl_802E0CD4[0x4] __attribute__((section(".bss")));
+static u8 lbl_802E0CD8[0x28C] __attribute__((section(".bss")));

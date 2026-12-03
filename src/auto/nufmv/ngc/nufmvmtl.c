@@ -312,3 +312,7 @@ static const char unk_80194AB0[] = "movies\\ntsc\\outro15.h4m";
 static const char unk_80194AC8[] = "movies\\ntsc\\wardrobe.h4m";
 static const char unk_80194AE4[] = "Failed to create movie mtl %s\n";
 static const u32 unk_80194B04[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0x3F19999A };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802B1260[0x100] __attribute__((section(".bss")));
+static u8 lbl_802B1360[0x14] __attribute__((section(".bss")));

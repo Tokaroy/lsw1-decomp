@@ -729,3 +729,7 @@ void fn_8010B140(VP *arg0, VP *arg1, s32 arg2) {
     ((CMtl *)lbl_8040A74C)->f4 = ((CMtl *)lbl_8040A748)->f4;
     fn_80024CD4(lbl_8040A74C);
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+PoolB lbl_802E2320[128] __attribute__((section(".bss")));
+PoolA lbl_802E9720[32] __attribute__((section(".bss")));

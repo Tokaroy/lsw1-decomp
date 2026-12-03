@@ -151,3 +151,7 @@ f32 NuFParGetFloat(struct nufpar_s* parser)
     }
     return lbl_8018D394[0];
 }
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct nufpar_s lbl_802015C8[NUFPAR_COUNT] __attribute__((section(".bss")));
+char lbl_802025AC[NUFPAR_COUNT * NUFPAR_BUFFER_SIZE] __attribute__((section(".bss")));

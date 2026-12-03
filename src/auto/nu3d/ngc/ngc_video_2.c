@@ -532,3 +532,14 @@ void GXFlush();
 #undef fn_800166C4
 
 void GXClearVtxDesc();
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct ngc_pad_s gInputState[0x30 / sizeof(struct ngc_pad_s)] __attribute__((section(".bss")));
+s32 lbl_802292F0[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80229300[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+f32 lbl_80229310[0x10 / sizeof(f32)] __attribute__((section(".bss")));
+f32 lbl_80229320[0x10 / sizeof(f32)] __attribute__((section(".bss")));
+f32 lbl_80229330[0x10 / sizeof(f32)] __attribute__((section(".bss")));
+s32 lbl_80229340[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80229350[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80229360[0x10 / sizeof(s32)] __attribute__((section(".bss")));

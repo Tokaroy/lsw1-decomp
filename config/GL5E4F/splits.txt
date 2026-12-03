@@ -28,6 +28,7 @@ auto/nucore/nufpar.c:
 
 nucore/nufpar.c:
 	.text       start:0x80006B14 end:0x80006F44
+	.bss        start:0x802015C8 end:0x802055AC
 
 auto/nucore/numem.c:
 	.text       start:0x80006F44 end:0x80007594
@@ -48,12 +49,14 @@ auto/nucore/nuheap.c:
 auto/nucore/nufilepak.c:
 	.text       start:0x80008CD8 end:0x80009948
 	.rodata     start:0x8018E034 end:0x8018E1D0
+	.bss        start:0x802055AC end:0x80205AC0
 
 nucore/ngc/nuerror_ngc.c:
 	.text       start:0x80009948 end:0x800099D4
 
 auto/nucore/ngc/nufile_ngc_1.c:
 	.text       start:0x800099D4 end:0x8000A3D0
+	.bss        start:0x80207DCC end:0x8020A140
 
 nucore/nufile_exists.c:
 	.text       start:0x8000A3D0 end:0x8000A40C
@@ -112,10 +115,12 @@ auto/nu3d/nuspecial.c:
 auto/nu3d/nuspecial_2.c:
 	.text       start:0x8001384C end:0x80014274
 	.rodata     start:0x8018FBB4 end:0x8018FBD0
+	.bss        start:0x8020A158 end:0x8020A558
 
 auto/nu3d/nutexanm.c:
 	.text       start:0x80014274 end:0x800162A0
 	.rodata     start:0x8018FBD0 end:0x8018FF7C
+	.bss        start:0x8020A558 end:0x8020BF98
 
 auto/nu3d/nutimebar.c:
 	.text       start:0x800162A0 end:0x80016558
@@ -128,6 +133,7 @@ nu3dx/nuanim.c:
 auto/nu3d/NuHGobjEval.c:
 	.text       start:0x80018F78 end:0x8001C00C
 	.rodata     start:0x80190328 end:0x801905F0
+	.bss        start:0x8020BF98 end:0x8020D7D8
 
 auto/nu3d/nuportal_gen_2.c:
 	.text       start:0x8001C00C end:0x8001C20C
@@ -160,6 +166,7 @@ auto/nu3d/nuqfnt_2.c:
 auto/nu3d/ngc/nucamera.c:
 	.text       start:0x800215CC end:0x800244A8
 	.rodata     start:0x80190C90 end:0x80191200
+	.bss        start:0x8020E8F4 end:0x8020E934
 
 auto/nu3d/ngc/nugobj.c:
 	.text       start:0x800244A8 end:0x800248CC
@@ -167,6 +174,7 @@ auto/nu3d/ngc/nugobj.c:
 auto/nu3d/ngc/numtl.c:
 	.text       start:0x800248CC end:0x80024DB8
 	.rodata     start:0x801912C0 end:0x80191358
+	.bss        start:0x8020E9B4 end:0x802158A4
 
 auto/nu3d/ngc/nutex.c:
 	.text       start:0x80024DB8 end:0x80024F0C
@@ -175,6 +183,7 @@ auto/nu3d/ngc/nutex.c:
 auto/nu3d/ngc/nurndr.c:
 	.text       start:0x80024F0C end:0x80027DC8
 	.rodata     start:0x80191410 end:0x80191628
+	.bss        start:0x802158A4 end:0x8021F9A4
 
 auto/nu3d/ngc/nufont_ngc.c:
 	.text       start:0x80027DC8 end:0x800281EC
@@ -182,6 +191,7 @@ auto/nu3d/ngc/nufont_ngc.c:
 auto/nu3d/ngc/nugscn.c:
 	.text       start:0x800281EC end:0x8002A5A0
 	.rodata     start:0x801917F8 end:0x80191AC4
+	.bss        start:0x8021F9E4 end:0x8021F9F8
 
 auto/nu3d/ngc/nuhgobj.c:
 	.text       start:0x8002A5A0 end:0x8002B3A0
@@ -207,6 +217,7 @@ auto/nu3d/ngc/ngc_mtl.c:
 auto/nu3d/ngc/ngc_video_2.c:
 	.text       start:0x80033FA8 end:0x800350B8
 	.rodata     start:0x801923E0 end:0x801924F0
+	.bss        start:0x802292C0 end:0x80229370
 
 auto/nu3d/ngc/ngc_video.c:
 	.text       start:0x800350B8 end:0x800376AC
@@ -223,6 +234,7 @@ auto/nu3d/ngc/ngc_video_4.c:
 auto/nungc/ngcapi.c:
 	.text       start:0x80037C1C end:0x80039DB4
 	.rodata     start:0x80192AF8 end:0x80192DC0
+	.bss        start:0x802293E0 end:0x80289560
 
 auto/nungc/ps2dma.c:
 	.text       start:0x80039DB4 end:0x80039E78
@@ -264,10 +276,12 @@ auto/nusound3/ngc/NGCStreaming2.c:
 auto/nufmv/ngc/nufmvmtl_2.c:
 	.text       start:0x80048348 end:0x80048528
 	.rodata     start:0x80194570 end:0x801945D8
+	.bss        start:0x802B10E0 end:0x802B1100
 
 auto/nufmv/ngc/nufmvmtl.c:
 	.text       start:0x80048528 end:0x80049AFC
 	.rodata     start:0x801945D8 end:0x80194B0C
+	.bss        start:0x802B1260 end:0x802B1374
 
 auto/nufmv/ngc/HVQM4PlayerEx.c:
 	.text       start:0x80049AFC end:0x80049DC0
@@ -288,10 +302,12 @@ auto/gamelib/debris.c:
 auto/gamelib/audio.c:
 	.text       start:0x8006624C end:0x8006EB40
 	.rodata     start:0x801969F8 end:0x80199094
+	.bss        start:0x802B15D8 end:0x802C4EC8
 
 auto/rtl/rtl.c:
 	.text       start:0x8006EB40 end:0x80071E9C
 	.rodata     start:0x80199094 end:0x801999B8
+	.bss        start:0x802C4EC8 end:0x802C4EDC
 
 auto/effects/objects/part.c:
 	.text       start:0x80071E9C end:0x80074DDC
@@ -340,6 +356,7 @@ auto/game/main.c:
 auto/game/creature.c:
 	.text       start:0x800A20AC end:0x800AC8C8
 	.rodata     start:0x8019FA30 end:0x8019FF20
+	.bss        start:0x802DA01C end:0x802DA1E8
 
 auto/game/gamecamera.c:
 	.text       start:0x800AC8C8 end:0x800B02F0
@@ -376,18 +393,22 @@ auto/game/levels_7.c:
 auto/game/obstacle.c:
 	.text       start:0x800DBDE0 end:0x800DF360
 	.rodata     start:0x801A56C8 end:0x801A5838
+	.bss        start:0x802E0C94 end:0x802E0F64
 
 auto/game/obstacle_2.c:
 	.text       start:0x800DF360 end:0x800E2944
 	.rodata     start:0x801A5838 end:0x801A5A30
+	.bss        start:0x802E0F64 end:0x802E18B4
 
 auto/game/obstacle_3.c:
 	.text       start:0x800E2944 end:0x800E346C
 	.rodata     start:0x801A5A30 end:0x801A5D68
+	.bss        start:0x802E18B4 end:0x802E18F4
 
 auto/game/obstacle_4.c:
 	.text       start:0x800E346C end:0x800E652C
 	.rodata     start:0x801A5D68 end:0x801A8DA8
+	.bss        start:0x802E18F4 end:0x802E1CDC
 
 auto/game/obstacle_5.c:
 	.text       start:0x800E652C end:0x80108CCC
@@ -396,6 +417,7 @@ auto/game/obstacle_5.c:
 auto/game/credits.c:
 	.text       start:0x80108CCC end:0x8010C570
 	.rodata     start:0x801A9CA8 end:0x801AA2E0
+	.bss        start:0x802E2320 end:0x802E9B20
 
 auto/game/config.c:
 	.text       start:0x8010C570 end:0x8011A9FC
@@ -444,6 +466,7 @@ auto/game/chris_3.c:
 auto/game/chris_4.c:
 	.text       start:0x80141E64 end:0x80146194
 	.rodata     start:0x801AF210 end:0x801AF668
+	.bss        start:0x802E9B20 end:0x802E9B50
 
 auto/game/podrace.c:
 	.text       start:0x80146194 end:0x801470B8
@@ -452,6 +475,7 @@ auto/game/podrace.c:
 auto/game/podrace_2.c:
 	.text       start:0x801470B8 end:0x8014BEB0
 	.rodata     start:0x801AF708 end:0x801AF9B8
+	.bss        start:0x802E9B50 end:0x802E9C28
 
 auto/game/podrace_3.c:
 	.text       start:0x8014BEB0 end:0x8014C728
