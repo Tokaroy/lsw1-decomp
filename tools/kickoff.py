@@ -469,7 +469,8 @@ def strict_pick(args) -> dict | None:
         before.write_bytes(rl.REPORT.read_bytes())
     lead = row["lead"]
     print(f"strict-only: {row['unit']} ({len(row['functions'])} functions, {row['bytes']:,} B)"
-          + (f"; {lead['kind']}, proposed .rodata start 0x{lead['proposed_start']:08X}" if lead else ""))
+          + (f"; {lead['kind']}" if lead else "")
+          + (f", proposed .rodata start 0x{lead['proposed_start']:08X}" if lead and lead.get("proposed_start") else ""))
     return dict(row, key=strict_key(row["unit"]), before=before)
 
 

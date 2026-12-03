@@ -552,7 +552,6 @@ config.libs = [
             Object(NonMatching, "auto/gamelib/gcutscn.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/gamelib/ngc/saveload.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/gamelib/terrain.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
-            Object(NonMatching, "auto/effects/objects/part_2.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/gui/gamemenu/apimenu_2.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(NonMatching, "auto/gui/gamemenu/apimenu.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
             Object(Matching, "auto/gui/gamemenu/apisave.c", compiler="prodg", compiler_version=PRODG_VERSION, cflags=cflags_prodg),
