@@ -316,9 +316,17 @@ auto/characters/apiobject/apiobject.c:
 	.text       start:0x8008F434 end:0x80092E18
 	.rodata     start:0x8019DDD8 end:0x8019DF65
 
+auto/camera/socksys/socksys_2.c:
+	.text       start:0x80092E18 end:0x80095BA0
+	.rodata     start:0x8019DF68 end:0x8019DFD8
+
 auto/camera/socksys/socksys.c:
-	.text       start:0x80092E18 end:0x8009CD4C
-	.rodata     start:0x8019DF68 end:0x8019E608
+	.text       start:0x80095BA0 end:0x8009CC00
+	.rodata     start:0x8019DFD8 end:0x8019E4F8
+
+auto/camera/socksys/socksys_3.c:
+	.text       start:0x8009CC00 end:0x8009CD4C
+	.rodata     start:0x8019E4F8 end:0x8019E608
 
 auto/game/main.c:
 	.text       start:0x8009CD4C end:0x800A20AC

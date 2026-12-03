@@ -1,4 +1,5 @@
 #include "types.h"
+#include "numath/VuMath.h"
 
 #include "game/levels.h"
 
@@ -131,7 +132,6 @@ s32 memset(s32, s32, s32);
 
 s32 NuStrICmp(s32, s32);
 
-extern f32 lbl_8019E4F4[];
 
 void fn_80093D84(void *, void *, void *, void *, void *, f32, s32);
 
@@ -351,7 +351,6 @@ extern struct socksys_position_s lbl_803D996C[];
 
 extern struct socksys_position_s *const lbl_8019E17C[];
 
-extern f32 lbl_8019E178[];
 
 extern s32 lbl_80408E3C;
 
@@ -528,532 +527,33 @@ void fn_8009CB88(s32 *arg0, s32 arg1);
 void fn_8009CBC4(s32 *arg0, s32 arg1);
 
 void fn_8009CC00(s32 argc, char **argv);
-
-f32 AnimDuration(s32 character, s32 anim, f32 start, f32 end, s32 subtract_blend) {
-    f32 duration;
-    struct socksys_model_s *model;
-
-    if (character < 0 || character >= lbl_80408DF0->character_count)
-        return lbl_8019DF68[0];
-    if (anim < 0 || anim >= lbl_80408DF0->anim_capacity)
-        return lbl_8019DF68[0];
-    if (lbl_80408DF0->ids[character] == -1)
-        return lbl_8019DF68[0];
-
-    model = &lbl_80408DF0->models[lbl_80408DF0->ids[character]];
-    if (model->anim_data[anim] == NULL)
-        return lbl_8019DF68[0];
-
-    duration = fn_800215F0(model->anim_data[anim]);
-    if (start >= lbl_8019DF6C[0] && start < duration) {
-        if (end >= lbl_8019DF6C[0] && end < duration && end > start) {
-            duration = end - start;
-        } else {
-            duration -= start;
-        }
-    } else if (end >= lbl_8019DF6C[0] && end < duration && end > start) {
-        duration = end - lbl_8019DF6C[0];
-    } else {
-        duration -= lbl_8019DF6C[0];
-    }
-
-    duration *= (lbl_8019DF6C[0] / (model->anims[anim]->playback_rate / lbl_8019DF70[0])) * lbl_8019DF74[0];
-    lbl_8040AF3C = model->anims[anim]->blend_out_time;
-    if (subtract_blend != 0) {
-        duration -= lbl_8040AF3C;
-    }
-    return duration;
-}
-
-void fn_80093D84(void *destination, void *motion, void *position, void *unused,
-                 void *translation, f32 unused_time, s32 include_y)
-{
-    struct numtx_s *out = destination;
-    struct socksys_motion_s *state = motion;
-    struct nuvec_s *pos = position;
-    struct nuvec_s *base = translation;
-    struct nuvec_s offset;
-    s16 index;
-
-    if (state->last_time > state->time) {
-        state->last_position = *pos;
-    }
-    state->motion.x = pos->x - state->last_position.x;
-    state->motion.y = include_y ? pos->y - state->last_position.y : lbl_8019DF90[0];
-    state->motion.z = pos->z - state->last_position.z;
-    NuVecMtxRotate(&state->motion, &state->motion, &state->basis);
-    if (!include_y) {
-        state->motion.y = lbl_8019DF90[0];
-    }
-    state->last_position = *pos;
-    index = state->anim;
-    state->last_time = state->time;
-    if (index != -1) {
-        struct socksys_offset_anims_s *animations = state->animations;
-        f32 x;
-        offset.x = animations->anims[index]->offset.x;
-        x = base->x + offset.x;
-        offset.z = animations->anims[index]->offset.z;
-        out->_30 = x;
-        out->_32 = base->z + offset.z;
-        if (!include_y) {
-            goto horizontal;
-        }
-        offset.y = state->animations->anims[state->anim]->offset.y;
-        out->_31 = base->y + offset.y;
-    } else {
-        out->_30 = base->x;
-        if (include_y) {
-            out->_31 = base->y;
-        }
-        out->_32 = base->z;
-    }
-    if (include_y && state->motion.y == lbl_8019DF90[0]) {
-        state->motion.y = lbl_8019DF94[0];
-        return;
-    }
-horizontal:
-    if (state->motion.x == lbl_8019DF90[0] && state->motion.z == lbl_8019DF90[0]) {
-        state->motion.x = lbl_8019DF94[0];
-    }
-}
-
-void fn_80094F90(s32 a)
-{
-    lbl_80408DE4 = a;
-}
-
-s32 fn_80094F98(void)
-{
-    return lbl_80408DE4;
-}
-
-/* Retail .rodata 0x8019DF68..0x8019DFA8 (stripped/unmatched pool). */
-static const u32 unk_8019DF68[16] = {
-    0, 0x3F800000, 0x41F00000, 0x3D088889, 0, 0x41F00000, 0x3F800000, 0,
-    0x3F800000, 0x3F000000, 0, 0x2D2FEBFF, 0, 0x7F7FFFFF, 0x2D2FEBFF, 0,
+struct socksys_anim_rec_full_s {
+    u8 pad0[8];
+    u16 flags;
+    u8 padA[0xA];
+    f32 playback_rate;
+    f32 ref_speed;
+    f32 max_rate;
+};
+struct socksys_model_full_s {
+    u8 pad0[8];
+    struct socksys_anim_rec_full_s **anims;
+    void **anim_data;
 };
 
-void fn_80094FA0(struct socksys_speed_s *object)
-{
-    f32 horizontal_sq;
-    f32 zero = 0.0f;
-    f32 x = object->velocity.x;
-    f32 speed;
+/* Pool of asm-only fn_80095BA0, fn_80096824, fn_800962B4 (retail .rodata 0x8019E0A0..0x8019E168). */
+static const char unk_8019E0A0[] = "../gameapi.legogc/camera/socksys/ngc_obj/../socksys.c";
+static const char unk_8019E0D8[] = "Not enough memory to create SOCK system. Eejit.";
+static const u32 unk_8019E108[9] = { 0x252E3269, 0, 0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000, 0x3E800000, 0x3F000000 };
+static const char unk_8019E12C[] = "Buffer too small to generate SOCK information.";
+static const u32 unk_8019E15C[3] = { 0, 0x3E800000, 0x3F000000 };
 
-    if (x != zero || object->velocity.z != zero) {
-        f32 z = object->velocity.z;
-        f32 y;
-        horizontal_sq = x * x + z * z;
-
-        speed = NuFsqrt(horizontal_sq);
-        y = object->velocity.y;
-        object->horizontal_speed = speed;
-        if (y != zero) {
-            speed = NuFsqrt(y * y + horizontal_sq);
-        }
-    } else {
-        object->horizontal_speed = zero;
-        speed = fn_8000ED40(object->velocity.y);
-    }
-    object->speed = speed;
-}
-
-struct socksys_table_s *fn_80095038(s32 stride, u32 *current, u32 *end)
-{
-    struct socksys_table_s *table = fn_8008F0C8(current, end, sizeof(*table));
-
-    if (table != NULL) {
-        ((void *(*)())memset)(table, 0, sizeof(*table));
-        if (stride != 0) {
-            u32 size = stride << 6;
-            if ((table->items = fn_8008F0C8(current, end, size)) != NULL) {
-                table->stride = stride;
-                memset((s32)table->items, 0, size);
-            }
-        }
-    }
-    return table;
-}
-
-struct relation_object *fn_800950D0(struct relation_pool *pool)
-{
-    struct relation_object *object;
-    u32 index;
-
-    if (pool != NULL) {
-        object = pool->objects;
-        for (index = 0; index < 64; index++) {
-            if (object->occupied == 0) {
-                object->word0 = 0;
-                object->occupied = 1;
-                object->index = index;
-                return object;
-            }
-            object = (struct relation_object *)((u8 *)object + pool->stride);
-        }
-    }
-    return NULL;
-}
-
-void fn_80095128(struct relation_pool* pool, struct relation_object* object)
-{
-    u64* masks;
-    struct relation_object* p;
-    s32 i;
-    if (pool != NULL && object != NULL) {
-        if (pool->masks != NULL) {
-            p = pool->objects;
-            for (i = 64; i != 0; i--) {
-                masks = pool->masks;
-                if (p->flags < 0) {
-                    u64* mask = &masks[p->index];
-                    *mask &= ~__ashldi3(1ULL, object->index);
-                }
-                p = (struct relation_object*)((u8*)p + pool->stride);
-            }
-            pool->masks[object->index] = 0;
-        }
-        memset(object, 0, pool->stride);
-    }
-}
-
-void fn_800951FC(void *arg0) {
-    if (arg0 != NULL) {
-        memset((*(s32 *)((s8 *)(arg0) + (4))), 0, (*(s32 *)((s8 *)(arg0) + (0))) << 6);
-    }
-}
-
-void fn_80095234(struct socksys_anim_state_s *state)
-{
-    state->index = 0;
-    state->unknown02 = 0;
-    state->unknown03 = 0;
-    state->unknown04 = 0;
-
-    if (lbl_80408DF0->anim_capacity != 0) {
-        memset((s32)state->definitions, 0, lbl_80408DF0->anim_capacity * 4);
-        memset((s32)state->data, 0, lbl_80408DF0->anim_capacity * 4);
-        memset((s32)state->names, 0, lbl_80408DF0->anim_capacity * 4);
-    }
-    ((void *(*)())memset)(state->unknown14, 0, sizeof(state->unknown14));
-}
-
-s32 fn_800952D8(s32 idx)
-{
-    if (lbl_80408DF0->ids[idx] != -1) {
-        return 1;
-    }
-    return 0;
-}
-
-s16 FindAnimIX(struct socksys_named_anims_s *list, const char *name)
-{
-    struct socksys_named_anim_s *anim;
-    const char *entry_name;
-
-    if (list != NULL) {
-        anim = list->anims;
-        for (; anim != NULL && (entry_name = anim->name, entry_name != NULL); anim++) {
-            if (NuStrICmp((s32)name, (s32)anim->name) == 0) {
-                return anim->index;
-            }
-        }
-    }
-    return -1;
-}
-
-s32 fn_8009536C(struct socksys_joints_s *object, s16 *out, u32 selection)
-{
-    s32 count;
-    u32 bit;
-    s32 index;
-
-    if (object == NULL) {
-        return 0;
-    }
-    count = 0;
-    bit = 1;
-    for (index = 0; index < 32 && object->list->count > index; index++, bit <<= 1) {
-        if (selection & bit) {
-            *out = index;
-            count++;
-            out++;
-        }
-    }
-    return count;
-}
-
-void fn_800953D4(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints,
-                 struct nuvec_s *positions, struct numtx_s *matrices)
-{
-    struct numtx_s matrix;
-    s32 index;
-
-    if (positions != NULL || matrices != NULL) {
-        for (index = 0; index < 16; index++) {
-            if (object->present[index] != 0) {
-                fn_8002B49C(object->hierarchy, (u8)index, basis, joints, &matrix);
-                if (positions != NULL) {
-                    positions[index] = *(struct nuvec_s *)&matrix._30;
-                }
-                if (matrices != NULL) {
-                    matrices[index] = matrix;
-                }
-            }
-        }
-    }
-}
-
-f32 fn_80095510(struct socksys_anim_ranges_s *list, s32 first, s32 second)
-{
-    struct socksys_anim_range_s *a = list->ranges[first];
-    struct socksys_anim_range_s *b;
-    f32 duration;
-
-    if (a == NULL) {
-missing:
-        return lbl_8019DFAC[0];
-    }
-    b = list->ranges[second];
-    if (b == NULL) {
-        goto missing;
-    }
-    duration = b->end;
-    if (a->start < duration) {
-        duration = a->start;
-    }
-    return duration;
-}
-
-void fn_80095558(struct socksys_b_s *o, s32 id) {
-    f32 z;
-    if (o != NULL) {
-        z = lbl_8019DFB0[0];
-        o->s46 = id;
-        o->s44 = id;
-        o->s42 = id;
-        o->f4 = z;
-        o->f14 = z;
-        o->f0 = z;
-        o->b3c = 4;
-        o->s52 = -1;
-        o->flag = 0;
-        o->b4e = 0;
-        o->b4c = 0;
-        o->b4d = 0;
-    }
-}
-
-void fn_800955A8(struct socksys_list_s* list, struct socksys_anim_s* anim)
-{
-    f32 time;
-    if (list != NULL && anim != NULL && list->present[anim->index] != 0) {
-        time = fn_8000C038();
-        time = time * (fn_800215F0((void*)list->present[anim->index]) - lbl_8019DFB4[0]) + lbl_8019DFB4[0];
-        anim->time = time;
-    }
-}
-
-struct socksys_b_s *fn_80095630(struct socksys_b_s *o, s32 id, s32 a, s32 b) {
-    if (o->flag != 0) {
-        if (a != 0 && o->s40 == id) {
-            return (struct socksys_b_s *)&o->f14;
-        }
-        if (b != 0 && o->s3e == id) {
-            return (struct socksys_b_s *)&o->f10;
-        }
-    } else if (o->s42 == id) {
-        return o;
-    }
-    return NULL;
-}
-
-f32 fn_80095688(struct socksys_list_s* l, s32 idx)
-{
-    if (idx != -1 && l->present[idx] != 0) {
-        return l->items[idx]->f20;
-    }
-    return lbl_8019DFB8[0];
-}
-
-s16 fn_800956C0(struct socksys_b_s* o)
-{
-    if (o->flag != 0) {
-        return o->s40;
-    }
-    return o->s42;
-}
-
-f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component)
-{
-    if (list->present[item] != 0 && component >= 0 && component < 4) {
-        return list->items[item]->values[component];
-    }
-    return lbl_8019DFBC[0];
-}
-
-f32* fn_80095724(struct socksys_list_s* l, s32 idx)
-{
-    if (l->present[idx] != 0) {
-        return &l->items[idx]->values[0];
-    }
-    return 0;
-}
-
-s32 ParticlesPerFrame(f32 rate, f32 time)
-{
-    s32 scaled = (s32)((rate * lbl_8019DFC4[0]) * (time * lbl_8019DFC8[0]));
-    s32 count = 0;
-    while (scaled > 0xffff) {
-        scaled -= 0x10000;
-        count++;
-    }
-    if ((NuRandInt() >> 16) < (u32)scaled)
-        count++;
-    return count;
-}
-
-s32 fn_800957E0(f32 rate, f32 time)
-{
-    s32 scaled = (s32)(((rate / lbl_8019DFCC[0]) * lbl_8019DFD0[0]) * (time * lbl_8019DFCC[0]));
-    s32 count = 0;
-    while (scaled > 0xffff) {
-        scaled -= 0x10000;
-        count++;
-    }
-    if ((NuRandInt() >> 16) < (u32)scaled)
-        count++;
-    return count;
-}
-
-void fn_80095874(s32 a)
-{
-    lbl_8040AF38 = a;
-}
-
-s32 FindGameDebris(void *arg0, s32 arg1) {
-    s32 var_r30;
-    s32 var_r31;
-
-    var_r31 = (*(s32 *)((s8 *)(arg0) + (0)));
-    if (var_r31 < (s32) (*(s32 *)((s8 *)(arg0) + (4)))) {
-        var_r30 = var_r31 * 0x14;
-loop_2:
-        if (NuStrICmp(arg1, (*(s32 *)((s8 *)(arg0) + (8))) + var_r30 + 4) == 0) {
-            return var_r31;
-        }
-        var_r31 += 1;
-        var_r30 += 0x14;
-        if (var_r31 >= (s32) (*(s32 *)((s8 *)(arg0) + (4)))) {
-            goto block_5;
-        }
-        goto loop_2;
-    }
-block_5:
-    return -1;
-}
-
-s32 fn_800958F8(struct socksys_fx_s *l, s32 idx, void *pos) {
-    s32 sp8;
-
-    if (idx >= 0 && idx < l->count && l->items[idx].id != -1) {
-        sp8 = -1;
-        fn_80063E14(&sp8, l->items[idx].id, pos, 1);
-        return 1;
-    }
-    return 0;
-}
-
-s32 fn_8009595C(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z)
-{
-    struct nuvec_s pos;
-    s32 handle;
-
-    if (index >= 0 && index < effects->count && effects->items[index].id != -1) {
-        pos.x = x;
-        pos.y = y;
-        pos.z = z;
-        handle = -1;
-        fn_80063E14(&handle, effects->items[index].id, &pos, 1);
-        return 1;
-    }
-    return 0;
-}
-
-s32 fn_800959D4(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b)
-{
-    s32 id;
-
-    if (index >= 0 && index < effects->count && (id = effects->items[index].id) != -1 && count > 0) {
-        fn_80063E40(id, position, count, (s16)a, (s16)b);
-        return 1;
-    }
-    return 0;
-}
-
-s32 fn_80095A44(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count,
-                const struct nuvec_s *direction)
-{
-    struct nuvec_s zero;
-    struct nuvec_s *zero_direction;
-    if (index >= 0 && index < effects->count && effects->items[index].id != -1 && count > 0) {
-        zero_direction = &zero;
-        ((void *(*)())memset)(zero_direction, 0, sizeof(zero));
-        if (direction == NULL) {
-            direction = zero_direction;
-        }
-        fn_80063F80(effects->items[index].id, position, direction, count, 0, 0);
-        return 1;
-    }
-    return 0;
-}
-
-s32 fn_80095AF8(struct socksys_id_s *entries, s32 id, s32 *out)
-{
-    if (entries != NULL) {
-        s32 index = 0;
-        while (entries->id != 0xff) {
-            if (entries->id == id) {
-                if (out != NULL) {
-                    *out = index;
-                }
-                return 1;
-            }
-            entries++;
-            index++;
-        }
-    }
-    if (out != NULL) {
-        *out = -1;
-    }
-    return 0;
-}
-
-void fn_80095B58(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0) {
-    fn_80093D84(arg0, arg1, arg2, arg3, arg4, farg0, 0);
-}
-
-void fn_80095B7C(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0) {
-    fn_80093D84(arg0, arg1, arg2, arg3, arg4, farg0, 1);
-}
-
-/* Retail .rodata 0x8019DFB0..0x8019E168 (stripped/unmatched pool). */
-static const u32 unk_8019DFB0[110] = {
-    0x3F800000, 0x3F800000, 0, 0, 0, 0x47800000, 0x42700000, 0x42700000,
-    0x47800000, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F,
-    0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54,
-    0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0x736F636B, 0x5F63616D, 0x5F000000,
-    0x736F636B, 0x5F615F00, 0x736F636B, 0x5F625F00, 0x736F636B, 0x5F635F00, 0x736F636B, 0x5F645F00,
-    0x736F636B, 0x5F6D6964, 0x5F000000, 0x736F636B, 0x5F6C6566, 0x745F0000, 0x736F636B, 0x5F726967,
-    0x68745F00, 0x736F636B, 0x5F6C6F6F, 0x6B5F0000, 0x736F636B, 0x5F6C6174, 0x6572616C, 0x5F000000,
-    0x736F636B, 0x5F747261, 0x636B696E, 0x5F000000, 0x2E2E2F67, 0x616D6561, 0x70692E6C, 0x65676F67,
-    0x632F6361, 0x6D657261, 0x2F736F63, 0x6B737973, 0x2F6E6763, 0x5F6F626A, 0x2F2E2E2F, 0x736F636B,
-    0x7379732E, 0x63000000, 0x4E6F7420, 0x656E6F75, 0x6768206D, 0x656D6F72, 0x7920746F, 0x20637265,
-    0x61746520, 0x534F434B, 0x20737973, 0x74656D2E, 0x2045656A, 0x69742E00, 0x252E3269, 0,
-    0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000, 0x3E800000, 0x3F000000, 0x42756666,
-    0x65722074, 0x6F6F2073, 0x6D616C6C, 0x20746F20, 0x67656E65, 0x72617465, 0x20534F43, 0x4B20696E,
-    0x666F726D, 0x6174696F, 0x6E2E0000, 0, 0x3E800000, 0x3F000000,
+/* Retail .rodata 0x8019E024..0x8019E0A0 (stripped/unmatched pool). */
+static const u32 unk_8019E024[31] = {
+    0x736F636B, 0x5F63616D, 0x5F000000, 0x736F636B, 0x5F615F00, 0x736F636B, 0x5F625F00, 0x736F636B,
+    0x5F635F00, 0x736F636B, 0x5F645F00, 0x736F636B, 0x5F6D6964, 0x5F000000, 0x736F636B, 0x5F6C6566,
+    0x745F0000, 0x736F636B, 0x5F726967, 0x68745F00, 0x736F636B, 0x5F6C6F6F, 0x6B5F0000, 0x736F636B,
+    0x5F6C6174, 0x6572616C, 0x5F000000, 0x736F636B, 0x5F747261, 0x636B696E, 0x5F000000,
 };
 
 void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *position)
@@ -1084,6 +584,9 @@ void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *posi
     }
 }
 
+/* Pool of asm-only fn_80097948 (retail .rodata 0x8019E170..0x8019E178). */
+static const u32 unk_8019E170[2] __attribute__((section(".rodata"))) = { 0, 0x49742400 };
+
 void fn_80098190(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment,
                  struct socksys_position_s *out)
 {
@@ -1113,7 +616,7 @@ void fn_80098190(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, 
     current = rail;
     count = 0;
     best = NULL;
-    best_dist = lbl_8019E178[0];
+    best_dist = 1.0e+06f;
     tries = 0x20;
     if (forced != -1) {
         rail = forced;
@@ -1179,10 +682,8 @@ retry:
     lbl_8040AF44 = *(struct socksys_pair_s *)out;
 }
 
-/* Retail .rodata 0x8019E170..0x8019E180 (stripped/unmatched pool). */
-static const u32 unk_8019E170[4] = {
-    0, 0x49742400, 0x49742400, 0,
-};
+/* Pool of asm-only fn_80098190 (retail .rodata 0x8019E17C..0x8019E180). */
+static const u32 unk_8019E17C[1] __attribute__((section(".rodata"))) = { 0 };
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source,
                       f32 distance, struct socksys_position_s *position)
@@ -1275,10 +776,8 @@ void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_posit
     }
 }
 
-/* Retail .rodata 0x8019E184..0x8019E198 (stripped/unmatched pool). */
-static const u32 unk_8019E184[5] = {
-    0x3F800000, 0, 0, 0x43300000, 0x80000000,
-};
+/* Pool of asm-only fn_80098858 (retail .rodata 0x8019E184..0x8019E198). */
+static const u32 unk_8019E184[5] = { 0x3F800000, 0, 0, 0x43300000, 0x80000000 };
 
 void fn_80098B70(struct socksys_rails_s *system, struct socksys_position_s *position,
                  s32 rail_id, s32 segment, f32 fraction)
@@ -1361,6 +860,53 @@ s32 fn_8009CAEC(const struct socksys_rail_s *rail, s32 index)
     return 0;
 }
 
+/* Pool of asm-only fn_80098D48, SockSysCamera, fn_8009C2A4 (retail .rodata 0x8019E1A0..0x8019E4F4). */
+static const char unk_8019E1A0[] = "sock_start=";
+static const char unk_8019E1AC[] = "sock_end";
+static const u32 unk_8019E1B8[2] __attribute__((section(".rodata"))) = { 0x63697263, 0x75697400 };
+static const char unk_8019E1C0[] = "current_speed=";
+static const char unk_8019E1D0[] = "mid_range_inner=";
+static const char unk_8019E1E4[] = "mid_range_outer=";
+static const char unk_8019E1F8[] = "mid_force_yscale=";
+static const char unk_8019E20C[] = "mid_force=y";
+static const char unk_8019E218[] = "mid_force=xz";
+static const char unk_8019E228[] = "mid_force=xyz";
+static const char unk_8019E238[] = "mid_force_down";
+static const char unk_8019E248[] = "cam_scale_lateral";
+static const char unk_8019E25C[] = "cam_look_ratio=";
+static const char unk_8019E26C[] = "cam_look_ratio_y=";
+static const char unk_8019E280[] = "campos_seek=";
+static const char unk_8019E290[] = "camang_seek=";
+static const char unk_8019E2A0[] = "cam_segments_ahead=";
+static const char unk_8019E2B4[] = "cam_lateral_ratio=";
+static const char unk_8019E2C8[] = "cam_vertical_ratio=";
+static const char unk_8019E2DC[] = "cam_x_offset=";
+static const char unk_8019E2EC[] = "cam_y_offset=";
+static const char unk_8019E2FC[] = "cam_z_offset=";
+static const char unk_8019E30C[] = "cam_rail_offset=";
+static const char unk_8019E320[] = "cam_arena_offset=";
+static const char unk_8019E334[] = "offset_blend_ratio=";
+static const char unk_8019E348[] = "offset_blend_x_ratio=";
+static const char unk_8019E360[] = "offset_blend_y_ratio=";
+static const char unk_8019E378[] = "offset_blend_z_ratio=";
+static const char unk_8019E390[] = "cam_dist_to_target=";
+static const char unk_8019E3A4[] = "cam_dist_ratio=";
+static const char unk_8019E3B4[] = "ignore_socks=";
+static const char unk_8019E3C4[] = "y_limits";
+static const u32 unk_8019E3D0[2] __attribute__((section(".rodata"))) = { 0x6E616D65, 0x3D220000 };
+static const char unk_8019E3D8[] = "move_angle=";
+static const char unk_8019E3E4[] = "cam_behind_setting=";
+static const char unk_8019E3F8[] = "cam_blend_time=";
+static const char unk_8019E408[] = "cam_1player_zoom=";
+static const char unk_8019E41C[] = "cam_pullback_ratio=";
+static const char unk_8019E430[] = "player_drift";
+static const char unk_8019E440[] = "cam_height_above_terrain=";
+static const char unk_8019E45C[] = "cam_shake=";
+static const char unk_8019E468[] = "burnout_threshold=";
+static const char unk_8019E47C[] = "burnout_intensity=";
+static const char unk_8019E490[] = "burnout_flare=";
+static const u32 unk_8019E4A0[21] = { 0x6F626A3D, 0x22000000, 0, 0x3F800000, 0x3F800000, 0, 0, 0, 0x3F800000, 0, 0, 0, 0x43300000, 0x80000000, 0x3F800000, 0x3F000000, 0x40A00000, 0x49F42400, 0x43300000, 0x80000000, 0x3F800000 };
+
 f32 fn_8009CB2C(s32 *arg0, void *arg1) {
     u8 temp_r0;
     void *temp_r9;
@@ -1372,7 +918,7 @@ f32 fn_8009CB2C(s32 *arg0, void *arg1) {
             return ((*(f32 *)((s8 *)(temp_r9) + (0x78))) * (*(f32 *)((s8 *)(arg1) + (4)))) + (*(f32 *)((s8 *)(temp_r9) + (0x7C)));
         }
     }
-    return lbl_8019E4F4[0];
+    return 0.0f;
 }
 
 void fn_8009CB88(s32 *arg0, s32 arg1) {
@@ -1393,151 +939,4 @@ void fn_8009CBC4(s32 *arg0, s32 arg1) {
     }
 }
 
-void fn_8009CC00(s32 argc, char **argv) {
-    volatile s32 end;
-    s32 count;
-    char **args;
-    f32 a;
-    f32 b;
-
-    fn_800055EC(lbl_80408E58);
-    fn_80038628(0x4000, &lbl_8040AF54, &lbl_8040AF58, 0);
-    lbl_80408F68 = lbl_8040AF54;
-    lbl_80408F8C = lbl_8040AF54 + lbl_8040AF58;
-    Menu_InitDefinitions();
-    lbl_80407E08 = 1;
-    lbl_804093AC = -1;
-    count = argc - 1;
-    args = argv + 1;
-    for (; count > 0; args++, count--) {
-        fn_8011A83C(&count, &args);
-    }
-    lbl_80408E68 = 0;
-    end = lbl_80408F8C;
-    NuInitHardware(&lbl_80408F68, (s32 *)&end, 10, lbl_803D9A58, 11, lbl_803D9A58 + 0x5C, 0);
-    lbl_8040AF5C = NuCameraCreate();
-    fn_800D9784();
-    fn_8009E174();
-    fn_8011E864();
-    /* Keep the three stores ahead of the final constant load. */
-    do {
-        fn_8011EB70(lbl_80409410);
-        do {
-            if (fn_80027348() == 0) {
-                a = lbl_8019E5A8[0];
-                b = lbl_8019E5AC[0];
-            } else {
-                a = lbl_8019E5B0[0];
-                b = lbl_8019E5B4[0];
-            }
-            lbl_80408E9C = a;
-        } while (0);
-        lbl_80408EA0 = b;
-    } while (0);
-    lbl_80408E98 = a;
-    lbl_8040835C = lbl_8019E5B8[0];
-}
-
 extern f32 fn_800215F0(void *);
-
-struct socksys_anim_rec_full_s {
-    u8 pad0[8];
-    u16 flags;
-    u8 padA[0xA];
-    f32 playback_rate;
-    f32 ref_speed;
-    f32 max_rate;
-};
-
-struct socksys_model_full_s {
-    u8 pad0[8];
-    struct socksys_anim_rec_full_s **anims;
-    void **anim_data;
-};
-
-f32 fn_80093428(struct socksys_model_full_s *model, struct socksys_b_s *state, s32 anim_idx,
-                f32 time, f32 dt, f32 speed, f32 rev_scale,
-                s32 set_flags, u8 *reverse, s32 allow_reverse)
-{
-    struct socksys_anim_rec_full_s *anim;
-    f32 rate;
-    f32 duration;
-    s32 looped = 0;
-
-    anim = model->anims[anim_idx];
-    rate = anim->playback_rate;
-    if (anim->ref_speed > 0.0f) {
-        f32 max_rate = anim->max_rate;
-        rate *= speed / anim->ref_speed;
-        if (rate < 0.0f) {
-            if (max_rate < 0.0f && rate < max_rate) {
-                rate = max_rate;
-            }
-        } else {
-            if (max_rate > 0.0f && rate > max_rate) {
-                rate = max_rate;
-            }
-        }
-    }
-
-    rate *= (*reverse != 0) ? -(dt * rev_scale) / 30.0f : dt / 30.0f;
-    time += rate;
-    duration = fn_800215F0(model->anim_data[anim_idx]);
-
-    if (rate < 0.0f) {
-        if (set_flags != 0) {
-            state->b3c |= 8;
-        }
-        if (time < 1.0f) {
-            if (model->anims[anim_idx]->flags & 2) {
-                if (duration > 1.0f) {
-                    do {
-                        time += duration - 1.0f;
-                    } while (time < 1.0f);
-                } else {
-                    time = 1.0f;
-                }
-                if (set_flags != 0) {
-                    state->b3c |= 2;
-                }
-                looped = 1;
-            } else {
-                time = 1.0f;
-                if (set_flags != 0) {
-                    state->b3c |= 1;
-                }
-            }
-        }
-    } else if (time > duration) {
-        if (model->anims[anim_idx]->flags & 2) {
-            if (duration > 1.0f) {
-                do {
-                    time -= duration - 1.0f;
-                } while (time > duration);
-            } else {
-                time = 1.0f;
-            }
-            if (set_flags != 0) {
-                state->b3c |= 2;
-            }
-            looped = 1;
-        } else {
-            time = duration;
-            if (set_flags != 0) {
-                state->b3c |= 1;
-            }
-        }
-    }
-
-    if (looped != 0) {
-        if (*reverse != 0) {
-            if (allow_reverse == 0) {
-                *reverse = 0;
-            }
-        } else if (allow_reverse != 0 && (model->anims[anim_idx]->flags & 0x80)) {
-            *reverse = 1;
-        }
-    }
-
-    return time;
-}
