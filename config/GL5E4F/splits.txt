@@ -308,8 +308,32 @@ auto/game/gamecamera.c:
 	.rodata     start:0x8019FF20 end:0x801A0070
 
 auto/game/levels.c:
-	.text       start:0x800B02F0 end:0x800DBDE0
-	.rodata     start:0x801A0070 end:0x801A56C8
+	.text       start:0x800B02F0 end:0x800B3774
+	.rodata     start:0x801A0070 end:0x801A0458
+
+auto/game/levels_2.c:
+	.text       start:0x800B3774 end:0x800BB20C
+	.rodata     start:0x801A0458 end:0x801A1A18
+
+auto/game/levels_3.c:
+	.text       start:0x800BB20C end:0x800CF238
+	.rodata     start:0x801A1A18 end:0x801A4F20
+
+auto/game/levels_4.c:
+	.text       start:0x800CF238 end:0x800D04BC
+	.rodata     start:0x801A4F20 end:0x801A4FD0
+
+auto/game/levels_5.c:
+	.text       start:0x800D04BC end:0x800D5580
+	.rodata     start:0x801A4FD0 end:0x801A5280
+
+auto/game/levels_6.c:
+	.text       start:0x800D5580 end:0x800D9AB0
+	.rodata     start:0x801A5280 end:0x801A5558
+
+auto/game/levels_7.c:
+	.text       start:0x800D9AB0 end:0x800DBDE0
+	.rodata     start:0x801A5558 end:0x801A56C8
 
 auto/game/obstacle.c:
 	.text       start:0x800DBDE0 end:0x80108CCC

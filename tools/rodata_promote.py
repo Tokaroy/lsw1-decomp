@@ -119,14 +119,38 @@ def _print_boundaries(rows: list[dict]) -> None:
 # --------------------------------------------------------------------------- order
 
 def split_chunks(src: str) -> list[str]:
-    """Top-level chunks: each ends at a depth-0 line ending in `;` or `}`, a directive or a blank."""
-    chunks, cur, depth = [], [], 0
+    """Top-level chunks: each ends at a depth-0 line ending in `;` or `}`, a directive or a blank.
+
+    A directive continued with a trailing backslash stays one chunk, and braces inside it do
+    not count (a multi-line `#define` holding a statement block)."""
+    chunks, cur, depth, directive, comment = [], [], 0, False, False
     for line in src.split("\n"):
         cur.append(line)
+        had_comment = comment or "/*" in line
+        if comment:  # inside a block comment: nothing ends a chunk until it closes
+            if "*/" not in line:
+                continue
+            comment = False
+            line = line[line.index("*/") + 2:]
+        line = re.sub(r"/\*.*?\*/", "", line)
+        if "/*" in line and "//" not in line[:line.index("/*")]:
+            comment = True
+            line = line[:line.index("/*")]
+        st = line.strip()
+        if had_comment and not st:
+            continue  # a comment-only line stays with what follows, as before
+        if comment:
+            depth += line.count("{") - line.count("}")
+            continue
+        if directive or (depth == 0 and st.startswith("#")):
+            directive = st.endswith("\\")
+            if not directive and depth == 0:
+                chunks.append("\n".join(cur))
+                cur = []
+            continue
         code = re.sub(r"//.*|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", "", line)
         depth += code.count("{") - code.count("}")
-        st = line.strip()
-        if depth == 0 and (st.endswith(";") or st.endswith("}") or st.startswith("#") or st == ""):
+        if depth == 0 and (st.endswith(";") or st.endswith("}") or st == ""):
             chunks.append("\n".join(cur))
             cur = []
     if cur:
@@ -136,8 +160,8 @@ def split_chunks(src: str) -> list[str]:
 
 def definition_name(chunk: str) -> str | None:
     body = re.sub(r"/\*.*?\*/", "", chunk, flags=re.S).strip()
-    if not body.endswith("}") or "{" not in body:
-        return None
+    if not body.endswith("}") or "{" not in body or body.startswith("#"):
+        return None  # a continued `#define` can hold a block; it is no definition
     head = body[:body.index("{")]
     if re.match(r"\s*(typedef|struct|union|enum)\b", head) or "=" in head:
         return None
@@ -446,16 +470,56 @@ def _chunk_kind(chunk: str, fn_names: set[str]) -> str:
     return "data"
 
 
-def split_source(src: str, assign: dict[str, int], count: int) -> tuple[list[str], list[str]]:
+_WORDS = re.compile(r"(?P<head>static const u32 unk_)(?P<addr>[0-9A-Fa-f]{8})\[(?P<n>\d+)\]"
+                    r"(?P<attr>[^=]*)= \{(?P<body>[^}]*)\};")
+
+
+def cut_placeholders(src: str, cuts: list[int], headers: set[int]) -> str:
+    """Word placeholders (`static const u32 unk_ADDR[N] = {...};`) that run across a cut
+    become one placeholder per piece. At a cut in HEADERS (the next piece opens with a
+    `VuMath.h` copy and the source includes it) the copy is dropped: the include emits it."""
+    def piece(addr: int, words: list[str], attr: str) -> str:
+        rows = [", ".join(words[i:i + 8]) for i in range(0, len(words), 8)]
+        return (f"static const u32 unk_{addr:08X}[{len(words)}]{attr}= {{\n    "
+                + ",\n    ".join(rows) + ",\n};")
+
+    def rewrite(m: re.Match) -> str:
+        addr = int(m["addr"], 16)
+        words = [w.strip() for w in m["body"].split(",") if w.strip()]
+        end = addr + 4 * len(words)
+        inside = [c for c in cuts if addr < c < end]
+        if len(words) != int(m["n"]) or not inside:
+            return m[0]
+        out, start = [], addr
+        for c in inside + [end]:
+            if c - start > 0:
+                out.append(piece(start, words[(start - addr) // 4:(c - addr) // 4], m["attr"]))
+            start = c + (HEADER_COPY if c in headers else 0)
+        return "\n\n".join(out)
+    return _WORDS.sub(rewrite, src)
+
+
+_PLACEHOLDER = re.compile(r"\b(?:unk|lbl)_([0-9A-Fa-f]{8})\s*(?:\[[^\]]*\]\s*)?(?:__attribute__\s*\(\(.*?\)\)\s*)?=")
+
+
+def split_source(src: str, assign: dict[str, int], count: int,
+                 ranges: list[tuple[int, int]] | None = None) -> tuple[list[str], list[str]]:
     """SRC cut into COUNT texts: shared declarations in each, definitions in their piece.
 
     A data chunk (placeholder, file-scope string or variable) and leading comments travel
     with the definition after them; a definition the retail object does not list goes with
-    the definition after it too, and is reported.
+    the definition after it too, and is reported. A placeholder named for its address
+    (`unk_801A2BE8`, `lbl_...`) or a filler stub (`static inline ... unk_801A1AC4_stub`)
+    inside one of RANGES (each piece's `.rodata`) goes to that piece instead, with the
+    comments before it.
     """
     chunks = split_chunks(src)
     names = set(assign)
     kinds = [_chunk_kind(c, names) for c in chunks]
+    # a filler stub emits its string where it stands: data, never a hoisted declaration
+    stub = re.compile(r"unk_([0-9A-Fa-f]{8})_stub")
+    kinds = ["data" if k == "shared" and stub.fullmatch(definition_name(c) or "") else k
+             for c, k in zip(chunks, kinds)]
     owner: list[int | None] = [None] * len(chunks)
     notes = []
     pend: list[int] = []
@@ -466,6 +530,15 @@ def split_source(src: str, assign: dict[str, int], count: int) -> tuple[list[str
             for j in pend:
                 owner[j] = p
             pend = []
+        elif k == "data" and ranges and (m := _PLACEHOLDER.search(c) or stub.fullmatch(
+                definition_name(c) or "")) \
+                and any(lo <= int(m[1], 16) < hi for lo, hi in ranges):
+            p = next(n for n, (lo, hi) in enumerate(ranges) if lo <= int(m[1], 16) < hi)
+            owner[i] = p
+            for j in pend:
+                if kinds[j] == "lead":
+                    owner[j] = p
+            pend = [j for j in pend if kinds[j] != "lead"]
         elif k in ("data", "def?", "lead"):
             pend.append(i)
             if k == "def?":
@@ -680,7 +753,11 @@ def apply_split(plan: dict, write: bool) -> int:
         return 0
     assign = {f: n for n, p in enumerate(pieces) for f in p["functions"]}
     path = source_path(unit)
-    texts, notes = split_source(path.read_text(), assign, len(pieces))
+    text = path.read_text()
+    text = cut_placeholders(text, cuts, {p["rodata"][0] for p in pieces[1:] if p["header"]}
+                            if "numath/VuMath.h" in text else set())
+    texts, notes = split_source(text, assign, len(pieces),
+                                [tuple(p["rodata"]) for p in pieces])
     for note in notes:
         print(f"  source: {note}")
     for n, name in enumerate(names):
@@ -899,6 +976,8 @@ def place_asm_pools(src: str, runs: list[dict], decls: list[list[str]], base: in
             if k < len(lines):
                 out[-1] = "\n".join(lines[:k])
                 c = "\n".join(lines[k:]) + "\n" + c
+            elif re.match(r"\s*#\s*define\b[^\n]*\\\n", out[-1]):
+                c = out.pop() + "\n" + c  # a continued `#define` chunk: go before it too
         for t in inserts.get(i, []):
             out.append(t)
         out.append(c)

@@ -49,6 +49,20 @@ void b(void)
 
 
 class OrderTests(unittest.TestCase):
+    def test_block_comment_line_ending_in_semicolon_stays_whole(self):
+        src = "/* a;\n * b. */\nvoid f(void) { }\n"
+        chunks = rp.split_chunks(src)
+        self.assertEqual(chunks[0], "/* a;\n * b. */\nvoid f(void) { }")
+
+    def test_continued_define_is_one_chunk(self):
+        src = ("#define STEP(v) \\\n    if ((v) > 0) { \\\n        (v)--; \\\n    }\n"
+               "struct s { int x; };\nvoid f(void) { }\n")
+        chunks = rp.split_chunks(src)
+        self.assertEqual(chunks[0], "#define STEP(v) \\\n    if ((v) > 0) { \\\n        (v)--; \\\n    }")
+        self.assertEqual(rp.definition_name(chunks[-2] if chunks[-1] == "" else chunks[-1]), "f")
+        self.assertIsNone(rp.definition_name(chunks[0]))
+        self.assertEqual(rp._chunk_kind(chunks[0], {"f"}), "shared")
+
     def test_reorder_keeps_placeholders_with_next_definition(self):
         text, moved = rp.reorder(SRC, ["a", "b", "c"])
         self.assertEqual(moved, ["b", "c"])
@@ -95,6 +109,42 @@ class GateTests(unittest.TestCase):
 
 
 class SplitTests(unittest.TestCase):
+    def test_placeholder_across_a_cut_is_cut_without_the_header_copy(self):
+        words = ", ".join(str(n) for n in range(2 + 19 + 3))
+        src = f"static const u32 unk_80001000[24] = {{\n    {words},\n}};\n"
+        out = rp.cut_placeholders(src, [0x80001008], {0x80001008})
+        self.assertIn("unk_80001000[2] = {\n    0, 1,\n};", out)
+        self.assertIn("unk_80001054[3] = {\n    21, 22, 23,\n};", out)
+        self.assertEqual(rp.cut_placeholders(src, [0x80002000], {0x80002000}), src)
+
+    def test_placeholder_goes_to_the_piece_holding_its_address(self):
+        src = ("void a(void) { }\n/* pool */\nstatic const u32 unk_80001010[1] = { 0 };\n"
+               "void b(void) { }\n")
+        texts, _ = rp.split_source(src, {"a": 0, "b": 1}, 2, [(0x80001000, 0x80001020),
+                                                               (0x80001020, 0x80001040)])
+        self.assertIn("unk_80001010", texts[0])
+        self.assertIn("/* pool */", texts[0])
+        self.assertNotIn("unk_80001010", texts[1])
+
+    def test_filler_stub_goes_to_the_piece_holding_its_address(self):
+        src = ("void a(void) { }\n"
+               "static inline const char *unk_80001024_stub(void) { return \"~p\"; }\n"
+               "void b(void) { }\n")
+        texts, _ = rp.split_source(src, {"a": 0, "b": 1}, 2, [(0x80001000, 0x80001020),
+                                                               (0x80001020, 0x80001040)])
+        self.assertNotIn("unk_80001024_stub", texts[0])
+        self.assertIn("unk_80001024_stub", texts[1])
+
+    def test_reorder_keeps_a_filler_stub_before_its_definition(self):
+        # the stub emits its string where it stands; hoisting it moved every later literal
+        src = ("void a(void) { }\n"
+               "void b(void) { }\n"
+               "static inline const char *unk_80001024_stub(void) { return \"~p\"; }\n"
+               "void c(void) { }\n")
+        text, _ = rp.reorder(src, ["a", "b", "c"])
+        self.assertLess(text.index("void b("), text.index("unk_80001024_stub"))
+        self.assertLess(text.index("unk_80001024_stub"), text.index("void c("))
+
     SRC = """#include "types.h"
 extern int g;
 

@@ -95,7 +95,7 @@ The lane skips these units. Remove a row when its blocker is gone.
 | `auto/nu3d/ngc/nugscn` | Its `.rodata` references interleave with `nufont_ngc` and `nuhgobj`. It needs three `.text` cuts that have retail evidence, but the reference-less stubs between them have none ([gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)). |
 | `auto/nu3d/ngc/nufont_ngc` | The same `.text` cuts as `nugscn`. |
 | `auto/game/obstacle` | Its `.rodata` (0x45E0 B) holds six retail TUs: the first piece has no `VuMath.h` header copy, and copies sit at +0x170, +0x364, +0x6A0, +0x36DC and +0x442C. `order --write` lowered literals at retail offsets from 133/219 to 121/219. Its 16 strict-only functions miss only pool relocations, most of them in the +0x36DC piece, whose pools belong to asm-only functions (`ApplyGravity`, `fn_800E8B1C`, `MovePlayer_*`). Next: split the unit at those copies in an interactive thread, then order each piece. |
-| `auto/game/levels` | Its `.rodata` (0x5658 B) holds seven retail TUs: `VuMath.h` header copies sit at +0x3E4, +0x19A8, +0x4EAC, +0x4F5C, +0x520C and +0x54E8. `order --write` lowered literals at retail offsets from 197/285 to 180/285, and the 14 strict-only functions miss only pool relocations. Next: split the unit at those copies in an interactive thread (`boundaries` evidence), then order each piece. |
+| `auto/game/levels_6`, `auto/game/levels_7` | `split` cut `levels` at its six `VuMath.h` copies; pieces 1–5 now match retail `.rodata` byte for byte. `levels_6` is built 0x278 B against retail 0x2D8: most of its functions are C with literals, and seven of them (6,936 B, `fn_800D8038`, `fn_800D8B70`, `fn_800D59F0` …) miss only pool offsets. `levels_7` lacks 0x124 B of stripped data after its header. Next: walk `levels_6` with a word-level diff (pool order and shared `0.0f`), then placeholders for `levels_7`. |
 
 ## Pitfalls seen
 
@@ -106,6 +106,14 @@ The lane skips these units. Remove a row when its blocker is gone.
   `__attribute__((noinline))` does not stop that. `order --inline` reports such callers.
 - A 4-mod-8 range with a retail double inside cannot match from the start of an object:
   the boundary is wrong. Never pad around it.
+- Old placeholder files carry filler stubs (`static inline ... unk_ADDR_stub(void) { return "~p0000C"; }`)
+  whose strings stood in for 4- or 8-byte gaps. Once the layout reaches retail, replace each with the
+  retail words (`__attribute__((section(".rodata")))` for 8 bytes or less) or the string the function
+  really uses. Placeholder names can be 4 bytes off: check the first word against retail.
+- Running `literals` over a file whose placeholders already cover the C pools duplicates every pool.
+  Fix those layouts from a word-level diff instead: trim the placeholder words a function's pool
+  supplies, cut a placeholder where a C function's pool sits inside it, or give a literal back to a
+  function whose retail pool follows its strings (`KaminoEReset`).
 - `literals` reads the split object `build/GL5E4F/obj/UNIT.o`. After a boundary move it
   refuses until `bash build.sh` has rebuilt that object at the new size.
 - A const array of 8 bytes or less (a short string such as `"GP"`) goes to `.sdata2`. Keep
