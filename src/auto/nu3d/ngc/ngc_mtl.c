@@ -531,8 +531,8 @@ void fn_80030A70(void)
     }
 }
 
-/* Retail .rodata 0x80191FC8..0x80192278 (stripped/unmatched pool). */
-static const u32 unk_80191FC8[172] = {
+/* Retail .rodata 0x80191fc8..0x801921b0 (stripped/unmatched pool). */
+static const u32 unk_80191FC8[122] = {
     0x40000000, 0x42FE0000, 0, 0x47C35000, 0x437F0000, 0, 0x43300000, 0,
     0x437F0000, 0x3F800000, 0x3F800000, 0x437F0000, 0x43300000, 0, 0x437F0000, 0,
     0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -548,13 +548,53 @@ static const u32 unk_80191FC8[172] = {
     0x666C6F77, 0x2E000000, 0, 0x3F000000, 0xBF000000, 0x3F800000, 0x534B494E, 0,
     0x44FFE000, 0x44FFE000, 0x43300000, 0x80000000, 0x3B808081, 0x42415400, 0x44FFE000, 0x44FFE000,
     0x3F800000, 0x3F800000, 0x3F000000, 0, 0x3ECCCCCD, 0x3F4CCCCD, 0x40C91687, 0x4622F983,
-    0x3F333333, 0x3DCCCCCD, 0x3DCCCCCD, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
-    0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69,
-    0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E,
-    0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E75, 0x646C6973, 0x745F6765, 0x6E2E6800,
-    0x44697370, 0x6C617920, 0x6C697374, 0x20627566, 0x66657220, 0x6F766572, 0x666C6F77, 0x2E000000,
-    0x43300000, 0, 0, 0x4B7FFFFF, 0x43300000, 0x80000000, 0x3C800000, 0x47800000,
-    0x3F800000, 0x42FE0000, 0, 0,
+    0x3F333333, 0x3DCCCCCD,
+};
+
+extern void fn_8003083C(s32, f32, f32);
+extern void DCFlushRange(void *, u32);
+extern struct nuvec_s lbl_8021FA2C[];
+
+struct ngc_30a98_s {
+    u8 pad0[8];
+    u16 count;
+    u8 padA[6];
+    struct nuvec_s **vtx;
+    u8 pad14[0x28];
+    u8 *idx;
+};
+
+void fn_80030A98(u32 *buf, struct ngc_30a98_s *arg1, s32 arg2, struct ngc_30a98_s *arg3)
+{
+    struct nuvec_s *src;
+    struct nuvec_s *out;
+    u8 *idx;
+    s32 i;
+
+    fn_8003083C(arg2, 0.1f, lbl_80407EF0);
+    src = *arg1->vtx;
+    *buf = (*buf + 0x1F) & ~0x1F;
+    out = (struct nuvec_s *)*buf;
+    *buf += arg1->count * sizeof(struct nuvec_s);
+    idx = arg1->idx;
+    for (i = 0; i < arg1->count; i++) {
+        out[i].x = src[i].x;
+        out[i].y = src[i].y + lbl_8021FA2C[idx[i]].x;
+        out[i].z = src[i].z;
+    }
+    DCFlushRange(out, arg1->count * sizeof(struct nuvec_s));
+    *arg3->vtx = out;
+}
+
+/* Retail .rodata 0x801921b4..0x80192278 (stripped/unmatched pool). */
+static const u32 unk_801921B4[49] = {
+    0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F,
+    0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C,
+    0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
+    0x2F6E7533, 0x642F6E75, 0x646C6973, 0x745F6765, 0x6E2E6800, 0x44697370, 0x6C617920, 0x6C697374,
+    0x20627566, 0x66657220, 0x6F766572, 0x666C6F77, 0x2E000000, 0x43300000, 0, 0,
+    0x4B7FFFFF, 0x43300000, 0x80000000, 0x3C800000, 0x47800000, 0x3F800000, 0x42FE0000, 0,
+    0,
 };
 
 void fn_80032768(void) {
@@ -815,37 +855,3 @@ s32 fn_80033F30(s32 value)
     return -1;
 }
 
-extern void fn_8003083C(s32, f32, f32);
-extern void DCFlushRange(void *, u32);
-extern struct nuvec_s lbl_8021FA2C[];
-
-struct ngc_30a98_s {
-    u8 pad0[8];
-    u16 count;
-    u8 padA[6];
-    struct nuvec_s **vtx;
-    u8 pad14[0x28];
-    u8 *idx;
-};
-
-void fn_80030A98(u32 *buf, struct ngc_30a98_s *arg1, s32 arg2, struct ngc_30a98_s *arg3)
-{
-    struct nuvec_s *src;
-    struct nuvec_s *out;
-    u8 *idx;
-    s32 i;
-
-    fn_8003083C(arg2, 0.1f, lbl_80407EF0);
-    src = *arg1->vtx;
-    *buf = (*buf + 0x1F) & ~0x1F;
-    out = (struct nuvec_s *)*buf;
-    *buf += arg1->count * sizeof(struct nuvec_s);
-    idx = arg1->idx;
-    for (i = 0; i < arg1->count; i++) {
-        out[i].x = src[i].x;
-        out[i].y = src[i].y + lbl_8021FA2C[idx[i]].x;
-        out[i].z = src[i].z;
-    }
-    DCFlushRange(out, arg1->count * sizeof(struct nuvec_s));
-    *arg3->vtx = out;
-}
