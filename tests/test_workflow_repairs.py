@@ -1,6 +1,7 @@
 """Regressions from the creature sprint's observed workflow failures."""
 import contextlib
 import io
+import os
 import subprocess
 import tempfile
 import unittest
@@ -154,19 +155,28 @@ class AtomicToolDownload(unittest.TestCase):
         import shutil
         from tools import download_tool
         with tempfile.TemporaryDirectory() as tmp:
-            tool = Path(tmp) / 'tool'
-            shutil.copyfile('/bin/sleep', tool)
+            # The stand-in is a copy of the shell under its own file name: rust-coreutils
+            # dispatches on the kernel's exec path (AT_EXECFN), not argv[0], so a copied
+            # `sleep` named `tool` exited at once ("unknown program 'tool'") and the test
+            # passed only when poll() ran first (CI run 46745446135, 2026-12-01).
+            shell = Path(os.path.realpath(shutil.which('sh')))
+            tool = Path(tmp) / shell.name
+            shutil.copyfile(shell, tool)
             tool.chmod(0o755)
-            # argv[0] stays 'sleep': a multicall coreutils (rust-coreutils) picks its tool by name.
-            proc = subprocess.Popen(['sleep', '30'], executable=str(tool))
+            proc = subprocess.Popen([shell.name, '-c', 'echo ready; read line; exit 0'], executable=str(tool),
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE)
             try:
+                # Replace the file only once the copy is running and blocked on stdin.
+                self.assertEqual(proc.stdout.readline(), b'ready\n')
                 download_tool.download('https://example.test/tool', io.BytesIO(b'new binary'), tool)
                 self.assertEqual(tool.read_bytes(), b'new binary')
                 self.assertTrue(tool.stat().st_mode & 0o100)
                 self.assertIsNone(proc.poll())
             finally:
-                proc.terminate()
-                proc.wait()
+                proc.stdin.close()
+                proc.stdout.close()
+                proc.wait(10)
+            self.assertEqual(proc.returncode, 0)  # it ran to the end on the replaced file
 
     def test_interrupted_download_preserves_installed_tool_and_removes_temp(self):
         from tools import download_tool

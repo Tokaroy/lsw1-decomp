@@ -166,6 +166,13 @@ commits touching its inputs since it ran.
   helpers, and #116 a return type on the line above the name.
 - `Text file busy` on the shared `wibo` appeared in six sessions between 2026-10-31 and
   2026-11-04. Downloads have replaced the binary atomically since; no later session hit it.
+- `AtomicToolDownload.test_replaces_running_executable_without_text_file_busy` failed
+  intermittently on CI (run 46745446135). The child printed `coreutils: unknown program 'tool'`:
+  rust-coreutils dispatches on the kernel's exec path, not argv[0], so the copied `sleep` named
+  `tool` always exited, and the test passed only when `poll()` ran first. The stand-in is now
+  a shell copy under its own name that reports `ready` before the file is replaced and exits 0
+  afterwards. No retry was added: 60/60 local passes, and an in-place write still fails it
+  with `Text file busy`.
 - Rate limits stopped about ten sessions mid-task. This is outside the repository; short
   scoped threads and the audit in gap 2 limit what a stopped session can strand.
 - Code-identical functions fail `--strict-symbols` on string-literal addresses
