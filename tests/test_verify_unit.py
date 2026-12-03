@@ -266,6 +266,17 @@ class VerifyUnitTests(unittest.TestCase):
                 cmp.verify_data(func, Report('test'))
                 self.assertTrue(cmp.mappings['b'].startswith(expected), cmp.mappings)
 
+    def test_only_proves_the_named_sections(self):
+        objects = [(0, 8, 'a'), (8, 0x20, 'b')]
+        target, mine = self.bss_elf(0x28, objects), self.bss_elf(0x28, objects)
+        ranges = {'.bss': (0x2000, 0x2028), '.data': (0x3000, 0x3010)}
+        # The unit's .data range has no compiled section: the whole unit is unproved.
+        self.assertIsNone(prove_unit(target, mine, ranges, Symbols(), Retail(b'')))
+        self.assertEqual(prove_unit(target, mine, ranges, Symbols(), Retail(b''), only=['.bss']),
+                         {'.bss': 0x2000})
+        # A requested section without a split range refuses rather than passing vacuously.
+        self.assertIsNone(prove_unit(target, mine, ranges, Symbols(), Retail(b''), only=['.sbss']))
+
     def test_bss_gap_symbols_are_accepted_only_as_alignment_padding(self):
         mine = self.bss_elf(0x28, [(0, 0xc, 'a'), (0x10, 0x18, 'b')])
         ok = self.bss_elf(0x28, [(0, 0xc, 'a'), (0xc, 4, 'gap_04_0000200C_bss'), (0x10, 0x18, 'b')])

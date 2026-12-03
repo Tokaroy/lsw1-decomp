@@ -565,8 +565,24 @@ follows `config/GL5E4F/ldscript.ld`, which gathers `*(.bss)` and `*(.sbss)` in
 object link order (only `ai.o`'s `.sbss` is pinned first). A unit's split ranges
 must therefore appear in the same order as its `.text`; the verifier's offset
 and linked-address checks detect any reordering by ProDG. Unclaimed ranges become `gap_*`/`auto_*_bss` units, and
-the same size, offset, relocation and image checks apply. Game BSS is not
-promoted yet.
+the same size, offset, relocation and image checks apply.
+
+Game BSS (25 units since 2026-12-03) follows these ProDG rules; `tools/bss_promote.py`
+applies them:
+
+- Every object is defined with `__attribute__((section(".bss")))`. GNU as places `.lcomm`
+  statics after explicit section contents, and ProDG sends objects of 8 bytes or less to
+  `.sbss`. An explicit section avoids both and keeps declaration order.
+- ProDG emits a variable first declared earlier in the file first. The definitions
+  therefore replace the first file-scope `extern` of their symbols, and are not appended
+  after it.
+- A symbol another unit also reads is global. `-fno-common` gives the same layout.
+- Unreferenced statics are kept.
+- objdiff counts a unit's `.bss` before its `.text` is complete, matching objects by name
+  only, so `verify_unit.py UNIT --sections .bss` is the gate.
+- A unit's range is one contiguous block: shared or unnamed runs between its own runs are
+  its too. A run that another unit alone names ends the block, and what is left becomes
+  dtk gap units.
 
 The DOL uses the existing `ProDG/3.9.3/ngcld.exe` through
 `tools/run_prodg_link.py`, with `config/GL5E4F/ldscript.ld`. This fixes MWLD's
