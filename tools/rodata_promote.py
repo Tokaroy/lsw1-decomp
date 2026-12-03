@@ -24,6 +24,23 @@ best (docs/strict_only_promotion.md):
         fell against OLD_REPORT, every source function of UNIT strict-verifies, and the newly
         counted functions with their bytes. `--markdown` prints the PR evidence block. Exit
         status 1 on any failed gate.
+
+    python3 tools/rodata_promote.py place UNIT [FN ...] [--write] [--rounds N]
+        Apply literal-placement edits from retail evidence until the functions (default:
+        every strict-passing function below 100%) reach 100%: split an `unk_*` placeholder
+        at a function's retail pool and move the function (with its declarations) there,
+        define a `.rodata` label over its stub or placeholder, add a dead initializer so
+        the float pool follows retail's order, force <=8-byte constants out of `.sdata2`,
+        and merge an interior label nobody spells into its outer symbol. A candidate is
+        kept only if no function's score falls. Exit 0 when every target reaches 100%.
+        Run the gate afterwards (tools/rodata_place.py).
+
+    python3 tools/rodata_promote.py words UNIT [LO HI] [--runs]
+        Retail and built `.rodata` words side by side (offsets in hex), or `--runs` for the
+        differing word runs.
+
+    python3 tools/rodata_promote.py objdiff UNIT [FN]
+        The unit's functions below 100%, or one function's compact objdiff.
 """
 from __future__ import annotations
 
@@ -1206,7 +1223,29 @@ def main(argv=None) -> int:
     p.add_argument("unit")
     p.add_argument("--base", type=Path, required=True, help="report.json saved before the change")
     p.add_argument("--markdown", action="store_true")
+    p = sub.add_parser("place", help="loop literal-placement repairs until the functions count")
+    p.add_argument("unit")
+    p.add_argument("functions", nargs="*", help="targets (default: the unit's strict-only functions)")
+    p.add_argument("--write", action="store_true", help="keep the repairs (default: report, then restore)")
+    p.add_argument("--rounds", type=int, default=12)
+    p = sub.add_parser("words", help="retail vs built .rodata word by word, with referencing functions")
+    p.add_argument("unit")
+    p.add_argument("lo", nargs="?", type=lambda x: int(x, 16), help="section offset (hex)")
+    p.add_argument("hi", nargs="?", type=lambda x: int(x, 16))
+    p.add_argument("--runs", action="store_true", help="only the differing runs (word-level diff)")
+    p = sub.add_parser("objdiff", help="the unit's functions below 100%%, or one function's compact diff")
+    p.add_argument("unit")
+    p.add_argument("function", nargs="?")
     args = ap.parse_args(argv)
+
+    if args.cmd in ("place", "words", "objdiff"):
+        import rodata_place as rpl
+        if args.cmd == "place":
+            return rpl.place(args.unit, args.functions, args.write, args.rounds)
+        rows = (rpl.objdiff_rows(args.unit, args.function) if args.cmd == "objdiff" else
+                rpl.word_runs(args.unit) if args.runs else rpl.word_rows(args.unit, args.lo, args.hi))
+        print("\n".join(rows))
+        return 0
 
     if args.cmd == "boundaries":
         rows = boundary_rows()

@@ -296,6 +296,14 @@ agrees with no relocation hint. A printable run shorter than eight characters st
 label: that is the classifier's float case (0.9f reads as `?fff`). A `.double` whose
 bytes carve as a string stays a label too. Tests: `tests/test_sweep_literals.py`.
 
+**Automatic placement (2026-12-03).** `rodata_promote.py place UNIT` applies the literal
+placement edits of the hand-matched promotions: placeholder split and function move, label
+definition over a stub, dead initializer for pool order, `.sdata2` to `.rodata`, and the
+interior-label merge. It replays ngc_mtl (#399), cut (#397) and podrace_5 (#395) from their
+parents with 0 hand edits (3, 5 and 1 hunks before), and each gates exit 0
+([metrics](workflow_metrics.md#automatic-literal-placement)). Tests:
+`tests/test_rodata_place.py`.
+
 **nustring order (2026-11-30).** The referenced prefix is file-scope, not definition
 order of the later functions. `__FILE__` and `NuHexStringToI: Invalid character` are
 0x54 bytes, then `fn_800077E8`'s pool (`0.0f`, `1.0f`, `-1.0f`, `10.0f`, and the

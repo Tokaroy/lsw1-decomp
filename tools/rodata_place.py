@@ -1,0 +1,640 @@
+#!/usr/bin/env python3
+"""Put a strict-only unit's literals at their retail `.rodata` offsets, from retail evidence.
+
+`rodata_promote.py place UNIT [FN...]` runs the loop the 2026-12-03 promotions did by hand
+(#395, #397, #399). Each round it builds the unit's object, reads objdiff's per-function
+percent, and tries these repairs for every target function still below 100%:
+
+    move      the function's retail pool starts inside an `unk_ADDR` placeholder: split the
+              placeholder there, define the function (with the declarations right before it)
+              between the halves, and trim the words its own pool now supplies (ngc_mtl #399)
+    define    the function reads an `extern` label that lives in this unit's retail `.rodata`
+              and the source does not define it: define it at its retail position, from the
+              retail bytes, in place of the covering filler stub or placeholder words (cut #397)
+    order     the function's pool holds retail's values in another order: give the local that
+              first uses the value retail emits first a dead initializer at the top of the
+              body, which makes GCC create that constant first (cut #397, force #373)
+    sdata2    a const object of 8 bytes or less landed in `.sdata2`: keep it in `.rodata`
+    merge     retail names an interior address `lbl_Y` that the source reaches as `lbl_X+k`,
+              and no source file names `lbl_Y`: merge `lbl_Y` into `lbl_X` in symbols.txt
+              (podrace_5 #395)
+
+A repair is kept only when it compiles, no function of the unit loses objdiff percent, and a
+target function gains (or the unit's `.rodata` section score rises while targets hold). The
+loop stops when every target counts or a round keeps nothing. Without `--write` the source and
+symbols.txt are restored afterwards; the log says what would change. Acceptance stays
+`rodata_promote.py gate` after `bash build.sh`.
+
+`words UNIT [LO HI]` lists retail against built `.rodata` word by word with the functions that
+reference each word (`--runs`: only the differing runs). `objdiff UNIT [FN]` prints each
+function below 100% (or the compact diff of FN).
+"""
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import rodata_layout as rl  # noqa: E402
+
+ROOT, BUILD = rl.ROOT, rl.BUILD
+ATTR = ' __attribute__((section(".rodata")))'
+
+
+# --------------------------------------------------------------------------- objects
+
+def target_obj(unit: str) -> Path:
+    return BUILD / "obj" / f"{unit}.o"
+
+
+def built_obj(unit: str) -> Path:
+    return BUILD / "src" / f"{unit}.o"
+
+
+def compile_unit(unit: str) -> str | None:
+    """Rebuild the unit's object; the error text, or None when it compiled."""
+    p = subprocess.run(["ninja", str(built_obj(unit).relative_to(ROOT))], cwd=ROOT,
+                       capture_output=True, text=True)
+    return None if p.returncode == 0 else (p.stdout + p.stderr)[-2000:]
+
+
+def resplit() -> str | None:
+    """Regenerate the dtk target objects after a symbols.txt edit."""
+    p = subprocess.run(["ninja", "build/GL5E4F/config.json"], cwd=ROOT, capture_output=True, text=True)
+    return None if p.returncode == 0 else (p.stdout + p.stderr)[-2000:]
+
+
+def objdiff_unit_name(unit: str) -> str:
+    try:
+        units = json.loads((ROOT / "objdiff.json").read_text())["units"]
+    except (OSError, ValueError, KeyError):
+        return f"main/{unit}"
+    return next((u["name"] for u in units if u["name"].split("/", 1)[-1] == unit), f"main/{unit}")
+
+
+def scores(unit: str) -> dict[str, float]:
+    """objdiff's percent for every symbol of the built object (functions and `[.section-N]`)."""
+    import objdiff_compact as oc
+    cli = oc.cli_path()
+    if cli is None:
+        raise SystemExit("objdiff-cli not found (build/tools/objdiff-cli); run bash build.sh")
+    with tempfile.NamedTemporaryFile(suffix=".json") as tmp:
+        p = subprocess.run([str(cli), "diff", "-p", str(ROOT), "-u", objdiff_unit_name(unit),
+                            "-o", tmp.name, "--format", "json"], capture_output=True, text=True)
+        if p.returncode:
+            raise SystemExit(f"objdiff-cli diff failed: {(p.stderr or p.stdout).strip()[-400:]}")
+        data = json.loads(Path(tmp.name).read_text())
+    return {s["name"]: float(s["match_percent"]) for s in (data.get("right") or {}).get("symbols", [])
+            if s.get("match_percent") is not None}
+
+
+def rodata_bytes(path: Path) -> tuple[bytes, dict[int, list[str]]]:
+    """(the object's `.rodata`, offset -> symbol names defined there)."""
+    import verify_fn as vf
+    elf = vf.Elf(path)
+    ro = next((s for s in elf.sections if s.name == ".rodata"), None)
+    if ro is None:
+        return b"", {}
+    names: dict[int, list[str]] = {}
+    for s in elf.symbols:
+        if s.shndx == ro.index and s.name and s.sym_type != rl.STT_SECTION:
+            names.setdefault(s.value, []).append(s.name)
+    return elf.section_bytes(ro), names
+
+
+def function_relocs(path: Path, fn: str) -> list[tuple[int, int, str, int, int]]:
+    """FN's relocations: (offset in the function, type, symbol, addend, symbol section index)."""
+    import verify_fn as vf
+    elf = vf.Elf(path)
+    sym = elf.find_function(fn)
+    if sym is None:
+        return []
+    end = sym.value + elf.symbol_extent(sym)
+    out = []
+    for r in elf.relocs.get(sym.shndx, []):
+        if sym.value <= r.offset < end and r.sym < len(elf.symbols):
+            s = elf.symbols[r.sym]
+            name = s.name or elf.sections[s.shndx].name if s.shndx < len(elf.sections) else s.name
+            out.append(((r.offset - sym.value) & ~3, r.rtype, name, r.addend, s.shndx))
+    return sorted(out)
+
+
+# --------------------------------------------------------------------------- source model
+
+_HEX = r"[0-9A-Fa-f]"
+_PLACEHOLDER = re.compile(
+    rf"(?:/\* Retail \.rodata 0x{_HEX}+\.\.0x{_HEX}+[^*]*\*/\n)?"
+    rf"static const u32(?:{re.escape(ATTR)})? unk_(?P<addr>{_HEX}{{8}})\[(?P<n>\d+)\]"
+    rf"(?:{re.escape(ATTR)})? = \{{(?P<body>[^}}]*)\}};")
+_STUB = re.compile(
+    rf"(?:/\* Retail \.rodata 0x(?P<lo>{_HEX}+)\.\.0x(?P<hi>{_HEX}+)[^*]*\*/\n)?"
+    rf"static inline const char \*unk_(?P<addr>{_HEX}{{8}})_stub\(void\) \{{ return \"(?P<s>[^\"]*)\"; \}}")
+
+
+@dataclass
+class Placeholder:
+    start: int      # text span in the source
+    end: int
+    addr: int       # retail address of the first word
+    words: list[int]
+    stub: bool = False
+
+    @property
+    def size(self) -> int:
+        return len(self.words) * 4
+
+    @property
+    def hi(self) -> int:
+        return self.addr + self.size
+
+
+def _words(body: str) -> list[int]:
+    return [int(w.strip(), 0) for w in body.split(",") if w.strip()]
+
+
+def placeholders(src: str, retail: bytes = b"", base: int = 0) -> list[Placeholder]:
+    """Word placeholders and filler stubs, at the retail address their words sit at.
+
+    A placeholder's name can be 4 bytes off its words (an older generator named it after the
+    item it replaced); with RETAIL given, the address is moved to where its words match.
+    """
+    out = []
+    for m in _PLACEHOLDER.finditer(src):
+        words = _words(m["body"])
+        addr = int(m["addr"], 16)
+        if retail and words:
+            blob = b"".join(struct.pack(">I", w & 0xFFFFFFFF) for w in words)
+            for delta in (0, -4, 4, -8, 8):
+                off = addr + delta - base
+                if 0 <= off and retail[off:off + len(blob)] == blob:
+                    addr += delta
+                    break
+        out.append(Placeholder(m.start(), m.end(), addr, words))
+    for m in _STUB.finditer(src):
+        lo = int(m["lo"] or m["addr"], 16)
+        size = (int(m["hi"], 16) - lo) if m["hi"] else (len(m["s"]) + 4) & ~3
+        words = list(struct.unpack(f">{size // 4}I", retail[lo - base:lo - base + size])) \
+            if retail and 0 <= lo - base and lo - base + size <= len(retail) else [0] * (size // 4)
+        out.append(Placeholder(m.start(), m.end(), lo, words, stub=True))
+    return sorted(out, key=lambda p: p.start)
+
+
+def render_placeholder(addr: int, words: list[int]) -> str:
+    if not words:
+        return ""
+    fmt = lambda w: "0" if w == 0 else f"0x{w:08X}"  # noqa: E731
+    body = ",".join((" " if i % 8 else "\n    ") + fmt(w) for i, w in enumerate(words))
+    attr = ATTR if len(words) * 4 <= 8 else ""
+    return (f"/* Retail .rodata 0x{addr:08X}..0x{addr + len(words) * 4:08X} (stripped/unmatched pool). */\n"
+            f"static const u32{attr} unk_{addr:08X}[{len(words)}] = {{{body},\n}};")
+
+
+def split_placeholder(ph: Placeholder, lo: int, hi: int) -> tuple[str, str]:
+    """The placeholder's words before LO and from HI on, each rendered (empty when none)."""
+    a = (lo - ph.addr) // 4
+    b = (hi - ph.addr + 3) // 4
+    head = render_placeholder(ph.addr, ph.words[:max(a, 0)])
+    tail = render_placeholder(ph.addr + b * 4, ph.words[b:]) if b < len(ph.words) else ""
+    return head, tail
+
+
+def function_group(src: str, fn: str) -> tuple[int, int, int] | None:
+    """(start of the declarations before FN, start of FN's definition, end) as text offsets.
+
+    The declarations are the non-definition chunks right before FN back to the previous
+    definition or placeholder; they travel with it (#399 moved its struct and externs).
+    """
+    import rodata_promote as rp
+    chunks = rp.split_chunks(src)
+    pos, starts = 0, []
+    for c in chunks:
+        starts.append(pos)
+        pos += len(c) + 1
+    idx = next((i for i, c in enumerate(chunks) if rp.definition_name(c) == fn), None)
+    if idx is None:
+        return None
+    k = idx
+    while k > 0:
+        prev = chunks[k - 1]
+        body = prev.strip()
+        if rp.definition_name(prev) or _PLACEHOLDER.search(prev) or _STUB.search(prev) \
+                or body.startswith("#") or (body and not re.match(r"(extern|struct|union|typedef|enum|/\*|//)", body)):
+            break
+        k -= 1
+    return starts[k], starts[idx], starts[idx] + len(chunks[idx])
+
+
+# --------------------------------------------------------------------------- unit state
+
+@dataclass
+class State:
+    unit: str
+    base: int
+    end: int
+    retail: bytes
+    retail_names: dict[int, list[str]]
+    symbols: dict[str, tuple[str, int]]
+
+
+def load_state(unit: str) -> State:
+    ranges = rl.split_ranges(unit)
+    if ".rodata" not in ranges:
+        raise SystemExit(f"{unit}: no .rodata range in splits.txt")
+    base, end = ranges[".rodata"][:2]
+    data, names = rodata_bytes(target_obj(unit))
+    return State(unit, base, end, data, names, rl._symbol_sections())
+
+
+def retail_pool(st: State, fn: str, path: Path | None = None, base: int | None = None) -> list[tuple[int, int]]:
+    """FN's literal loads into the unit's `.rodata`: sorted unique (offset, width)."""
+    per_fn, _ = rl.object_refs(path or target_obj(st.unit), st.base if base is None else base, st.symbols)
+    return sorted({(a - st.base, w) for a, w in per_fn.get(fn, []) if st.base <= a < st.end})
+
+
+# --------------------------------------------------------------------------- repairs
+
+def repair_move(st: State, src: str, fn: str) -> list[tuple[str, str]]:
+    pool = retail_pool(st, fn)
+    if not pool:
+        return []
+    first = pool[0][0] + st.base
+    ph = next((p for p in placeholders(src, st.retail, st.base) if p.addr <= first < p.hi and not p.stub), None)
+    grp = function_group(src, fn)
+    if ph is None or grp is None:
+        return []
+    out = []
+    for label, lo in (("with its declarations", grp[0]), ("definition only", grp[1])):
+        lo, mid, hi = lo, grp[1], grp[2]
+        moved = src[lo:hi].strip("\n")
+        rest = src[:lo] + src[hi:]
+        shift = (hi - lo) if lo < ph.start else 0
+        if lo < ph.end and hi > ph.start:
+            continue
+        head, tail = split_placeholder(ph, first, first)
+        piece = "\n\n".join(p for p in (head, moved, tail) if p)
+        text = rest[:ph.start - shift] + piece + rest[ph.end - shift:]
+        out.append((f"move {fn} ({label}) into unk_{ph.addr:08X} at 0x{first:08X}", text))
+    return out
+
+
+def trim_after_move(st: State, src: str, addr: int) -> str | None:
+    """After a move, drop the words of the placeholder at ADDR that the moved pool now supplies."""
+    _, names = rodata_bytes(built_obj(st.unit))
+    want = f"unk_{addr:08X}"
+    built = next((off for off, ns in names.items() if want in ns), None)
+    if built is None:
+        return None
+    extra = built - (addr - st.base)
+    if extra <= 0 or extra % 4:
+        return None
+    ph = next((p for p in placeholders(src) if p.addr == addr and not p.stub), None)
+    if ph is None:
+        return None
+    _, tail = split_placeholder(ph, addr, addr + extra)
+    return src[:ph.start] + tail + src[ph.end:]
+
+
+
+
+def _value_text(ctype: str, raw: bytes) -> str | None:
+    import rodata_promote as rp
+    ctype = ctype.replace("const", "").strip()
+    if ctype in ("char", "u8", "s8"):
+        n = rl._string_at(raw, 0)
+        if raw[n:n + 1] != b"\0":
+            return None
+        return rl._c_string(raw[:n])
+    if ctype in ("f32", "float") and len(raw) % 4 == 0:
+        vals = [rp.float_literal(raw[i:i + 4]) for i in range(0, len(raw), 4)]
+        return None if None in vals else "{ " + ", ".join(vals) + " }"
+    if ctype in ("f64", "double") and len(raw) % 8 == 0:
+        vals = [rp.float_literal(raw[i:i + 8]) for i in range(0, len(raw), 8)]
+        return None if None in vals else "{ " + ", ".join(vals) + " }"
+    if ctype in ("u32", "s32", "int", "unsigned int") and len(raw) % 4 == 0:
+        return "{ " + ", ".join(f"0x{w:08X}" for w in struct.unpack(f">{len(raw) // 4}I", raw)) + " }"
+    return None
+
+
+def _symbol_size(name: str) -> int | None:
+    m = re.search(rf"^{re.escape(name)} = \.rodata:0x{_HEX}+;.*size:0x({_HEX}+)", rl.SYMBOLS.read_text(), re.M)
+    return int(m[1], 16) if m else None
+
+
+def repair_define(st: State, src: str) -> list[tuple[str, str]]:
+    """Define the unit's own `.rodata` labels that a stub or placeholder stands in for.
+
+    A filler stub (`unk_ADDR_stub`, an 8-byte "~pNNNNN" string) sized for a 4-byte item shifts
+    every later pool (cut #397: `lbl_801ACAFC` before `fn_8011EC88`'s pool). Each extern label of
+    this unit's range that the source reads but does not define is defined at its retail
+    position from the retail bytes; a stub is replaced whole. A stub with no label becomes
+    the retail words of its first 4 or 8 bytes.
+    """
+    out = []
+    phs = placeholders(src, st.retail, st.base)
+    covered = set()
+    for m in re.finditer(r"^extern\s+(const\s+)?(?P<type>[\w ]+?)\s+(?P<name>\w+)\s*(?P<arr>\[\w*\])?\s*;", src, re.M):
+        name = m["name"]
+        sec, addr = st.symbols.get(name, (None, 0))
+        if sec != ".rodata" or not st.base <= addr < st.end:
+            continue
+        if re.search(rf"^(?!extern)[^\n;(]*\b{re.escape(name)}\s*(\[\w*\])?\s*(__attribute__\S*\s*)?=", src, re.M):
+            continue  # already defined here
+        size = _symbol_size(name)
+        if size is None:
+            continue
+        raw = st.retail[addr - st.base:addr - st.base + size]
+        value = _value_text(m["type"], raw)
+        if value is None:
+            continue
+        span = (size + 3) & ~3
+        ph = next((p for p in phs if p.addr <= addr and addr + span <= p.hi), None)
+        if ph is None:
+            continue
+        covered.add(ph.start)
+        is_str = value.startswith('"')
+        array = bool(m["arr"]) or is_str
+        decl = f"const {m['type'].strip()} {name}{'[]' if array else ''}{ATTR} = " \
+               f"{value if array or not value.startswith('{') else value[2:-2]};"
+        head, tail = ("", "") if ph.stub else split_placeholder(ph, addr, addr + span)
+        if ph.stub and addr != ph.addr:
+            continue
+        piece = "\n\n".join(p for p in (head, decl, tail) if p)
+        text = src[:ph.start] + piece + src[ph.end:]
+        if not m[1]:
+            text = text.replace(m[0], m[0].replace("extern ", "extern const ", 1), 1)
+        out.append((f"define {name} at 0x{addr:08X} from retail bytes", text))
+    for ph in phs:
+        if not ph.stub or ph.start in covered:
+            continue
+        for size in sorted({4, 8} & {4, 8, ph.size}):
+            off = ph.addr - st.base
+            words = list(struct.unpack(f">{size // 4}I", st.retail[off:off + size]))
+            text = src[:ph.start] + render_placeholder(ph.addr, words) + src[ph.end:]
+            out.append((f"replace stub unk_{ph.addr:08X}_stub with {size} retail bytes", text))
+    return out
+
+
+def _body_span(src: str, fn: str) -> tuple[int, int] | None:
+    grp = function_group(src, fn)
+    if grp is None:
+        return None
+    open_ = src.index("{", grp[1])
+    return open_ + 1, grp[2]
+
+
+def repair_order(st: State, src: str, fn: str) -> list[tuple[str, str]]:
+    """Dead initializers that make GCC create FN's pool constants in retail order."""
+    import rodata_promote as rp
+    r = [(o, w) for o, w in retail_pool(st, fn) if w == 4]
+    b_pool = rl.object_refs(built_obj(st.unit), st.base, st.symbols)[0].get(fn, [])
+    data, _ = rodata_bytes(built_obj(st.unit))
+    b = sorted({(a - st.base, w) for a, w in b_pool if w == 4 and 0 <= a - st.base < len(data)})
+    rv = [st.retail[o:o + 4] for o, _ in r]
+    bv = [data[o:o + 4] for o, _ in b]
+    if sorted(rv) != sorted(bv) or rv == bv:
+        return []
+    j = next(i for i, (x, y) in enumerate(zip(rv, bv)) if x != y)
+    lit = rp.float_literal(rv[j])
+    span = _body_span(src, fn)
+    if lit is None or span is None:
+        return []
+    lo, hi = span
+    body = src[lo:hi]
+    for spelled in re.findall(r"(?<![\w.])-?\d+\.\d*(?:e[-+]?\d+)?f\b", body):
+        if struct.pack(">f", float(spelled[:-1])) == rv[j]:
+            lit = spelled
+            break
+    first_line = re.search(r"\n([ \t]+)\S", body)
+    indent = first_line[1] if first_line else "    "
+    out = []
+    # a local declared in a nested block with an initializer: hoist it with the literal
+    for m in re.finditer(rf"^(?P<ind>[ \t]+)f32 (?P<name>\w+) = (?P<expr>[^;]+);", body, re.M):
+        if len(m["ind"]) <= len(indent) or re.search(rf"^\s+f32\b[^;]*\b{m['name']}\b", body[:m.start()], re.M):
+            continue
+        new = body[:m.start()] + f"{m['ind']}{m['name']} = {m['expr']};" + body[m.end():]
+        new = f"\n{indent}f32 {m['name']} = {lit};\n" + (new if new.startswith("\n") else "\n" + new)
+        out.append((f"order {fn}: hoist {m['name']} with a dead {lit}", src[:lo] + new + src[hi:]))
+    # a top-level local without an initializer
+    for m in re.finditer(rf"^{indent}f32 (?P<name>\w+);", body, re.M):
+        new = body[:m.start()] + f"{indent}f32 {m['name']} = {lit};" + body[m.end():]
+        out.append((f"order {fn}: dead {lit} initializer on {m['name']}", src[:lo] + new + src[hi:]))
+    return out
+
+
+def repair_sdata2(st: State, src: str) -> list[tuple[str, str]]:
+    import verify_fn as vf
+    elf = vf.Elf(built_obj(st.unit))
+    sd = next((s for s in elf.sections if s.name == ".sdata2"), None)
+    if sd is None:
+        return []
+    names = {s.name for s in elf.symbols if s.shndx == sd.index and s.name}
+    text, done = src, []
+    for name in sorted(names):
+        if not (name.startswith("unk_") or st.symbols.get(name, ("",))[0] == ".rodata"):
+            continue
+        m = re.search(rf"^((?:static )?const [\w ]+?\b{re.escape(name)}\s*(?:\[\w*\])*)(\s*=)", text, re.M)
+        if m and "section(" not in text[m.start():text.find(";", m.start())]:
+            text = text[:m.end(1)] + ATTR + text[m.end(1):]
+            done.append(name)
+    return [(f"keep {', '.join(done)} in .rodata (section attribute)", text)] if done else []
+
+
+def merge_candidates(st: State, fn: str) -> list[tuple[str, str, int]]:
+    """(Y, X, k): retail reaches `Y`, the build `X+k` at the same address, and no source names Y."""
+    t = function_relocs(target_obj(st.unit), fn)
+    b = function_relocs(built_obj(st.unit), fn)
+    if [x[:2] for x in t] != [x[:2] for x in b]:
+        return []
+    out = []
+    for (_, _, ty, ta, _), (_, _, by, ba, _) in zip(t, b):
+        if ty == by or ty not in st.symbols or by not in st.symbols:
+            continue
+        (ts, taddr), (bs, baddr) = st.symbols[ty], st.symbols[by]
+        if ts != bs or taddr + ta != baddr + ba or taddr <= baddr:
+            continue
+        hit = subprocess.run(["grep", "-rlw", "--include=*.c", "--include=*.h", ty, "src", "include"],
+                             cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if not hit and (ty, by, taddr - baddr) not in out:
+            out.append((ty, by, taddr - baddr))
+    return out
+
+
+def merged_symbols(text: str, inner: str, outer: str) -> str | None:
+    lines = text.split("\n")
+    pat = lambda n: re.compile(rf"^{re.escape(n)} = (\.\w+):0x({_HEX}+);(.*)$")  # noqa: E731
+    i = next((k for k, ln in enumerate(lines) if pat(outer).match(ln)), None)
+    j = next((k for k, ln in enumerate(lines) if pat(inner).match(ln)), None)
+    if i is None or j is None:
+        return None
+    mo, mi = pat(outer).match(lines[i]), pat(inner).match(lines[j])
+    so, si = re.search(r"size:0x([0-9A-Fa-f]+)", mo[3]), re.search(r"size:0x([0-9A-Fa-f]+)", mi[3])
+    if not so or not si:
+        return None
+    a, b = int(mo[2], 16), int(mi[2], 16)
+    size = max(a + int(so[1], 16), b + int(si[1], 16)) - a
+    lines[i] = lines[i].replace(f"size:0x{so[1]}", f"size:0x{size:X}", 1)
+    del lines[j]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- loop
+
+def _accepts(before: dict[str, float], after: dict[str, float], targets: list[str]) -> bool:
+    for n, v in before.items():
+        if not n.startswith("[") and after.get(n, 0.0) < v - 1e-6:
+            return False
+    t0 = sum(before.get(n, 0.0) for n in targets)
+    t1 = sum(after.get(n, 0.0) for n in targets)
+    if t1 > t0 + 1e-6:
+        return True
+    ro0 = max((v for n, v in before.items() if n.startswith("[.rodata")), default=0.0)
+    ro1 = max((v for n, v in after.items() if n.startswith("[.rodata")), default=0.0)
+    return abs(t1 - t0) <= 1e-6 and ro1 > ro0 + 1e-6
+
+
+def default_targets(unit: str, cur: dict[str, float]) -> list[str]:
+    """Functions below 100% that already pass strict verification (the strict-only ones)."""
+    import rodata_promote as rp
+    below = [n for n, v in cur.items() if not n.startswith("[") and v < 100.0]
+    return [n for n, r in rp.strict_results(unit, below).items() if r == "MATCH"]
+
+
+def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -> int:
+    import rodata_promote as rp
+    path = rp.source_path(unit)
+    orig_src, orig_syms = path.read_text(), rl.SYMBOLS.read_text()
+    err = compile_unit(unit)
+    if err:
+        log(f"error: {unit} does not compile:\n{err}")
+        return 1
+    st = load_state(unit)
+    cur = scores(unit)
+    targets = fns or default_targets(unit, cur)
+    log(f"{unit}: targets " + (", ".join(f"{n} {cur.get(n, 0):.3f}%" for n in targets) or "none"))
+    kept: list[str] = []
+    syms_changed = False
+    try:
+        for _ in range(rounds):
+            todo = [n for n in targets if cur.get(n, 0.0) < 100.0]
+            if not todo:
+                break
+            progress = False
+            for fn in todo:
+                src = path.read_text()
+                cands = repair_move(st, src, fn) + repair_order(st, src, fn)
+                cands += repair_define(st, src) + repair_sdata2(st, src)
+                for label, text in cands:
+                    path.write_text(text)
+                    if compile_unit(unit):
+                        path.write_text(src)
+                        log(f"  no   {label}: does not compile")
+                        continue
+                    if label.startswith("move "):
+                        addr = int(label.rsplit("0x", 1)[1], 16)
+                        trimmed = trim_after_move(st, text, addr)
+                        if trimmed and trimmed != text:
+                            path.write_text(trimmed)
+                            if compile_unit(unit):
+                                path.write_text(text)
+                                compile_unit(unit)
+                    new = scores(unit)
+                    if _accepts(cur, new, targets):
+                        log(f"  keep {label}: " + ", ".join(f"{n} {cur.get(n, 0):.3f} -> {new.get(n, 0):.3f}"
+                                                           for n in targets if new.get(n) != cur.get(n)))
+                        cur, progress = new, True
+                        kept.append(label)
+                        break
+                    path.write_text(src)
+                    compile_unit(unit)
+                    log(f"  no   {label}: no gain or a function fell")
+                if progress:
+                    break
+                for inner, outer, k in merge_candidates(st, fn):
+                    sym_text = rl.SYMBOLS.read_text()
+                    merged = merged_symbols(sym_text, inner, outer)
+                    if merged is None:
+                        continue
+                    rl.SYMBOLS.write_text(merged)
+                    err = resplit() or compile_unit(unit)
+                    new = scores(unit) if not err else {}
+                    label = f"merge {inner} into {outer} (+0x{k:X}) in symbols.txt"
+                    if not err and _accepts(cur, new, targets):
+                        log(f"  keep {label}: {fn} {cur.get(fn, 0):.3f} -> {new.get(fn, 0):.3f}")
+                        cur, progress, syms_changed = new, True, True
+                        kept.append(label)
+                        st = load_state(unit)
+                        break
+                    rl.SYMBOLS.write_text(sym_text)
+                    resplit()
+                    log(f"  no   {label}")
+                if progress:
+                    break
+            if not progress:
+                break
+    finally:
+        if not write:
+            path.write_text(orig_src)
+            if rl.SYMBOLS.read_text() != orig_syms:
+                rl.SYMBOLS.write_text(orig_syms)
+                resplit()
+            compile_unit(unit)
+    left = [n for n in targets if cur.get(n, 0.0) < 100.0]
+    log(f"kept {len(kept)} repairs; {len(targets) - len(left)}/{len(targets)} targets at 100%"
+        + (f"; below: {', '.join(f'{n} {cur.get(n, 0):.3f}%' for n in left)}" if left else ""))
+    if write and kept:
+        log(f"wrote {path.relative_to(ROOT)}" + (" and config/GL5E4F/symbols.txt" if syms_changed else "")
+            + f"; next: bash build.sh && python3 tools/rodata_promote.py gate {unit} --base BEFORE.json")
+    return 0 if not left else 2
+
+
+# --------------------------------------------------------------------------- inspection
+
+def word_rows(unit: str, lo: int | None = None, hi: int | None = None) -> list[str]:
+    """Retail and built `.rodata` word by word, with the names and referencing functions."""
+    st = load_state(unit)
+    built, bnames = rodata_bytes(built_obj(unit))
+
+    def refs(path):
+        per_fn, _ = rl.object_refs(path, st.base, st.symbols)
+        m: dict[int, set[str]] = {}
+        for f, lst in per_fn.items():
+            for a, _ in lst:
+                m.setdefault((a - st.base) & ~3, set()).add(f)
+        return m
+
+    rr, br = refs(target_obj(unit)), refs(built_obj(unit))
+    lo = 0 if lo is None else lo
+    hi = max(len(st.retail), len(built)) if hi is None else hi
+    rows = []
+    for o in range(lo & ~3, hi, 4):
+        rw, bw = st.retail[o:o + 4].hex(), built[o:o + 4].hex()
+        lab = lambda names, refs_: (",".join(names.get(o, []))[:28] + " " + ",".join(sorted(refs_.get(o, ())))[:40]).strip()  # noqa: E731
+        rows.append(f"+0x{o:04X} {'  ' if rw == bw else '!='} R {rw:8} {lab(st.retail_names, rr):58} | B {bw:8} {lab(bnames, br)}")
+    return rows
+
+
+def word_runs(unit: str) -> list[str]:
+    st = load_state(unit)
+    built, _ = rodata_bytes(built_obj(unit))
+    w = lambda d: [d[i:i + 4] for i in range(0, len(d), 4)]  # noqa: E731
+    sm = difflib.SequenceMatcher(None, w(st.retail), w(built), autojunk=False)
+    return [f"{op:8} retail +0x{a1 * 4:04X}..+0x{a2 * 4:04X}  built +0x{b1 * 4:04X}..+0x{b2 * 4:04X}  "
+            f"r={st.retail[a1 * 4:a2 * 4][:16].hex()} b={built[b1 * 4:b2 * 4][:16].hex()}"
+            for op, a1, a2, b1, b2 in sm.get_opcodes() if op != "equal"]
+
+
+def objdiff_rows(unit: str, fn: str | None = None) -> list[str]:
+    if fn:
+        import objdiff_compact as oc
+        payload, err = oc.load_diff(target_obj(unit), built_obj(unit))
+        return [err] if err else oc.format_summary(oc.summarize(payload, fn)).splitlines()
+    cur = scores(unit)
+    return [f"{v:8.3f}%  {n}" for n, v in sorted(cur.items(), key=lambda x: x[1]) if v < 100.0]

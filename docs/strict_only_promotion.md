@@ -65,6 +65,16 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
    strings and its float pool goes in a function-scope `static const char[]` at the end of
    the body. Iterate with `python3 tools/rodata_layout.py diff UNIT` until the functions you
    want sit at retail offsets.
+
+   Then run `python3 tools/rodata_promote.py place UNIT [FN...] --write`. It applies the
+   placement edits that the hand-matched promotions needed: it splits an `unk_*` placeholder at
+   a function's retail pool and moves the function and its declarations there (#399). It
+   defines a `.rodata` label over its stub with the retail bytes and gives a local a dead
+   initializer so the float pool follows retail order (#397). It also forces constants of
+   8 bytes or less out of `.sdata2` and merges an interior label that no source spells into
+   its outer symbol (#395). It keeps a candidate only when no function's score falls,
+   rebuilds and repeats. It exits 0 when every target reaches 100%. `rodata_promote.py
+   words UNIT [LO HI] [--runs]` and `objdiff UNIT [FN]` show what remains.
 6. **Symbols.** A string symbol sized over several strings makes strict verification
    report "MATCH (unverified references)". Shrink it to the string's own size, add
    `data:string`, and add a symbol for each following string.

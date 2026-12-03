@@ -254,6 +254,23 @@ path-loader score is not a matching regression. None is accepted source, and
 memory aliasing remains a manual review obligation. See
 [gap 29](workflow_gaps.md#29-automatic-ordering-crossed-dependencies).
 
+## Automatic literal placement
+
+`rodata_promote.py place` replays three hand-matched strict-only promotions from their
+parent commits. Each replay reverts the PR's `src` and `config` changes, builds, runs
+`place --write`, rebuilds and gates against the parent report.
+
+| Unit (PR) | Hand-edited hunks in the PR → `place` | Gate | Newly counted |
+|---|---|---|---|
+| ngc_mtl (#399) | 3 → **0** | exit 0 | 228 B |
+| cut (#397) | 5 → **0** | exit 0 | 920 B |
+| podrace_5 (#395) | 1 → **0** | exit 0 | 536 B |
+
+`place` itself takes 1–11 s per unit, about 40 ms per candidate (a 0.15 s unit compile and a
+24 ms objdiff). The podrace_5 run also reports the parked alias function `fn_8014D7C8` as
+below 100% (exit 2), as #395 left it. See
+[gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value
