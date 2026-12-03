@@ -2,6 +2,10 @@
 #include "numath/VuMath.h"
 #include "numath/numath.h"
 
+/* Retail pools -1.0f and 1.0f ahead of the camera-setup pool (0.0f, 0.5f, ...); as
+ * literals GCC would emit 1.0f after 0.5f, so the inlines name the retail words. */
+extern const f32 lbl_801907D4[], lbl_801907D8[];
+
 typedef union {
     void* ptr;
     u32 addr;
@@ -375,7 +379,7 @@ static inline void portal_projection_clip(struct nucam_s* cam)
     depth = farclip - nearclip;
     lbl_801B17B8._00 = x;
     lbl_801B17B8._11 = y;
-    lbl_801B17B8._23 = 1.0f;
+    lbl_801B17B8._23 = lbl_801907D8[0];
     lbl_801B17B8._22 = (farclip + nearclip) / depth;
     lbl_801B17B8._32 = (farclip * -2.0f * nearclip) / depth;
 }
@@ -402,7 +406,7 @@ static inline void portal_projection_scissor(struct nucam_s* cam)
     depth = farclip - nearclip;
     lbl_8020D7D8._00 = x;
     lbl_8020D7D8._11 = y;
-    lbl_8020D7D8._23 = 1.0f;
+    lbl_8020D7D8._23 = lbl_801907D8[0];
     lbl_8020D7D8._22 = (farclip + nearclip) / depth;
     lbl_8020D7D8._32 = (farclip * -2.0f * nearclip) / depth;
 }
@@ -437,6 +441,8 @@ static inline void portal_fix_axes(struct numtx_s* m)
 
 
 
+/* Retail .rodata 0x801907D4..0x801907DC: -1.0f, 1.0f (see lbl_801907D4 above). */
+static const u32 __attribute__((section(".rodata"))) unk_801907D4[2] = { 0xBF800000, 0x3F800000 };
 /* Historical symbol: camera setup (NuCameraSet in the donors). */
 void NuAnimCurveSetApplyBlendToJoint2(struct nucam_s* cam, s32 fast)
 {
@@ -453,7 +459,7 @@ void NuAnimCurveSetApplyBlendToJoint2(struct nucam_s* cam, s32 fast)
         NuVec4MtxTransformVU0x4(&lbl_801B1638, &lbl_80313268.scale);
     } else {
         reflect = lbl_801B0F08;
-        reflect._11 = -1.0f;
+        reflect._11 = lbl_801907D4[0];
         fn_8000E6B0(&inverse, &lbl_80313268.mtx);
         fn_8000E6B0(&reflect_inverse, &lbl_803142D4);
         lbl_801B1638 = reflect_inverse;
@@ -496,7 +502,7 @@ void NuAnimCurveSetApplyBlendToJoint2(struct nucam_s* cam, s32 fast)
         lbl_801B1878._33 = zero;
         lbl_801B1878._13 = -lbl_801B1878._12;
         x = portal_plane_x(cam);
-        one = 1.0f;
+        one = lbl_801907D8[0];
         inv = one / NuFsqrt(x * x + one);
         lbl_801B1878._10 = zero;
         lbl_801B1878._30 = zero;
