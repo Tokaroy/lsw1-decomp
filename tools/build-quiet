@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Keep the full retail build output available for diagnosis.
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build
+log=$(mktemp "$PWD/build/retail-XXXXXX.log")
+if bash build.sh >"$log" 2>&1; then
+    printf 'Retail build passed. Log: %s\n' "$log"
+else
+    status=$?
+    printf 'Retail build failed (exit %s). Log: %s\n' "$status" "$log" >&2
+    if ! grep -im1 -A3 -E 'fatal error|error:|^FAILED:|^Missing |mismatch|Traceback' "$log" >&2; then
+        tail -n 4 "$log" >&2
+    fi
+    exit "$status"
+fi

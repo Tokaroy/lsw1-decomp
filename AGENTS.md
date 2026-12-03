@@ -5,6 +5,14 @@ Matching decompilation of LEGO Star Wars: The Video Game (2005), GameCube
 `tools/prodg_cc.py`; the Dolphin SDK uses Nintendo CodeWarrior **GC/1.2.5n**
 from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not transfer.
 
+## Commands
+
+- Retail build and progress report: `tools/build-quiet`. Use the printed log path for full output.
+- Fast Python syntax check: `python3 -m compileall -q configure.py tools tests`. Check patch whitespace with `git diff --check`.
+- One test file: `python3 -m unittest discover -s tests -p test_dol_compare.py`.
+- Game sources live in `src/`, matching tools in `tools/`, tests in `tests/` and retail splits and symbols in `config/GL5E4F/`.
+- For scoped checks and CI requirements see [development workflow](docs/development_workflow.md#checks).
+
 ## Task routing
 
 - Run `python3 tools/kickoff.py` first: it reports checkout, sweep and sibling-worktree state
@@ -19,8 +27,6 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
   Go off plan only when Ellie asks, when a tooling fix unlocks more plan bytes than the item,
   or when Dolphin runtime evidence is asked for or needed to settle an ambiguity; state the
   off-plan choice and its reason in the PR. Revise the plan file when `tools/plan.py` says so.
-  Unattended runs follow [strategy](docs/strategy.md#unattended-runs): a plateau is parked and
-  the run moves on to the next function or item, for about an hour, never quitting after one.
   [Workflow gaps](docs/workflow_gaps.md) ranks the known tooling and process gaps.
 - **Improve the workflow as you go.** Fix drafting, m2c, sweep and search tools when
   that unlocks matches more effectively than hand-editing each function. Preserve
@@ -30,19 +36,7 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
   each one's before → after number. Children follow the
   [matching brief](docs/sprint_workflow.md#matching-brief).
 - [Sprint tools](docs/sprint_workflow.md) cover target selection, ownership detection,
-  queue accounting and verification. Choose scope and search effort for the task;
-  T3 owns orchestration and continuation. **Keep child concurrency small**: Claude and
-  Codex here run on $20/month plans with tight short-window/session limits, so parent
-  agents must not launch large bursts of children at once. Start with 1 child per
-  provider, wait for a verified checkpoint before adding at most one more (cap at
-  1–2 concurrent children per provider unless Ellie explicitly asks otherwise), and
-  stop launches on that provider at the first rate-limit error.
-- **Pick models by the work.** Before launching children, run `agent-usage warnings` once
-  and avoid any provider or model it names. Plan items and hand-matching go to Codex
-  (`codex-pool`, sol medium) or Claude Sonnet; keep Opus or high effort for dead ends
-  and tooling design. Gemini Neon (`antigravity`) can take a plan item, one child at a
-  time, with its claimed matches re-verified before merge; Argon only gets near-mechanical
-  work (copy an exact upstream source, compile, verify).
+  queue accounting and verification.
 - Matching: follow the [quickstart](docs/matching_quickstart.md) for bootstrap,
   target selection, scoring and handoff, and [C matching](docs/code_matching_workflow.md)
   for strict verification and promotion. SDK work uses [SDK import](docs/sdk_import.md#importing-a-unit-quickly).
@@ -61,14 +55,11 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
   on the desktop if none is running; `dolphin.py screenshot` shows the screen. Reach a level with
   `dolphin.py warp` once the user allows driving this session; otherwise ask for the
   state or Gecko code per [Dolphin runtime](docs/dolphin_runtime.md#asking-the-user).
-  Dumps and traces stay local. Unattended runs never ask for runtime evidence: they settle
-  the ambiguity statically, or keep the generic type or field and move on.
+  Dumps and traces stay local.
 - Gameplay context: Ellie has speedrun LSW1 for 8 years and is the game's leading
   expert. Before guessing how something works in game (level flow, characters,
   abilities, enemies, objects, triggers, menus, glitches), ask her a short,
-  self-contained question in an interactive session. Unattended runs never ask Ellie
-  anything and never hand work back to her: a byte match needs no names, so they keep
-  the `fn_`/`unk` name, name only what static evidence supports, and keep matching.
+  self-contained question. Keep generic names where the evidence is incomplete.
   Engine internals nobody plays around (particle system, renderer, memory layout)
   are for static and runtime evidence instead. Her answers guide names and types;
   target assembly still decides them.
@@ -78,8 +69,8 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
 - Configuration/splits: [build configuration](docs/build_config.md).
   Setup and the documentation index: [README](README.md).
 - Checks and completion: [development workflow](docs/development_workflow.md#checks).
-  Run `bash build.sh` for splits, configuration, compiler wiring, candidate sources
-  or reports, then `python3 tools/matching_progress.py`. Docs-only work needs link,
+  Run `tools/build-quiet` for splits, configuration, compiler wiring, candidate sources
+  or reports. Docs-only work needs link,
   content-preservation and `git diff --check` validation; required current-head CI
   still gates merge. Retain the [matching evidence](docs/development_workflow.md#matching-evidence) in PRs.
 
