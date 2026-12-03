@@ -835,6 +835,9 @@ Fn801034C4Entry *fn_800D9878(s32);
 void fn_800D875C(s32, s32);
 
 s32 PauseMenu_HandleEntry1(const char *);
+extern const char lbl_801A9668[];
+extern const char lbl_801A967C[];
+extern const char lbl_801A9688[];
 
 void fn_800AB428(s32, s32, s32);
 
@@ -2584,10 +2587,10 @@ s32 fn_800E652C(void *arg0) {
     return 0;
 }
 
-/* Retail .rodata 0x801A8E08..0x801A8E38 (stripped/unmatched pool). */
-static const u32 unk_801A8E08[12] = {
-    0x7F7FFFFF, 0, 0x49F42400, 0x3F19999A, 0x40400000, 0x3F000000, 0x3EAA7EFA, 0x3F800000,
-    0x40000000, 0xC0000000, 0x3FC00000, 0,
+/* Retail .rodata 0x801A8E04..0x801A8E34 (stripped/unmatched pool). */
+static const u32 unk_801A8E04[12] = {
+    0x41000000, 0x7F7FFFFF, 0, 0x49F42400, 0x3F19999A, 0x40400000, 0x3F000000, 0x3EAA7EFA,
+    0x3F800000, 0x40000000, 0xC0000000, 0x3FC00000,
 };
 
 s32 ResetCode(u8 *obj)
@@ -3176,9 +3179,9 @@ void fn_800EC0A0(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A9030..0x801A9048 (stripped/unmatched pool). */
-static const u32 unk_801A9030[6] = {
-    0x3E4CCCCD, 0x3F800000, 0, 0, 0x43300000, 0x80000000,
+/* Retail .rodata 0x801A9030..0x801A9038 (stripped/unmatched pool). */
+static const u32 __attribute__((section(".rodata"))) unk_801A9030[2] = {
+    0x3E4CCCCD, 0x3F800000,
 };
 
 void fn_800EC1C8(void *arg0, void *arg1) {
@@ -3449,12 +3452,13 @@ set_row_result:
     return result;
 }
 
-/* Retail .rodata 0x801A9060..0x801A90E0 (stripped/unmatched pool). */
-static const u32 unk_801A9060[32] = {
-    0x47000000, 0x3C23D70A, 0x43340000, 0, 0x43300000, 0x80000000, 0, 0,
-    0x40000000, 0x3DCCCCCD, 0x4CBEBC20, 0, 0, 0x4CBEBC20, 0, 0x5342445F,
-    0x41726D55, 0x70000000, 0x53616265, 0x724F6E00, 0x5342445F, 0x41726D4F, 0x75740000, 0x4A67426C,
-    0x61737444, 0, 0x53616265, 0x724F6666, 0, 0x4A67426C, 0x61737448, 0,
+/* Retail .rodata 0x801A9050..0x801A90E0 (stripped/unmatched pool). */
+static const u32 unk_801A9050[36] = {
+    0x46800000, 0x3F800000, 0x47800000, 0x3BA3D70A, 0x47000000, 0x3C23D70A, 0x43340000, 0,
+    0x43300000, 0x80000000, 0, 0, 0x40000000, 0x3DCCCCCD, 0x4CBEBC20, 0,
+    0, 0x4CBEBC20, 0, 0x5342445F, 0x41726D55, 0x70000000, 0x53616265, 0x724F6E00,
+    0x5342445F, 0x41726D4F, 0x75740000, 0x4A67426C, 0x61737444, 0, 0x53616265, 0x724F6666,
+    0, 0x4A67426C, 0x61737448, 0,
 };
 
 void fn_800ED214(void *arg0) {
@@ -4511,12 +4515,6 @@ void ZapCode(u8 *actor, s32 pressed)
     }
 }
 
-/* Retail .rodata 0x801A9558..0x801A9560 (4/8B pool gap). */
-static inline const char *unk_801A9558_stub(void) { return "~p00015"; }
-
-/* Retail .rodata 0x801A955C..0x801A9564 (4/8B pool gap). */
-static inline const char *unk_801A955C_stub(void) { return "~p00016"; }
-
 void fn_800FA720(u8 *actor, s32 enabled)
 {
     u8 *state = ZIP_P(actor);
@@ -4537,7 +4535,7 @@ void fn_800FA720(u8 *actor, s32 enabled)
                     ZIP_P(actor)[0x7BA] = 1;
                     flagState = ZIP_P(actor);
                     *(s32 *)(flagState + 0x7B0) |= 0x08000000;
-                    fn_8006DCD4(lbl_801A9554, actor + 0x90);
+                    fn_8006DCD4("JgRocket", actor + 0x90);
                 }
             }
             timerState = ZIP_P(actor);
@@ -4668,10 +4666,10 @@ void InterfaceCode(u8 *actor, s32 enabled, s32 lockType)
     }
 }
 
-/* Retail .rodata 0x801A956C..0x801A95A4 (stripped/unmatched pool). */
-static const u32 unk_801A956C[14] = {
-    0x4CBEBC20, 0, 0x54433134, 0x5F564C41, 0, 0x52324432, 0x5F564C41, 0,
-    0x54433134, 0x5F564C4E, 0, 0, 0x3DCCCCCD, 0x3F000000,
+/* Retail .rodata 0x801A9568..0x801A95A4 (stripped/unmatched pool). */
+static const u32 unk_801A9568[15] = {
+    0x3E800000, 0x4CBEBC20, 0, 0x54433134, 0x5F564C41, 0, 0x52324432, 0x5F564C41,
+    0, 0x54433134, 0x5F564C4E, 0, 0, 0x3DCCCCCD, 0x3F000000,
 };
 
 void fn_800FAE64(u8 *actor, s32 enabled)
@@ -5120,16 +5118,6 @@ void fn_800FC1BC(u8 *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A9624..0x801A9630 (stripped/unmatched pool). */
-static const u32 unk_801A9624[3] = {
-    0x5F426F6F, 0x73746572, 0,
-};
-
-/* Retail .rodata 0x801A962C..0x801A963C (stripped/unmatched pool). */
-static const u32 unk_801A962C[4] = {
-    0, 0x3DCCCCCD, 0x3F000000, 0x3F800000,
-};
-
 void fn_800FC39C(void *arg0) {
     u8 *p = arg0;
 
@@ -5143,7 +5131,7 @@ void fn_800FC39C(void *arg0) {
         *(f32 *)(*(u8 **)(p + 0xEEC) + 0x708) = lbl_80409874;
         *(f32 *)(*(u8 **)(p + 0xEEC) + 0x774) = 1.0f;
         if (*(s32 *)(*(u8 **)(p + 0xEEC) + 0x7B0) >= 0) {
-            fn_8006DCD4(lbl_801A9620, p + 0x90);
+            fn_8006DCD4("PodX_Booster", p + 0x90);
             *(u32 *)(*(u8 **)(p + 0xEEC) + 0x7B0) |= 0x80000000;
         }
     } else {
@@ -5159,6 +5147,11 @@ void fn_800FC39C(void *arg0) {
         NewRumble(**(s32 **)(*(u8 **)(p + 0xEEC) + 0x61C), *(f32 *)(*(u8 **)(p + 0xEEC) + 0x708) - 1.0f);
     }
 }
+
+/* Retail .rodata 0x801A9640..0x801A964C (stripped/unmatched pool). */
+static const u32 unk_801A9640[3] = {
+    0, 0x49F42400, 0x3E800000,
+};
 
 void fn_800FC4F4(void *arg0)
 {
@@ -5222,11 +5215,12 @@ void fn_800FCC00(void *arg0)
   }
 }
 
-/* Retail .rodata 0x801A9650..0x801A9698 (stripped/unmatched pool). */
-static const u32 unk_801A9650[18] = {
+
+/* Retail .rodata 0x801A9650..0x801A9694 (stripped/unmatched pool). */
+static const u32 unk_801A9650[17] = {
     0, 0x41000000, 0, 0x4A675468, 0x72757374, 0, 0x4772765F, 0x47756172,
     0x64576561, 0x706F6E4C, 0x70000000, 0x53616265, 0x724C6F6F, 0x70420000, 0x53616265, 0x724C6F6F,
-    0x704A0000, 0,
+    0x704A0000,
 };
 
 void Move_JEDI(u8 *arg0) {
@@ -5503,10 +5497,10 @@ void Move_JEDI(u8 *arg0) {
     fn_800FC1BC(arg0);
 }
 
-/* Retail .rodata 0x801A96A0..0x801A96D0 (stripped/unmatched pool). */
-static const u32 unk_801A96A0[12] = {
-    0x72427265, 0x61746865, 0x4C700000, 0x47726965, 0x76537069, 0x6E426C6F, 0x636B0000, 0,
-    0x49F42400, 0x3E800000, 0, 0x41000000,
+/* Retail .rodata 0x801A969C..0x801A96D0 (stripped/unmatched pool). */
+static const u32 unk_801A969C[13] = {
+    0x56616465, 0x72427265, 0x61746865, 0x4C700000, 0x47726965, 0x76537069, 0x6E426C6F, 0x636B0000,
+    0, 0x49F42400, 0x3E800000, 0, 0x41000000,
 };
 
 void fn_800FDDF4(u8 *arg0) {
@@ -5599,11 +5593,11 @@ void fn_800FDDF4(u8 *arg0) {
         (*(s32 *)((u8 *)lbl_80409410 + 0x19C) != 9 || *(s8 *)(arg0 + 0x284) != -1)) {
         s32 sfx;
         if (*(s16 *)(arg0 + 0x1074) == 0x71) {
-            sfx = PauseMenu_HandleEntry1("Grv_GuardWeaponLp");
+            sfx = PauseMenu_HandleEntry1(lbl_801A9668);
         } else if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 4) {
-            sfx = PauseMenu_HandleEntry1("SaberLoopB");
+            sfx = PauseMenu_HandleEntry1(lbl_801A967C);
         } else {
-            sfx = PauseMenu_HandleEntry1("SaberLoopJ");
+            sfx = PauseMenu_HandleEntry1(lbl_801A9688);
         }
         fn_8006DE88(sfx, arg0 + 0x90, *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6BC));
     }
@@ -5698,6 +5692,11 @@ void fn_800FE40C(void *arg0) {
     }
     (*(f32 *)((s8 *)(temp_r10) + (0x778))) = (f32) lbl_801A96F4[0];
 }
+
+/* Retail .rodata 0x801A96EC..0x801A9708 (stripped/unmatched pool). */
+static const u32 unk_801A96EC[7] = {
+    0, 0x41000000, 0, 0x52324432, 0x30310000, 0, 0x41000000,
+};
 
 void Move_ASTROMECH(u8 *actor)
 {
@@ -6422,24 +6421,26 @@ void fn_80100218(u8 *actor)
     if ((*(u8 **)(actor + 0xEEC))[0x7DF] == 0x19) {
         *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x714) = *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x714) - lbl_80408E9C;
         refreshedMotion = *(u8 **)(actor + 0xEEC);
-        zero = lbl_801A97C8[0];
         timer19 = *(f32 *)(refreshedMotion + 0x714);
-        if (timer19 <= zero) {
+        if (timer19 <= lbl_801A97C8[0]) {
             ((s8 *)refreshedMotion)[0x7DF] = -1;
         }
     }
     motion = *(u8 **)(actor + 0xEEC);
     if (motion[0x7DF] == 0x26) {
         timer26 = *(f32 *)(motion + 0x714);
-        if (timer26 > 0.0f) {
-            *(f32 *)(motion + 0x714) = timer26 - lbl_80408E9C;
-        }
+        zero = lbl_801A97C8[0];
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
         remainingMotion = *(u8 **)(actor + 0xEEC);
         remaining = *(f32 *)(remainingMotion + 0x714);
-        if (remaining <= 0.0f && actor[0x285] != 0) {
+        if (remaining <= zero && actor[0x285] != 0) {
             ((s8 *)remainingMotion)[0x7DF] = -1;
-            *(f32 *)(actor + 0x78) = 0.0f;
-            *(f32 *)(actor + 0x80) = 0.0f;
+            *(f32 *)(actor + 0x78) = zero;
+            *(f32 *)(actor + 0x80) = zero;
         }
     }
     ForcedBackCode(actor);
@@ -6478,21 +6479,21 @@ void PodCollisionCode(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A9730..0x801A98B8 (stripped/unmatched pool). */
-static const u32 unk_801A9730[98] = {
-    0x76650000, 0x3E800000, 0x3F800000, 0x3F000000, 0, 0, 0x41000000, 0,
-    0, 0x41000000, 0, 0, 0x41000000, 0, 0x3F000000, 0x446F675F,
-    0x4A656469, 0x53744669, 0x67687465, 0x72456E67, 0x4C700000, 0x46696768, 0x74657245, 0x6E67696E,
-    0x65000000, 0, 0x3E99999A, 0x3E800000, 0x3F800000, 0x3C23D70A, 0x40000000, 0,
-    0x41000000, 0, 0, 0x41000000, 0, 0x41000000, 0, 0x53746170,
-    0x456E674C, 0x70000000, 0x3F800000, 0x3F12F1AA, 0xBF12F1AA, 0x3F000000, 0x506F6458, 0x5F456E67,
-    0x416E616B, 0x696E5F4C, 0x70000000, 0x506F6458, 0x5F456E67, 0x53656275, 0x6C62615F, 0x4C700000,
-    0x506F6458, 0x5F456E67, 0x47656E65, 0x72696331, 0x5F4C7000, 0x506F6458, 0x5F456E67, 0x47656E65,
-    0x72696332, 0x5F4C7000, 0x506F6458, 0x5F456E67, 0x47656E65, 0x72696333, 0x5F4C7000, 0x40800000,
-    0x3F000000, 0x3F800000, 0x46800000, 0x41000000, 0, 0xBDCCCCCD, 0x40A00000, 0x40400000,
-    0x3CCCCCCD, 0x40C00000, 0x42C00000, 0x3F8CCCCD, 0x40000000, 0x3FC00000, 0x3F333333, 0x41F00000,
-    0x3F800000, 0, 0x4B616164, 0x75426172, 0x6B000000, 0x4B616164, 0x7547726F, 0x776C0000,
-    0, 0x41000000,
+/* Retail .rodata 0x801A971C..0x801A98B8 (stripped/unmatched pool). */
+static const u32 unk_801A971C[103] = {
+    0, 0x52325468, 0x72757374, 0, 0x52324D6F, 0x76650000, 0x3E800000, 0x3F800000,
+    0x3F000000, 0, 0, 0x41000000, 0, 0, 0x41000000, 0,
+    0, 0x41000000, 0, 0x3F000000, 0x446F675F, 0x4A656469, 0x53744669, 0x67687465,
+    0x72456E67, 0x4C700000, 0x46696768, 0x74657245, 0x6E67696E, 0x65000000, 0, 0x3E99999A,
+    0x3E800000, 0x3F800000, 0x3C23D70A, 0x40000000, 0, 0x41000000, 0, 0,
+    0x41000000, 0, 0x41000000, 0, 0x53746170, 0x456E674C, 0x70000000, 0x3F800000,
+    0x3F12F1AA, 0xBF12F1AA, 0x3F000000, 0x506F6458, 0x5F456E67, 0x416E616B, 0x696E5F4C, 0x70000000,
+    0x506F6458, 0x5F456E67, 0x53656275, 0x6C62615F, 0x4C700000, 0x506F6458, 0x5F456E67, 0x47656E65,
+    0x72696331, 0x5F4C7000, 0x506F6458, 0x5F456E67, 0x47656E65, 0x72696332, 0x5F4C7000, 0x506F6458,
+    0x5F456E67, 0x47656E65, 0x72696333, 0x5F4C7000, 0x40800000, 0x3F000000, 0x3F800000, 0x46800000,
+    0x41000000, 0, 0xBDCCCCCD, 0x40A00000, 0x40400000, 0x3CCCCCCD, 0x40C00000, 0x42C00000,
+    0x3F8CCCCD, 0x40000000, 0x3FC00000, 0x3F333333, 0x41F00000, 0x3F800000, 0, 0x4B616164,
+    0x75426172, 0x6B000000, 0x4B616164, 0x7547726F, 0x776C0000, 0, 0x41000000,
 };
 
 void Move_KAADU(u8 *actor)
@@ -6548,10 +6549,9 @@ void fn_80100E94(u8 *actor)
     UpdateMotionTimer(actor, 1);
 }
 
-/* Retail .rodata 0x801A98C0..0x801A98FC (stripped/unmatched pool). */
-static const u32 unk_801A98C0[15] = {
+/* Retail .rodata 0x801A98C0..0x801A98E0 (stripped/unmatched pool). */
+static const u32 unk_801A98C0[8] = {
     0x37800080, 0x3FC00000, 0, 0x41000000, 0x3ECCCCCD, 0, 0x3ECCCCCD, 0,
-    0x47435F47, 0x756E7368, 0x6970456E, 0x67696E65, 0x4C700000, 0x41000000, 0,
 };
 
 void Move_REPUBLICGUNSHIP(u8 *arg0) {
@@ -6613,7 +6613,7 @@ void Move_REPUBLICGUNSHIP(u8 *arg0) {
     timer_motion = *(u8 **)(arg0 + 0xEEC);
     pad = *(const volatile s32 **)(timer_motion + 0x61C);
     raw_held = pad[1];
-    zero = lbl_801A98F8[0];
+    zero = 0.0f;
     timer = *(f32 *)(timer_motion + 0x6E0);
     reset = 0.3f;
     raw_pressed = pad[2];
@@ -6745,6 +6745,11 @@ void fn_801016E8(u8 *actor)
     FallLandCode(actor);
 }
 
+/* Retail .rodata 0x801A991C..0x801A9934 (stripped/unmatched pool). */
+static const u32 unk_801A991C[6] = {
+    0, 0x41000000, 0, 0x41000000, 0, 0x41000000,
+};
+
 void fn_801018F4(u8 *actor)
 {
     u8 *motion;
@@ -6811,7 +6816,7 @@ void fn_801018F4(u8 *actor)
         if (magnitude > 0.0f) {
             thresholds = *(u8 **)(*(u8 **)(actor + 0x64) + 0x20);
             midpoint = (*(f32 *)(thresholds + 0x14) + *(f32 *)(thresholds + 0x18)) *
-                       lbl_801A9938[0];
+                       0.5f;
             if (magnitude <= midpoint) {
                 nextAnimation = motion[0x7B4];
                 if (nextAnimation != 0 || *(f32 *)(motion + 0x6BC) > 0.0f) {
@@ -6849,7 +6854,7 @@ updateTimer:
         *(f32 *)(incrementMotion + 0x778) += lbl_80408E9C;
         return;
     }
-    *(f32 *)(timerMotion + 0x778) = lbl_801A9934[0];
+    *(f32 *)(timerMotion + 0x778) = 0.0f;
 }
 
 void Move_GEONOSIAN(u8 *actor)
@@ -6879,9 +6884,9 @@ void Move_GEONOSIAN(u8 *actor)
     if ((*(u8 **)(actor + 0xEEC))[0x7CB] == 1) {
         gravity = lbl_804098B0;
     } else {
-        gravity = lbl_801A9948[0];
+        gravity = 0.0f;
     }
-    ApplyGravity((s32)actor, 0, 0, gravity, lbl_801A994C[0]);
+    ApplyGravity((s32)actor, 0, 0, gravity, 8.0f);
 
     motion = *(u8 **)(actor + 0xEEC);
     if (motion[0x7DF] == 0x19) {
@@ -6918,7 +6923,7 @@ void Move_GEONOSIAN(u8 *actor)
     }
     FallLandCode(actor);
     if ((*(u8 **)(actor + 0xEEC))[0x7CB] == 1) {
-        fn_8006DCD4(lbl_801A993C, actor + 0x90);
+        fn_8006DCD4((s32 *)"GeonWingsLp", actor + 0x90);
     }
 }
 
@@ -7079,10 +7084,10 @@ void fn_801025A8(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A993C..0x801A9978 (stripped/unmatched pool). */
-static const u32 unk_801A993C[15] = {
-    0x47656F6E, 0x57696E67, 0x734C7000, 0, 0x41000000, 0, 0, 0x41000000,
-    0, 0, 0x3E4CCCCD, 0, 0x3E4CCCCD, 0, 0,
+/* Retail .rodata 0x801A9950..0x801A9974 (stripped/unmatched pool). */
+static const u32 unk_801A9950[9] = {
+    0, 0, 0x41000000, 0, 0, 0x3E4CCCCD, 0, 0x3E4CCCCD,
+    0,
 };
 
 void fn_801026C4(u8 *actor)
@@ -7349,12 +7354,12 @@ void fn_80103590(void *arg0) {
     fn_800B00B8(MenuHeader, lbl_804097C0, lbl_801A99EC[0]);
 }
 
-/* Retail .rodata 0x801A9980..0x801A99F0 (stripped/unmatched pool). */
-static const u32 unk_801A9980[28] = {
-    0x6E44726F, 0x69644D6F, 0x76650000, 0, 0x41000000, 0, 0x4465785F, 0x57616974,
-    0x426F744D, 0x6F76654C, 0x70000000, 0x53774368, 0x61720000, 0, 0x40000000, 0x7F7FFFFF,
-    0x3EFAE147, 0x3F800000, 0x3F000000, 0xBDCCCCCD, 0x3ECCCCCD, 0x3E4CCCCD, 0x3DCCCCCD, 0x3A83126F,
-    0x3B03126F, 0, 0x3F34FDF4, 0,
+/* Retail .rodata 0x801A997C..0x801A99F0 (stripped/unmatched pool). */
+static const u32 unk_801A997C[29] = {
+    0x54726169, 0x6E44726F, 0x69644D6F, 0x76650000, 0, 0x41000000, 0, 0x4465785F,
+    0x57616974, 0x426F744D, 0x6F76654C, 0x70000000, 0x53774368, 0x61720000, 0, 0x40000000,
+    0x7F7FFFFF, 0x3EFAE147, 0x3F800000, 0x3F000000, 0xBDCCCCCD, 0x3ECCCCCD, 0x3E4CCCCD, 0x3DCCCCCD,
+    0x3A83126F, 0x3B03126F, 0, 0x3F34FDF4, 0,
 };
 
 void SetHeadTarget(void *arg0, void *arg1, s32 arg2, f32 base, f32 lo, f32 hi) {
@@ -7378,8 +7383,10 @@ void SetHeadTarget(void *arg0, void *arg1, s32 arg2, f32 base, f32 lo, f32 hi) {
     *(f32 *)((s8 *)arg0 + 0x1010) = 0.0f;
 }
 
-/* Retail .rodata 0x801A9A04..0x801A9A08 (4/8B pool gap). */
-static inline const char *unk_801A9A04_stub(void) { return "00X"; }
+/* Retail .rodata 0x801A9A04..0x801A9A08 (stripped/unmatched pool). */
+static const u32 __attribute__((section(".rodata"))) unk_801A9A04[1] = {
+    0x3F800000,
+};
 
 void fn_80103794(f32 *arg0, f32 *arg1, f32 *arg2) {
     f32 t[3];
@@ -7424,8 +7431,10 @@ void fn_8010388C(void *arg0, void *arg1, void *arg2, f32 farg0) {
     (*(f32 *)((s8 *)(arg0) + (8))) = (f32) ((((*(f32 *)((s8 *)(arg2) + (8))) - temp_f13_3) * var_f1) + temp_f13_3);
 }
 
-/* Retail .rodata 0x801A9A0C..0x801A9A10 (4/8B pool gap). */
-static inline const char *unk_801A9A0C_stub(void) { return "00Y"; }
+/* Retail .rodata 0x801A9A0C..0x801A9A10 (stripped/unmatched pool). */
+static const u32 __attribute__((section(".rodata"))) unk_801A9A0C[1] = {
+    0x3F800000,
+};
 
 f32 fn_801038E8(f32 a, f32 b, f32 t) {
     t *= lbl_80408E9C;
@@ -7531,9 +7540,9 @@ void fn_80103BC8(struct nuvec_s *out, struct nuvec_s *start,
     out->z = NuCosApprox(angle) * speed;
 }
 
-/* Retail .rodata 0x801A9A18..0x801A9A38 (stripped/unmatched pool). */
-static const u32 unk_801A9A18[8] = {
-    0, 0x3F800000, 0, 0x3F000000, 0, 0x3F000000, 0, 0,
+/* Retail .rodata 0x801A9A14..0x801A9A34 (stripped/unmatched pool). */
+static const u32 unk_801A9A14[8] = {
+    0, 0, 0x3F800000, 0, 0x3F000000, 0, 0x3F000000, 0,
 };
 
 void fn_80103D18(void) {
@@ -9222,99 +9231,6 @@ void *ObjectControllerCreate(void *pool, char *name)
 
 
 
-void fn_800FC72C(u8 *actor)
-{
-    f32 timer19;
-    f32 timer26;
-    f32 remaining;
-    f32 zero;
-    f32 gravity;
-    s32 buttons;
-    s32 held;
-    s32 mask10;
-    s32 held20;
-    s32 held40;
-    s32 mask80;
-    s32 mask40;
-    s32 mask20;
-    u8 *motion;
-    u8 *refreshedMotion;
-    u8 *remainingMotion;
-    u8 *inputMotion = *(u8 **)(actor + 0xEEC);
-    const struct NUOBSTACLEINPUT_s *pad = *(const struct NUOBSTACLEINPUT_s **)(inputMotion + 0x61C);
-
-    buttons = pad->pressed;
-    held = pad->held;
-    GetHeldInputMasks(held, &held20, &held40);
-    mask40 = buttons & 0x40;
-    mask20 = buttons & 0x20;
-    mask80 = buttons & 0x80;
-    mask10 = buttons & 0x10;
-
-    ResetCode(actor);
-    if (*(s16 *)(actor + 0x1074) == 7 && (*(u8 **)(actor + 0xEEC))[0x7CB] == 1) {
-        gravity = lbl_80409880;
-    } else {
-        gravity = lbl_801A9650[0];
-    }
-    ApplyGravity((s32)actor, 0, 0, gravity, lbl_801A9654[0]);
-
-    motion = *(u8 **)(actor + 0xEEC);
-    if (motion[0x7DF] == 0x19) {
-        *(f32 *)(motion + 0x714) -= lbl_80408E9C;
-        refreshedMotion = *(u8 **)(actor + 0xEEC);
-        zero = lbl_801A9650[0];
-        timer19 = *(f32 *)(refreshedMotion + 0x714);
-        if (timer19 <= zero) {
-            ((s8 *)refreshedMotion)[0x7DF] = -1;
-        }
-    }
-
-    motion = *(u8 **)(actor + 0xEEC);
-    if (motion[0x7DF] == 0x26) {
-        timer26 = *(f32 *)(motion + 0x714);
-        if (timer26 > 0.0f) {
-            *(f32 *)(motion + 0x714) = timer26 - lbl_80408E9C;
-        }
-        remainingMotion = *(u8 **)(actor + 0xEEC);
-        remaining = *(f32 *)(remainingMotion + 0x714);
-        if (remaining <= 0.0f && actor[0x285] != 0) {
-            ((s8 *)remainingMotion)[0x7DF] = -1;
-            *(f32 *)(actor + 0x78) = 0.0f;
-            *(f32 *)(actor + 0x80) = 0.0f;
-        }
-    }
-
-    ForcedBackCode(actor);
-    fn_800EC0A0(actor);
-    if (*(s16 *)(actor + 0x1074) == 7) {
-        fn_800EF000(actor, mask20, 0, 0);
-    } else {
-        fn_800ED648(actor, mask20, held20, 0, mask40, held40, -1);
-    }
-    if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x01000000) {
-        ZipUpCode(actor, mask80);
-    }
-    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
-        ForceCode(actor, 0, 0, -1, 0);
-    }
-    fn_800EFE7C(actor);
-    fn_800F01C4(actor);
-    fn_800ED214(actor);
-    fn_800F99D4(actor, mask40, mask80, 1, 1, 0);
-    if (*(s16 *)(actor + 0x1074) == 7) {
-        fn_800FA720(actor, mask10);
-    }
-    FallLandCode(actor);
-    actor[0x1083] = 0;
-    if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x100000) {
-        fn_800FBB08(actor);
-    } else {
-        fn_800FB6B0(actor);
-    }
-    fn_800FBF98(actor);
-    fn_800FC1BC(actor);
-}
 
 
 
@@ -9379,3 +9295,104 @@ void fn_80107BFC(u8 *scene, u8 *obstacle, const char *name)
         lbl_803EACC4[(s8)obstacle[0x70]] = 1;
     }
 }
+
+void fn_800FC72C(u8 *actor)
+{
+    f32 timer19;
+    f32 timer26;
+    f32 remaining;
+    f32 zero;
+    f32 gravity;
+    s32 buttons;
+    s32 held;
+    s32 mask10;
+    s32 held20;
+    s32 held40;
+    s32 mask80;
+    s32 mask40;
+    s32 mask20;
+    u8 *motion;
+    u8 *refreshedMotion;
+    u8 *remainingMotion;
+    u8 *inputMotion = *(u8 **)(actor + 0xEEC);
+    const struct NUOBSTACLEINPUT_s *pad = *(const struct NUOBSTACLEINPUT_s **)(inputMotion + 0x61C);
+
+    buttons = pad->pressed;
+    held = pad->held;
+    GetHeldInputMasks(held, &held20, &held40);
+    mask40 = buttons & 0x40;
+    mask20 = buttons & 0x20;
+    mask80 = buttons & 0x80;
+    mask10 = buttons & 0x10;
+
+    ResetCode(actor);
+    if (*(s16 *)(actor + 0x1074) == 7 && (*(u8 **)(actor + 0xEEC))[0x7CB] == 1) {
+        gravity = lbl_80409880;
+    } else {
+        gravity = lbl_801A9650[0];
+    }
+    ApplyGravity((s32)actor, 0, 0, gravity, lbl_801A9654[0]);
+
+    motion = *(u8 **)(actor + 0xEEC);
+    if (motion[0x7DF] == 0x19) {
+        *(f32 *)(motion + 0x714) -= lbl_80408E9C;
+        refreshedMotion = *(u8 **)(actor + 0xEEC);
+        timer19 = *(f32 *)(refreshedMotion + 0x714);
+        if (timer19 <= lbl_801A9650[0]) {
+            ((s8 *)refreshedMotion)[0x7DF] = -1;
+        }
+    }
+
+    motion = *(u8 **)(actor + 0xEEC);
+    if (motion[0x7DF] == 0x26) {
+        timer26 = *(f32 *)(motion + 0x714);
+        zero = lbl_801A9650[0];
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
+        remainingMotion = *(u8 **)(actor + 0xEEC);
+        remaining = *(f32 *)(remainingMotion + 0x714);
+        if (remaining <= zero && actor[0x285] != 0) {
+            ((s8 *)remainingMotion)[0x7DF] = -1;
+            *(f32 *)(actor + 0x78) = zero;
+            *(f32 *)(actor + 0x80) = zero;
+        }
+    }
+
+    ForcedBackCode(actor);
+    fn_800EC0A0(actor);
+    if (*(s16 *)(actor + 0x1074) == 7) {
+        fn_800EF000(actor, mask20, 0, 0);
+    } else {
+        fn_800ED648(actor, mask20, held20, 0, mask40, held40, -1);
+    }
+    if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x01000000) {
+        ZipUpCode(actor, mask80);
+    }
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    fn_800EFE7C(actor);
+    fn_800F01C4(actor);
+    fn_800ED214(actor);
+    fn_800F99D4(actor, mask40, mask80, 1, 1, 0);
+    if (*(s16 *)(actor + 0x1074) == 7) {
+        fn_800FA720(actor, mask10);
+    }
+    FallLandCode(actor);
+    actor[0x1083] = 0;
+    if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(actor);
+    } else {
+        fn_800FB6B0(actor);
+    }
+    fn_800FBF98(actor);
+    fn_800FC1BC(actor);
+}
+
+/* Retail .rodata 0x801A9CA4..0x801A9CA8 (stripped/unmatched pool). */
+static const u32 __attribute__((section(".rodata"))) unk_801A9CA4[1] = {
+    0x3F800000,
+};
