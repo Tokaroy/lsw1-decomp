@@ -59,7 +59,5 @@ s32 fn_80024DC8(char *name, u8 **buf)
     return fn_80033F30(p) + 1;
 }
 
-/* Unreferenced word between this file's strings and the VuMath.h stub strings. */
+/* Unreferenced word after this file's strings (the next TU, nurndr, opens with its VuMath.h copy). */
 static const u32 unk_8019140C[1] __attribute__((section(".rodata"))) = { 0 };
-
-#include "numath/VuMath.h"

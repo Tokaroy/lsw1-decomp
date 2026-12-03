@@ -47,7 +47,9 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
    `inline` (`order UNIT --inline FN... --write`). Then fix what it reports: define each
    one after all of its direct callers, and declare the prototypes in retail `.text` order.
    See [build configuration](build_config.md#deferred-inline-functions).
-5. **Literals and placeholders.** Use literals instead of `extern lbl_` pool labels.
+5. **Literals and placeholders.** Use literals instead of `extern lbl_` pool labels:
+   `python3 tools/rodata_promote.py literals UNIT --write` rewrites `lbl[0]` float and double
+   labels and bare string labels from the retail bytes, and lists the uses it left alone.
    Generate `static const unk_<ADDR>` placeholders for stripped and asm-only pools with
    `rodata_layout.py placeholders UNIT LO HI`. A string retail emits between a function's
    strings and its float pool goes in a function-scope `static const char[]` at the end of
@@ -103,9 +105,15 @@ The lane skips these units. Remove a row when its blocker is gone.
   the boundary is wrong. Never pad around it.
 - Code at 100% that refers to an asm-only function's pool still needs that pool's bytes as
   a placeholder at the asm function's position.
+- `order` hoists shared declarations (including `struct tag;` forward declarations) above
+  the first body before it moves bodies.
 - A split hoists shared declarations above the first body so `order` can move bodies. A
   `#define` used once moves with them: `va-ppc.h` needs its `_STDARG_H` define above the
   `#include`, or varargs functions fall from 100% to about 70%.
+- Retail can emit a file's strings before every function's pool (nurndr: the `nudlist_gen.h`
+  check, `__FILE__` and the stripped `NuRndrItem` messages). Named file-scope `static const char`
+  arrays at those positions reproduce it; shrink the covering `symbols.txt` label to each
+  string's size (with its NUL) so strict verification can check the reference.
 - A pool can still differ in order inside one function when GCC creates the constants in
   another order than retail. `NuAnimCurveSetApplyBlendToJoint2` (`nuportal_gen_3`) emits
   `1.0f` after `10430.378f`; retail has it right after `-1.0f`.

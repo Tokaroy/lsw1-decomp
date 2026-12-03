@@ -158,11 +158,11 @@ auto/nu3d/ngc/numtl.c:
 
 auto/nu3d/ngc/nutex.c:
 	.text       start:0x80024DB8 end:0x80024F0C
-	.rodata     start:0x801913B8 end:0x8019145C
+	.rodata     start:0x801913B8 end:0x80191410
 
 auto/nu3d/ngc/nurndr.c:
 	.text       start:0x80024F0C end:0x80027DC8
-	.rodata     start:0x8019145C end:0x80191628
+	.rodata     start:0x80191410 end:0x80191628
 
 auto/nu3d/ngc/nufont_ngc.c:
 	.text       start:0x80027DC8 end:0x80028138

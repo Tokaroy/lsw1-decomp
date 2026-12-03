@@ -151,6 +151,10 @@ def reorder(src: str, order: list[str], inline: set[str] = frozenset()) -> tuple
     definition after them; the run before the first definition stays in place. Definitions
     not in ORDER (static inline helpers) stay attached like any other chunk.
     """
+    defined = {definition_name(c) for c in split_chunks(src)} & set(order)
+    if defined:
+        # shared declarations after the first body go above it, so moved bodies see them
+        src = split_source(src, {n: 0 for n in defined}, 1)[0][0]
     chunks = split_chunks(src)
     names = [n if (n := definition_name(c)) in order else None for c in chunks]
     if not any(names):
@@ -395,6 +399,8 @@ def _chunk_kind(chunk: str, fn_names: set[str]) -> str:
             return "def"
         return "shared" if re.search(r"\binline\b", body[:body.index("{")]) else "def?"
     if body.startswith("#") or body.startswith("extern") or body.startswith("typedef"):
+        return "shared"
+    if re.match(r"(struct|union|enum)\s+\w+\s*;$", body):  # forward tag declaration
         return "shared"
     if re.match(r"(struct|union|enum)\b[^=]*\{.*\}\s*;$", body, re.S):
         return "shared"
@@ -642,6 +648,73 @@ def apply_split(plan: dict, write: bool) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- literals
+
+_EXTERN = re.compile(r"^[ \t]*extern[ \t]+(?:const[ \t]+)?(f32|float|f64|double|char|u8|s8|s32|u32)"
+                     r"[ \t]+(lbl_([0-9A-Fa-f]{8}))[ \t]*\[[ \t]*\w*[ \t]*\][ \t]*;[ \t]*\n", re.M)
+_FLOATS = {"f32": ">f", "float": ">f", "f64": ">d", "double": ">d"}
+
+
+def float_literal(raw: bytes) -> str | None:
+    """Shortest C literal that parses back to RAW (4 bytes: float, 8: double); None for NaN/inf."""
+    import math
+    import struct
+    fmt = ">f" if len(raw) == 4 else ">d"
+    v = struct.unpack(fmt, raw)[0]
+    if math.isnan(v) or math.isinf(v):
+        return None
+    for digits in range(1, 18):
+        text = f"{v:.{digits}g}"
+        if struct.pack(fmt, float(text)) == raw:
+            break
+    if "e" not in text and "." not in text:
+        text += ".0"
+    elif "e" in text and "." not in text.split("e")[0]:
+        mant, exp = text.split("e")
+        text = f"{mant}.0e{exp}"
+    return text + ("f" if len(raw) == 4 else "")
+
+
+def literal_rewrites(src: str, data: bytes, base: int) -> tuple[str, list[str]]:
+    """SRC with `extern` pool labels inside DATA (retail `.rodata` at BASE) replaced by literals.
+
+    `lbl[0]` of a float or double label becomes its value; a bare string label becomes the
+    string. A declaration goes once nothing else names the label. Other uses stay and are
+    reported, as is a label that holds neither a value nor a NUL-terminated string.
+    """
+    notes = []
+    for m in list(_EXTERN.finditer(src)):
+        ctype, name, addr = m[1], m[2], int(m[3], 16)
+        off = addr - base
+        if not 0 <= off < len(data):
+            continue
+        if ctype in _FLOATS:
+            size = 4 if _FLOATS[ctype] == ">f" else 8
+            lit = float_literal(data[off:off + size]) if off + size <= len(data) else None
+            if lit is None:
+                notes.append(f"{name}: no literal for {data[off:off + size].hex()}")
+                continue
+            src = re.sub(rf"\b{name}\s*\[\s*0\s*\]", lit, src)
+        else:
+            n = rl._string_at(data, off)
+            if not n:
+                notes.append(f"{name}: not a string at +0x{off:X}")
+                continue
+            lit = rl._c_string(data[off:off + n])
+            if ctype not in ("char", "u8", "s8"):
+                lit = f"({ctype} *){lit}"
+            decl = m[0]
+            parts = src.split(decl)
+            parts = [re.sub(rf"\b{name}\b(?!\s*\[)", lambda _: lit, p) for p in parts]
+            src = decl.join(parts)
+        uses = len(re.findall(rf"\b{name}\b", src)) - src.count(m[0])
+        if uses:
+            notes.append(f"{name}: {uses} other uses kept")
+        else:
+            src = src.replace(m[0], "")
+    return src, notes
+
+
 # --------------------------------------------------------------------------- gate
 
 def newly_counted(old: dict, new: dict) -> list[tuple[str, int]]:
@@ -754,6 +827,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("split", help="cut a multi-TU unit at its .rodata header copies")
     p.add_argument("unit")
     p.add_argument("--write", action="store_true", help="rewrite splits.txt, configure.py and the source")
+    p = sub.add_parser("literals", help="replace extern .rodata pool labels with literals")
+    p.add_argument("unit")
+    p.add_argument("--write", action="store_true")
     p = sub.add_parser("gate", help="DOL, regress, strict verify and counted bytes after a build")
     p.add_argument("unit")
     p.add_argument("--base", type=Path, required=True, help="report.json saved before the change")
@@ -788,6 +864,21 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "split":
         return apply_split(split_plan(args.unit), args.write)
+    if args.cmd == "literals":
+        import verify_fn as vf
+        start = rl.split_ranges(args.unit)[".rodata"][0]
+        elf = vf.Elf(rl.BUILD / "obj" / f"{args.unit}.o")
+        data = elf.section_bytes(next(s for s in elf.sections if s.name == ".rodata"))
+        path = source_path(args.unit)
+        src = path.read_text()
+        text, notes = literal_rewrites(src, data, start)
+        for n in notes:
+            print(f"  {n}")
+        print(f"{len(_EXTERN.findall(src)) - len(_EXTERN.findall(text))} extern labels replaced")
+        if args.write and text != src:
+            path.write_text(text)
+            print(f"wrote {path.relative_to(rl.ROOT)}")
+        return 0
     return gate(args.unit, args.base, args.markdown)
 
 

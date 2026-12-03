@@ -126,10 +126,35 @@ void b(void)
                          '    Object(Matching, "u.c"),\n    Object(NonMatching, "u_2.c"),\n')
 
 
-class GateTests(unittest.TestCase):
+class ScoreTests(unittest.TestCase):
     def test_function_scores(self):
         rep = {"units": [{"functions": [{"name": "f", "fuzzy_match_percent": 97.5}, {"name": "asm"}]}]}
         self.assertEqual(rp.function_scores(rep), {"f": 97.5, "asm": 0.0})
+
+
+class LiteralTests(unittest.TestCase):
+    def test_float_literal(self):
+        import struct
+        self.assertEqual(rp.float_literal(struct.pack(">f", 1.0)), "1.0f")
+        self.assertEqual(rp.float_literal(struct.pack(">f", 0.1)), "0.1f")
+        self.assertEqual(rp.float_literal(struct.pack(">d", 4503601774854144.0)), "4503601774854144.0")
+        self.assertEqual(rp.float_literal(struct.pack(">f", 1e30)), "1.0e+30f")
+        self.assertIsNone(rp.float_literal(struct.pack(">f", float("inf"))))
+
+    def test_literal_rewrites(self):
+        import struct
+        data = struct.pack(">f", 0.5) + b"hello\0\0\0" + struct.pack(">f", 2.0)
+        src = ("extern f32 lbl_80000000[];\nextern char lbl_80000004[];\nextern f32 lbl_8000000C[];\n"
+               "void f(void) { g(lbl_80000000[0], lbl_80000004); h(lbl_8000000C); }\n")
+        out, notes = rp.literal_rewrites(src, data, 0x80000000)
+        self.assertNotIn("lbl_80000000", out)
+        self.assertNotIn("lbl_80000004", out)
+        self.assertIn('g(0.5f, "hello")', out)
+        self.assertIn("extern f32 lbl_8000000C[];", out)
+        self.assertEqual(notes, ["lbl_8000000C: 1 other uses kept"])
+
+    def test_forward_tag_declaration_is_shared(self):
+        self.assertEqual(rp._chunk_kind("struct nuscene_s;\n", set()), "shared")
 
 
 if __name__ == "__main__":
