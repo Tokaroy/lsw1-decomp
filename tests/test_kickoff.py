@@ -133,6 +133,40 @@ class StalenessTests(unittest.TestCase):
         self.assertEqual(state["state"], "stale")
         self.assertIn("1 commit", state["why"])
 
+    def test_rerun_covers_only_the_changed_units(self):
+        # 2026-12-03: kickoff printed `sweep.py --apply`, a plan-only sweep that covered 0 targets.
+        meta = {"head": self.git("rev-parse", "HEAD"), "scope": "all"}
+        rows = [row("a", "u1", 4, 1, 2)]
+        self.assertEqual(ko.rerun_commands(ko.sweep_status(rows, meta, 1.0)), [])
+        self.commit("src/game/u3.c", "match")
+        self.commit("src/u1.c", "match")
+        state = ko.sweep_status(rows, meta, 1.0)
+        self.assertEqual(ko.rerun_commands(state), ["python3 tools/sweep.py --all --unit game/u3 --apply",
+                                                    "python3 tools/sweep.py --all --unit u1 --apply"])
+        self.commit("include/h.h", "type")
+        self.assertEqual(ko.rerun_commands(ko.sweep_status(rows, meta, 1.0)), ["python3 tools/sweep.py --all --apply"])
+        self.assertEqual(ko.rerun_commands(ko.sweep_status(None, None, None)), ["python3 tools/sweep.py --all --apply"])
+
+    def test_unit_sweep_clears_its_commits(self):
+        meta = {"head": self.git("rev-parse", "HEAD"), "scope": "all"}
+        rows = [row("a", "u1", 4, 1, 2)]
+        self.commit("src/u1.c", "match")
+        self.commit("src/u2.c", "match")
+        meta["units"] = {"u1": self.git("rev-parse", "HEAD")}
+        state = ko.sweep_status(rows, meta, 1.0)
+        self.assertIn("1 commit", state["why"])
+        self.assertEqual(ko.rerun_commands(state), ["python3 tools/sweep.py --all --unit u2 --apply"])
+        meta["units"]["u2"] = self.git("rev-parse", "HEAD")
+        self.assertEqual(ko.sweep_status(rows, meta, 1.0)["state"], "fresh")
+        self.commit("src/u1.c", "later")  # after the unit sweep: stale again
+        self.assertEqual(ko.sweep_status(rows, meta, 1.0)["state"], "stale")
+
+    def test_plan_scoped_full_sweep_is_stale(self):
+        meta = {"head": self.git("rev-parse", "HEAD"), "scope": "plan"}
+        state = ko.sweep_status([row("a", "u1", 4, 1, 2)], meta, 1.0)
+        self.assertEqual(state["state"], "stale")
+        self.assertEqual(ko.rerun_commands(state), ["python3 tools/sweep.py --all --apply"])
+
     def test_mtime_fallback_and_unknown_commit(self):
         rows = [row("a", "u1", 4, 1, 2)]
         self.assertEqual(ko.sweep_status(rows, None, 4e9)["state"], "fresh")

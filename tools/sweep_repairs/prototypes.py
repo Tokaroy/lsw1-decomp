@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import itertools
 import re
 import threading
@@ -150,6 +151,16 @@ def place_args(args: list[str], kinds: list[str] | None, params: list[str],
     return out, (cut, end)
 
 
+@functools.lru_cache(maxsize=32)
+def unit_protos(unit_text: str) -> tuple[dict[str, tuple[str, list[str]]], dict[str, list[str]]]:
+    """(each function's last reducible prototype, raw parameter lists) in UNIT_TEXT.
+
+    A sweep repairs every draft of a unit against the same text, so the parse is shared;
+    callers must not mutate the result. Sharing it took an all-hit `--all --unit
+    auto/game/obstacle_5 -j 1` sweep from 47 s to 28 s (2026-12-03)."""
+    return {n: p[-1][1] for n, p in find_protos(unit_text).items()}, raw_protos(unit_text)
+
+
 FN_ALIAS = re.compile(r"^#define (?P<fn>\w+) \(\((?P<ret>[^()]*?)\s*\(\*\)\((?P<params>[^()]*)\)\)(?P=fn)\)$")
 
 
@@ -161,8 +172,8 @@ def fix_prototypes(body: str, name: str, asm: str, unit_text: str, mac: bool = F
     if not m:
         return body
     head, code = body[:m.start()], body[m.start():]
-    unit = {n: p[-1][1] for n, p in find_protos(unit_text).items()}
-    repo, variadic, raw = repo_protos(), variadic_calls(asm), raw_protos(unit_text)
+    unit, raw = unit_protos(unit_text)
+    repo, variadic = repo_protos(), variadic_calls(asm)
     lines, arity, m2c_kinds = [], {}, {}
     for ln in head.splitlines():
         a = FN_ALIAS.match(ln)

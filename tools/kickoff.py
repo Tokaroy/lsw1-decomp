@@ -14,7 +14,8 @@ Recommendation: the plan's next item (`tools/plan.py`, config/plan.toml, docs/st
 the first free item in `plan.active_items()` order, which ranks items with a quick function
 (under QUICK_SIZE) first in any stage, then the parked-retry lane, then the remaining large
 work, current stage first. A missing sweep is rerun first; a stale one (a commit
-touched src/, include/ or the sweep tools since it ran) is rerun on the item's units. The lane
+touched src/, include/ or the sweep tools since it ran) is rerun on the item's units; the lane
+table prints the `--all` rerun that covers every stale target (`rerun_commands`). The lane
 figures (near misses, drafts, units, workflow blockers) are printed as off-plan context, with
 the lane the pre-plan rule would pick.
 
@@ -125,20 +126,46 @@ def load_sweep(directory: Path) -> tuple[list[dict] | None, dict | None, float |
     return rows, info, mtime
 
 
-def changed_commits(*rev_args: str) -> list[set[str]] | None:
-    """Paths each matching commit changed under the sweep inputs, newest first (None on error)."""
+def changed_commits(*rev_args: str) -> list[tuple[str, set[str]]] | None:
+    """(hash, paths it changed under the sweep inputs) per matching commit, newest first
+    (None on error)."""
     out = subprocess.run(["git", "log", "--format=%x00%H", "--name-only", *rev_args, "--", *SWEEP_INPUTS],
                          cwd=ROOT, capture_output=True, text=True)
     if out.returncode:
         return None
-    return [{l for l in chunk.splitlines()[1:] if l.strip()} for chunk in out.stdout.split("\0")[1:]]
+    commits = []
+    for chunk in out.stdout.split("\0")[1:]:
+        lines = [l for l in chunk.splitlines() if l.strip()]
+        commits.append((lines[0], set(lines[1:])))
+    return commits
 
 
-def commits_since(meta: dict | None, mtime: float | None, applied_sources: set[str] = frozenset()
-                  ) -> tuple[int | None, str]:
-    """Commits on HEAD touching the sweep inputs since the swept commit (meta.json), else since
-    results.json was written. A commit that changed only sources the sweep applied matches to
-    is its own output landing and does not count. (None, reason) when neither is known."""
+def unit_of_source(path: str) -> str | None:
+    """The unit a src/ C file holds (`src/<unit>.c`), or None for any other input."""
+    for ext in (".c", ".cpp"):
+        if path.startswith("src/") and path.endswith(ext):
+            return path[len("src/"):-len(ext)]
+    return None
+
+
+def _refreshed(commit: str, paths: set[str], units: dict[str, str]) -> bool:
+    """True when every path is a unit source an `--all --unit` sweep rescored after COMMIT."""
+    for path in paths:
+        unit = unit_of_source(path)
+        heads = [head for prefix, head in units.items() if unit and unit.startswith(prefix)]
+        if not any(subprocess.run(["git", "merge-base", "--is-ancestor", commit, head], cwd=ROOT,
+                                  capture_output=True).returncode == 0 for head in heads):
+            return False
+    return True
+
+
+def stale_commits(meta: dict | None, mtime: float | None, applied_sources: set[str] = frozenset()
+                  ) -> tuple[list[set[str]] | None, str]:
+    """Paths of each commit on HEAD touching the sweep inputs since the swept commit
+    (meta.json), else since results.json was written. A commit that changed only sources
+    the sweep applied matches to is its own output landing and does not count, nor does
+    one whose sources an `--all --unit` sweep rescored since (meta `units`).
+    (None, reason) when neither is known."""
     head = (meta or {}).get("head")
     if head and git("cat-file", "-t", head) == "commit":
         commits, basis = changed_commits(f"{head}..HEAD"), f"since {head[:8]}"
@@ -148,23 +175,51 @@ def commits_since(meta: dict | None, mtime: float | None, applied_sources: set[s
         return None, "no sweep"
     if commits is None:
         return None, basis
-    return sum(1 for paths in commits if not paths <= applied_sources), basis
+    units = (meta or {}).get("units") or {}
+    return [paths for commit, paths in commits
+            if not paths <= applied_sources and not (units and _refreshed(commit, paths, units))], basis
+
+
+def commits_since(meta: dict | None, mtime: float | None, applied_sources: set[str] = frozenset()
+                  ) -> tuple[int | None, str]:
+    """How many commits `stale_commits` counts, with its basis."""
+    commits, basis = stale_commits(meta, mtime, applied_sources)
+    return (None if commits is None else len(commits)), basis
 
 
 def sweep_status(rows, meta, mtime, now: float | None = None) -> dict:
-    """missing / stale / fresh, with the reason."""
+    """missing / stale / fresh, with the reason and, when stale, the paths that made it so
+    (`paths`; None when the whole sweep must rerun)."""
     if rows is None:
         return {"state": "missing", "why": "no results.json"}
     age = ((now or time.time()) - mtime) / 3600 if mtime else None
     if any(r.get("verdict") == "NO-ASM" for r in rows):
-        return {"state": "stale", "why": "NO-ASM rows (swept without a build)", "age_hours": age}
+        return {"state": "stale", "why": "NO-ASM rows (swept without a build)", "age_hours": age, "paths": None}
+    if (meta or {}).get("scope") == "plan":
+        return {"state": "stale", "why": "the last full sweep covered only the plan item", "age_hours": age,
+                "paths": None}
     applied = {r["source"] for r in rows if r.get("applied") and r.get("source")}
-    n, basis = commits_since(meta, mtime, applied)
-    if n is None:
-        return {"state": "stale", "why": "swept commit unknown", "age_hours": age}
-    if n:
-        return {"state": "stale", "why": f"{n} commit(s) to sweep inputs {basis}", "age_hours": age}
+    commits, basis = stale_commits(meta, mtime, applied)
+    if commits is None:
+        return {"state": "stale", "why": "swept commit unknown", "age_hours": age, "paths": None}
+    if commits:
+        return {"state": "stale", "why": f"{len(commits)} commit(s) to sweep inputs {basis}", "age_hours": age,
+                "paths": set().union(*commits)}
     return {"state": "fresh", "why": f"no commits to sweep inputs {basis}", "age_hours": age}
+
+
+def rerun_commands(sweep: dict) -> list[str]:
+    """The sweep that covers every stale target: `--all --unit U` for each unit whose source
+    changed when only unit sources did, else the whole `--all` sweep (a header, sweep tool,
+    repair or patch change can move any verdict). Nothing when the sweep is fresh."""
+    if sweep["state"] == "fresh":
+        return []
+    paths = sweep.get("paths")
+    units = {unit_of_source(p) for p in paths or ()}
+    if sweep["state"] == "stale" and paths and None not in units:
+        units = sorted(units)
+        return [f"python3 tools/sweep.py --all --unit {u} --apply" for u in units]
+    return ["python3 tools/sweep.py --all --apply"]
 
 
 def closeness(row: dict) -> float:
@@ -497,9 +552,9 @@ def sweep_commands(sweep: dict, units: list[str]) -> list[str]:
     """The sweep the plan item needs first: the whole tree when there is none, the item's units
     when it is stale, nothing when it is fresh."""
     if sweep["state"] == "missing":
-        return ["python3 tools/sweep.py --apply"]
+        return ["python3 tools/sweep.py --all --apply"]
     if sweep["state"] == "stale":
-        return [f"python3 tools/sweep.py --unit {u} --apply" for u in units] or ["python3 tools/sweep.py --apply"]
+        return [f"python3 tools/sweep.py --unit {u} --apply" for u in units] or ["python3 tools/sweep.py --all --apply"]
     return []
 
 
@@ -576,7 +631,8 @@ def lane_table(state: dict) -> tuple[list[str], dict, dict | None, dict | None]:
     lines = []
     age = f", {sweep['age_hours']:.0f} h old" if sweep.get("age_hours") is not None else ""
     word = "fresh" if sweep["state"] == "fresh" else f"{sweep['state']}: rerun"
-    lines.append(f"  sweep        {word} ({sweep['why']}{age})  ->  python3 tools/sweep.py --apply")
+    lines.append(f"  sweep        {word} ({sweep['why']}{age})  ->  "
+                 + (" && ".join(rerun_commands(sweep)) or "python3 tools/sweep.py --all --apply"))
 
     def units_of(rs):
         return ", ".join(f"{u} {b:,}" for u, b in top_units(rs)) or "-"
@@ -932,7 +988,9 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         for line in strict_steps(strict):
             print(line)
     elif lane == "sweep":
-        print("  python3 tools/sweep.py --apply && bash build.sh")
+        rows_, meta_, mtime_ = load_sweep(args.sweep_dir)
+        rerun = rerun_commands(sweep_status(rows_, meta_, mtime_)) or ["python3 tools/sweep.py --all --apply"]
+        print("  " + " && ".join(rerun + ["bash build.sh"]))
         print("  python3 tools/sprint_finish.py FN... --unit sweep --queue FN... --merge")
     elif lane == "plan" and item_id == plan.FARM_ID:
         for line in farm_port_lines(queue):

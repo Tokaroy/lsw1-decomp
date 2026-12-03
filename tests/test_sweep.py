@@ -780,6 +780,36 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class SweepMetaTest(unittest.TestCase):
+    def test_full_sweep_records_scope_and_unit_sweeps_refresh(self):
+        import argparse
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        def args(**kw):
+            return argparse.Namespace(**{"unit": None, "all": False, "retry": None, "include_defined": False,
+                                         "max_size": "0x100000", **kw})
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            meta = out / "meta.json"
+            with mock.patch.object(sweep, "OUT", out):
+                sweep.write_meta(args(unit="u1", all=True), {})
+                self.assertFalse(meta.exists())  # nothing to refresh yet
+                sweep.write_meta(args(), {"MATCH": 1})
+                self.assertEqual(json.loads(meta.read_text())["scope"], "plan")
+                sweep.write_meta(args(all=True), {"MATCH": 1})
+                self.assertEqual(json.loads(meta.read_text())["scope"], "all")
+                sweep.write_meta(args(unit="u1"), {})  # plan-scoped: no record
+                sweep.write_meta(args(unit="u1", all=True, retry=["f"]), {})
+                self.assertNotIn("units", json.loads(meta.read_text()))
+                sweep.write_meta(args(unit="u1", all=True), {})
+                data = json.loads(meta.read_text())
+                self.assertEqual(set(data["units"]), {"u1"})
+                self.assertEqual(data["scope"], "all")
+
+
 class SizedDerefsTest(unittest.TestCase):
     """tools/patches/m2c-sized-derefs.patch: `lbzx` through an int-typed sum keeps its width."""
 

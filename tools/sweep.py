@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Unattended m2c sweep: draft, compile and strict-score every ready target in parallel.
 
-    python3 tools/sweep.py                          # all ready targets, report only
-    python3 tools/sweep.py --max-size 0x400 -j 16   # bound the sweep
-    python3 tools/sweep.py --unit auto/game/ --apply
+    python3 tools/sweep.py --all                    # every ready target, report only
+    python3 tools/sweep.py                          # the plan item's targets only
+    python3 tools/sweep.py --all --max-size 0x400 -j 16   # bound the sweep
+    python3 tools/sweep.py --all --unit auto/game/ --apply  # one stale unit (kickoff prints these)
     python3 tools/sweep.py --unit auto/game/config --include-defined
     python3 tools/sweep.py --all --retry fn_8005A3F8
 
@@ -36,7 +37,9 @@ that ranking is the agent queue, biggest progress first. Task packs go to
 `work/sweep/NAME/`, which does not claim the target for `next_target.py`; their asm.s is
 refreshed from the current build first (tools/pack_asm.py). A full sweep (no `--unit` or
 `--retry`) also writes `work/sweep/meta.json`: the swept HEAD, time and verdict counts, which
-`kickoff.py` reads to tell whether the results are stale.
+`kickoff.py` reads to tell whether the results are stale, and with `--all` its scope; an
+`--all --unit` sweep marks that unit rescored there (`write_meta`). Targets run in worker
+processes (`-j`); the repairs are Python text passes that threads serialised.
 
 m2c output and score verdicts are cached in `~/.cache/lsw1/sweep` (`LSW1_SWEEP_CACHE`),
 shared by every checkout. A verdict's key covers the scoring tools, the whole unit
@@ -54,6 +57,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import multiprocessing
 import os
 import re
 import subprocess
@@ -61,7 +65,7 @@ import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1084,6 +1088,50 @@ def targets(args) -> list[dict]:
     return rows
 
 
+def sweep_counted(t: dict) -> tuple[dict, dict[str, int]]:
+    """sweep_one's row and the cache hits and misses it counted, which a worker process
+    must hand back because its CACHE_STATS is its own."""
+    before = dict(CACHE_STATS)
+    row = sweep_one(t)
+    return row, {k: CACHE_STATS[k] - before[k] for k in CACHE_STATS}
+
+
+def sweep_pool(jobs: int):
+    """Worker processes for `sweep_one`, forked after option parsing so they inherit it.
+
+    The repairs are pure-Python text passes, so threads serialised on the GIL: an all-hit
+    `--all` rerun took 235 s at -j 16 on 2026-12-03. One job stays in this process."""
+    if jobs <= 1:
+        return ThreadPoolExecutor(1)
+    return ProcessPoolExecutor(jobs, mp_context=multiprocessing.get_context("fork"))
+
+
+def write_meta(args, counts: dict[str, int]) -> None:
+    """Record what this sweep covered in work/sweep/meta.json for kickoff.py.
+
+    A full sweep (no `--unit` or `--retry`) replaces the file: the swept HEAD, its scope
+    (`all` for `--all`, else `plan`: a plan-only sweep says nothing about other targets)
+    and the verdict counts. An `--all --unit U` sweep adds `units[U]` = HEAD to the last
+    full sweep's record, so kickoff stops counting the commits it rescored."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    path = OUT / "meta.json"
+    if args.retry or getattr(args, "include_defined", False):
+        return
+    if not args.unit:
+        path.write_text(json.dumps({"head": head, "time": int(time.time()), "max_size": args.max_size,
+                                    "scope": "all" if args.all else "plan", "verdicts": counts},
+                                   indent=1) + "\n")
+        return
+    if not args.all:
+        return
+    try:
+        meta = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return  # no full sweep to refresh
+    meta.setdefault("units", {})[args.unit] = head
+    path.write_text(json.dumps(meta, indent=1) + "\n")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--unit", help="unit prefix, as for next_target.py")
@@ -1133,11 +1181,14 @@ def main(argv=None) -> int:
         previous = kept_rows(json.loads((OUT / "results.json").read_text()), args.unit, todo)
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
-    with ThreadPoolExecutor(args.j) as pool:
-        futures = {pool.submit(sweep_one, t): t for t in todo if t.get("source")}
+    with sweep_pool(args.j) as pool:
+        futures = {pool.submit(sweep_counted, t): t for t in todo if t.get("source")}
         for i, fut in enumerate(as_completed(futures), 1):
             try:
-                rows.append(fut.result())
+                row, stats = fut.result()
+                rows.append(row)
+                for k, v in stats.items():
+                    CACHE_STATS[k] += v
             except Exception as exc:  # one bad target must not lose the sweep
                 t = futures[fut]
                 rows.append({"name": t["name"], "unit": t["unit"], "source": t["source"],
@@ -1185,10 +1236,7 @@ def main(argv=None) -> int:
             return f"{hit}/{total} ({100 * hit / total:.0f}% hit), {miss} miss"
         print(f"cache: score {_rate(CACHE_STATS['score_hit'], CACHE_STATS['score_miss'])}; "
               f"m2c {_rate(CACHE_STATS['m2c_hit'], CACHE_STATS['m2c_miss'])}")
-    if not args.unit and not args.retry:  # a full sweep: record what it swept for kickoff.py
-        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        (OUT / "meta.json").write_text(json.dumps({"head": head, "time": int(time.time()), "max_size": args.max_size,
-                                                   "verdicts": counts}, indent=1) + "\n")
+    write_meta(args, counts)
     if counts.get("NO-ASM"):
         print("error: incomplete sweep (NO-ASM); run bash build.sh, then rerun the affected units",
               file=sys.stderr)

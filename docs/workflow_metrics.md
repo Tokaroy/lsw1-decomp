@@ -307,6 +307,23 @@ Before: 0/9 rows cleared automatically. After: **2/9**. A dry run takes 25–150
 remaining rows need scheduling changes beyond spelling; podrace_5 is a permuter candidate.
 Tests: `tests/test_rodata_place.py`.
 
+## Sweep rerun cost
+
+`tools/sweep.py --all` over 488 targets, shared `~/.cache/lsw1/sweep`, 16 cores, 2026-12-03.
+The acceptance bar is a rerun with no relevant change in under 2 min at a 90% or higher
+score-cache hit rate.
+
+| Run | Before (threads) | After (worker processes) | Score cache |
+|---|---|---|---|
+| First sweep in a new worktree | 300 s | — | 87% hit |
+| Unchanged rerun | 235 s | **38 s**, identical rows | 100% hit |
+| After merging a one-unit re-split | — | 41 s | 99% hit |
+| One stale unit (`--all --unit auto/game/obstacle_5`) | 47 s at `-j 1` | 7 s | 100% hit |
+
+kickoff's sweep command now covers the stale targets: `--all --unit U` per changed unit,
+`--all` after a header or sweep tool change. Before, it printed a plan-only sweep that
+covered 0 targets in stage s7-data. Tests: `tests/test_kickoff.py`, `tests/test_sweep.py`.
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value
