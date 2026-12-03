@@ -232,6 +232,8 @@ class LiteralTests(unittest.TestCase):
         self.assertEqual(rp.float_literal(struct.pack(">f", 0.1)), "0.1f")
         self.assertEqual(rp.float_literal(struct.pack(">d", 4503601774854144.0)), "4503601774854144.0")
         self.assertEqual(rp.float_literal(struct.pack(">f", 1e30)), "1.0e+30f")
+        # FLT_MAX: shorter forms round past the f32 range and must not raise OverflowError.
+        self.assertEqual(rp.float_literal(bytes.fromhex("7f7fffff")), "3.4028235e+38f")
         self.assertIsNone(rp.float_literal(struct.pack(">f", float("inf"))))
 
     def test_literal_rewrites(self):
@@ -293,6 +295,14 @@ class AsmPoolTests(unittest.TestCase):
             {"start": 0x54, "end": 0x60, "owners": ["asm_a", "asm_b"], "before": "c_late"},
             {"start": 0x64, "end": 0x68, "owners": ["asm_c"], "before": None},
         ])
+
+    def test_extern_rodata_offsets(self):
+        symbols = ("str_Podrace_Go = .rodata:0x801AFDA0; // type:object\n"
+                   "lbl_801AFC9C = .rodata:0x801AFC9C; // type:object\n"
+                   "str_Elsewhere = .rodata:0x80100000; // type:object\n")
+        src = ("extern s32 str_Podrace_Go[];\nextern char str_Elsewhere[];\n"
+               "f32 f(void) { return lbl_801AFC9C[0]; }\n")
+        self.assertEqual(rp.extern_rodata_offsets(src, 0x801AFC50, 0x328, symbols), {0x150, 0x4C})
 
     def test_extern_read_word_joins_the_run(self):
         # c_late/c_next read 0x60 through lbl_ADDR, so the run carries it on to asm_c's float

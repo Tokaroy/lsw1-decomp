@@ -425,8 +425,24 @@ auto/game/chris.c:
 	.rodata     start:0x801AF010 end:0x801AF668
 
 auto/game/podrace.c:
-	.text       start:0x80146194 end:0x801503A0
-	.rodata     start:0x801AF668 end:0x801AFF78
+	.text       start:0x80146194 end:0x801470B8
+	.rodata     start:0x801AF668 end:0x801AF708
+
+auto/game/podrace_2.c:
+	.text       start:0x801470B8 end:0x8014BEB0
+	.rodata     start:0x801AF708 end:0x801AF9B8
+
+auto/game/podrace_3.c:
+	.text       start:0x8014BEB0 end:0x8014C728
+	.rodata     start:0x801AF9B8 end:0x801AFB20
+
+auto/game/podrace_4.c:
+	.text       start:0x8014C728 end:0x8014D0A8
+	.rodata     start:0x801AFB20 end:0x801AFC50
+
+auto/game/podrace_5.c:
+	.text       start:0x8014D0A8 end:0x801503A0
+	.rodata     start:0x801AFC50 end:0x801AFF78
 
 dolphin/TRK_MINNOW_DOLPHIN/ppcdown.c:
 	.text       start:0x801503A0 end:0x80151724

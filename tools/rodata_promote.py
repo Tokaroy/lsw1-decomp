@@ -892,8 +892,11 @@ def float_literal(raw: bytes) -> str | None:
         return None
     for digits in range(1, 18):
         text = f"{v:.{digits}g}"
-        if struct.pack(fmt, float(text)) == raw:
-            break
+        try:
+            if struct.pack(fmt, float(text)) == raw:
+                break
+        except OverflowError:  # FLT_MAX rounded to fewer digits overflows f32
+            continue
     if "e" not in text and "." not in text:
         text += ".0"
     elif "e" in text and "." not in text.split("e")[0]:
@@ -966,6 +969,27 @@ def literal_rewrites(src: str, data: bytes, base: int,
 
 
 # --------------------------------------------------------------------------- gate
+
+_SYMBOL_LINE = re.compile(r"^(\w+) = \.rodata:0x([0-9A-Fa-f]+);", re.M)
+
+
+def extern_rodata_offsets(src: str, base: int, size: int, symbols: str | None = None) -> set[int]:
+    """Offsets of retail `.rodata` symbols that SRC reads through an extern declaration.
+
+    Covers `lbl_ADDR` labels and named ones (`extern s32 str_Podrace_Go[];`), looked up in
+    symbols.txt (SYMBOLS overrides its text). No definition emits such an item.
+    """
+    if symbols is None:
+        symbols = (Path(__file__).resolve().parent.parent / "config/GL5E4F/symbols.txt").read_text()
+    names = set(re.findall(r"\bextern\b[^;(]*?\b(\w+)\s*(?:\[[^\]]*\])*\s*;", src))
+    names |= {f"lbl_{a}" for a in re.findall(r"\blbl_([0-9A-F]{8})\b", src)}
+    out = set()
+    for name, addr in _SYMBOL_LINE.findall(symbols):
+        off = int(addr, 16) - base
+        if name in names and 0 <= off < size:
+            out.add(off)
+    return out
+
 
 def asm_pool_runs(retail: list[dict], defined: set[str], extern_offsets: set[int] = frozenset()) -> list[dict]:
     """Retail `.rodata` runs that only functions without a C definition refer to.
@@ -1225,7 +1249,7 @@ def main(argv=None) -> int:
         path = source_path(args.unit)
         src = path.read_text()
         defined = {definition_name(c) for c in split_chunks(src)} - {None}
-        named = {int(a, 16) - base for a in re.findall(r"\blbl_([0-9A-F]{8})\b", src)}
+        named = extern_rodata_offsets(src, base, lay["rodata"][1] - base)
         runs = asm_pool_runs(lay["retail"], defined, named)
         decls = []
         for r in runs:
