@@ -4,18 +4,12 @@
 #include "nu3dx/nuanim.h"
 
 
-extern s32 lbl_80407BE8;
-extern s32 lbl_80407E04;
-extern s32 lbl_80407E08;
 extern f32 lbl_8040AD8C;
 extern f32 lbl_8040AD90;
 extern s32 lbl_8040AD94;
 extern u32* lbl_8040A34C;
 extern union variptr_u lbl_8040A350;
 extern struct nugscn_s* lbl_8040A364;
-extern char lbl_8019177C[];
-extern char lbl_8019178C[];
-extern char lbl_801917B4[];
 extern char lbl_801918E8[];
 extern char lbl_80191930[];
 extern char lbl_801919A8[];
@@ -25,8 +19,6 @@ void (*fn_80009970(char* file, s32 line))();
 s32 NuFileReadInt(s32 fh);
 void* fn_80005D7C(s32 fh);
 void fn_80005D98(s32 fh, s32 size, s32 count);
-s32 fn_80027FAC(char* name, char* path, s32* arg);
-void fn_800140EC(s32 font);
 void fn_8002DAD0(struct nuvec_s* v);
 void fn_8002DCF8();
 void fn_8002DD28();
@@ -47,22 +39,12 @@ static inline void* NuGScnAlloc(s32 size, s32 align)
     return NULL;
 }
 
-void fn_80028138(char* path, s32* arg)
-{
-    s32 local = *arg;
-
-    if (lbl_80407E08 == 0 && lbl_80407BE8 == 0) {
-        lbl_80407BE8 = 1;
-        lbl_80407E04 = fn_80027FAC(lbl_8019177C, path, &local);
-        if (lbl_80407E04 == 0) {
-            lbl_80407E04 = fn_80027FAC(lbl_8019178C, path, &local);
-            if (lbl_80407E04 == 0) {
-                lbl_80407E04 = fn_80027FAC(lbl_801917B4, path, &local);
-            }
-        }
-        fn_800140EC(lbl_80407E04);
-    }
-}
+/* Retail .rodata 0x801917F8..0x80191844 (stripped/unmatched pool). */
+static const u32 unk_801917F8[19] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100,
+};
 
 void fn_800281EC(void)
 {
@@ -247,6 +229,20 @@ void fn_800286B4(s32 fh)
 }
 
 extern s32 lbl_80407E90;
+
+/* Retail .rodata 0x80191854..0x80191988 (stripped/unmatched pool). */
+static const u32 unk_80191854[77] = {
+    0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F,
+    0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C,
+    0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
+    0x2F6E7533, 0x642F6E75, 0x646C6973, 0x745F6765, 0x6E2E6800, 0x44697370, 0x6C617920, 0x6C697374,
+    0x20627566, 0x66657220, 0x6F766572, 0x666C6F77, 0x2E000000, 0x2E2E2F6E, 0x75326170, 0x692E6C65,
+    0x676F6763, 0x2F6E7533, 0x642F6E67, 0x632F6E67, 0x635F6F62, 0x6A2F2E2E, 0x2F6E7567, 0x73636E2E,
+    0x63000000, 0x54656D70, 0x20627566, 0x66657220, 0x756E6465, 0x7272756E, 0, 0x4E754753,
+    0x636E4275, 0x66666572, 0x416C6C6F, 0x63416C69, 0x676E6564, 0x20666169, 0x6C65642C, 0x20736365,
+    0x6E652062, 0x75666665, 0x72206F76, 0x65727275, 0x6E2E2000, 0x52656164, 0x696E6720, 0x416E696D,
+    0x61746564, 0x20746578, 0x74757265, 0x20736574, 0x2E2E2E00,
+};
 
 void fn_80028860(s32 fh)
 {
@@ -441,6 +437,12 @@ void fn_80016944(struct nuanimdata_s* data, f32 time, struct nuanimtime_s* out);
 f32 fn_8000B264(f32 x);
 void fn_8002A5D8(struct nugscn_s* scene);
 
+/* Retail .rodata 0x80191990..0x801919C8 (stripped/unmatched pool). */
+static const u32 unk_80191990[14] = {
+    0x52656164, 0x696E6720, 0x506F7274, 0x616C2073, 0x65742E2E, 0x2E000000, 0x52656D6F, 0x76656420,
+    0x25642073, 0x63656E65, 0x206D6174, 0x65726961, 0x6C730000, 0x2E000000,
+};
+
 void fn_80029050(struct nugscn_s* scene, f32 dt)
 {
     struct nuanimtime_s atime;
@@ -572,6 +574,18 @@ void* memset(void* p, s32 c, u32 n);
 s32 fn_80024F44(struct nughgtex_s* tex);
 
 /* NONMATCHING 81/93: register allocation in the texture loop; see config/plan.toml. */
+/* Retail .rodata 0x801919E0..0x80191AC4 (stripped/unmatched pool). */
+static const u32 unk_801919E0[57] = {
+    0x63736300, 0x52656164, 0x696E6720, 0x44697370, 0x6C617920, 0x5363656E, 0x65202E2E, 0x2E000000,
+    0x52656164, 0x696E6720, 0x426F756E, 0x64732073, 0x65742E2E, 0x2E000000, 0x5363656E, 0x65206669,
+    0x6C65206F, 0x7574206F, 0x66206461, 0x74652E20, 0x5265636F, 0x6E766572, 0x74202573, 0x2E000000,
+    0x52656275, 0x696C6420, 0x636F6465, 0x2E204578, 0x65637574, 0x61626C65, 0x206F7574, 0x206F6620,
+    0x64617465, 0x20666F72, 0x20736365, 0x6E652025, 0x732E0000, 0, 0x2E2E2F6E, 0x75326170,
+    0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0,
+    0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74,
+    0x65642100,
+};
+
 void NuMtlRender(s32 fh)
 {
   s32 count;
@@ -911,4 +925,57 @@ void fn_8002A3A8(struct nugscn_s* scene)
         NuFileWrite(scene->tids[i]);
     }
     fn_80011070(scene->displayScene);
+}
+
+extern void NuStrCatW(char *dst, char *name, char *fmt, s32 max);
+extern s32 NuFileClose(char *name);
+extern s32 NuFileLoadBuffer(char *name, void *buf, s32 size);
+
+
+extern char lbl_801919E0[];
+extern u32 lbl_8040A348;
+extern u32 lbl_8040A354;
+extern s32 lbl_8040A358;
+extern u32 lbl_8040A35C;
+extern u32 lbl_8040A360;
+
+static inline s32 NuSceneLoadFile(char *path, u32 *buf, u32 end)
+{
+    s32 size;
+    u32 start;
+
+    if (NuFileClose(path) == 0) {
+        return 0;
+    }
+    start = ((*buf + 0x1F) & ~0x1F) + 0x10;
+    *buf = start;
+    lbl_8040A360 = start;
+    size = NuFileLoadBuffer(path, (void *)start, end - *buf);
+    lbl_8021F9E4.size = size;
+    lbl_8021F9E4.path = path;
+    lbl_8021F9E4.start = start;
+    lbl_8021F9E4.end = end;
+    lbl_8021F9E4.buf = buf;
+    *buf += size;
+    lbl_8040A348 = *buf;
+    lbl_8040A34C = buf;
+    lbl_8040A354 = end;
+    if (lbl_8040A358 != 0) {
+        lbl_8040A350.addr = lbl_8040A35C;
+    } else {
+        lbl_8040A350.addr = end;
+    }
+    return size;
+}
+
+s32 fn_8002A4B0(u32 *buf, u32 *bufend, char *name)
+{
+    char path[0x200];
+    u32 end = *bufend;
+
+    NuStrCatW(path, name, lbl_801919E0, 0x200);
+    if (NuSceneLoadFile(path, buf, end) != 0) {
+        return (s32)fn_80029EC8();
+    }
+    return 0;
 }

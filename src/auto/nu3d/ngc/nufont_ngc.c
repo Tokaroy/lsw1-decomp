@@ -164,3 +164,28 @@ NUFONT_NGC* fn_80027FAC(char* name, VARIPTR* buf, VARIPTR* end)
     *buf = start;
     return NULL;
 }
+
+extern s32 lbl_80407BE8;
+extern s32 lbl_80407E04;
+extern s32 lbl_80407E08;
+extern char lbl_8019177C[];
+extern char lbl_8019178C[];
+extern char lbl_801917B4[];
+void fn_800140EC(s32 font);
+
+void fn_80028138(char* path, s32* arg)
+{
+    s32 local = *arg;
+
+    if (lbl_80407E08 == 0 && lbl_80407BE8 == 0) {
+        lbl_80407BE8 = 1;
+        lbl_80407E04 = fn_80027FAC(lbl_8019177C, path, &local);
+        if (lbl_80407E04 == 0) {
+            lbl_80407E04 = fn_80027FAC(lbl_8019178C, path, &local);
+            if (lbl_80407E04 == 0) {
+                lbl_80407E04 = fn_80027FAC(lbl_801917B4, path, &local);
+            }
+        }
+        fn_800140EC(lbl_80407E04);
+    }
+}

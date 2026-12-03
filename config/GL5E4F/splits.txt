@@ -165,13 +165,14 @@ auto/nu3d/ngc/nurndr.c:
 	.rodata     start:0x80191410 end:0x80191628
 
 auto/nu3d/ngc/nufont_ngc.c:
-	.text       start:0x80027DC8 end:0x80028138
+	.text       start:0x80027DC8 end:0x800281EC
 
 auto/nu3d/ngc/nugscn.c:
-	.text       start:0x80028138 end:0x8002A4B0
+	.text       start:0x800281EC end:0x8002A5A0
+	.rodata     start:0x801917F8 end:0x80191AC4
 
 auto/nu3d/ngc/nuhgobj.c:
-	.text       start:0x8002A4B0 end:0x8002B3A0
+	.text       start:0x8002A5A0 end:0x8002B3A0
 
 auto/nu3d/ngc/nudlistngc.c:
 	.text       start:0x8002B3A0 end:0x8002BB60

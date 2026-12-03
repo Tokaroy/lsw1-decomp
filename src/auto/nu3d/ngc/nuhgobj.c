@@ -25,47 +25,6 @@ extern u32 lbl_8040A35C;
 extern u32 lbl_8040A360;
 extern s32 lbl_80407EA8;
 
-static inline s32 NuSceneLoadFile(char *path, u32 *buf, u32 end)
-{
-    s32 size;
-    u32 start;
-
-    if (NuFileClose(path) == 0) {
-        return 0;
-    }
-    start = ((*buf + 0x1F) & ~0x1F) + 0x10;
-    *buf = start;
-    lbl_8040A360 = start;
-    size = NuFileLoadBuffer(path, (void *)start, end - *buf);
-    lbl_8021F9E4.size = size;
-    lbl_8021F9E4.path = path;
-    lbl_8021F9E4.start = start;
-    lbl_8021F9E4.end = end;
-    lbl_8021F9E4.buf = buf;
-    *buf += size;
-    lbl_8040A348 = *buf;
-    lbl_8040A34C = buf;
-    lbl_8040A354 = end;
-    if (lbl_8040A358 != 0) {
-        lbl_8040A350 = lbl_8040A35C;
-    } else {
-        lbl_8040A350 = end;
-    }
-    return size;
-}
-
-s32 fn_8002A4B0(u32 *buf, u32 *bufend, char *name)
-{
-    char path[0x200];
-    u32 end = *bufend;
-
-    NuStrCatW(path, name, lbl_801919E0, 0x200);
-    if (NuSceneLoadFile(path, buf, end) != 0) {
-        return fn_80029EC8();
-    }
-    return 0;
-}
-
 void fn_8002A5A0(u8 *p)
 {
     void *q = *(void **)(p + 0x1A0);
