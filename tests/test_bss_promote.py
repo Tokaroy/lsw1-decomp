@@ -1,5 +1,7 @@
 """bss_promote.py: range planning, split and source edits. No build needed."""
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools import bss_owners as bo
 from tools import bss_promote as bp
@@ -98,6 +100,20 @@ class DefinitionTests(unittest.TestCase):
             'f32 lbl_80200034[0x10 / sizeof(f32[4])][4] __attribute__((section(".bss")));',
             's32 lbl_80200044 __attribute__((section(".bss")));',
         ])
+
+    def test_included_header_array_defines_storage_with_its_element_type(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "table.h").write_text("struct row { int a, b; };\nextern struct row rows[];\n")
+            (root / "other.h").write_text("extern char other[];\n")
+            src = '#include "table.h"\n#if 0\n#include "other.h"\n#endif\nint read(void) { return rows[0].a; }\n'
+            path = root / "unit.c"
+            path.write_text(src)
+            headers = bp.header_externs(path)
+            defs = bp.definitions(src, [("rows", 0, 32)], headers=headers)
+            self.assertEqual(defs, [f"struct row rows[0x20 / sizeof(struct row)] {bp.ATTR};"])
+            self.assertNotIn("other", headers)
+            self.assertTrue(bp.place_definitions(src, defs, ["rows"]).startswith(src))
 
     def test_refusals(self):
         self.assertIn("without a file-scope extern",

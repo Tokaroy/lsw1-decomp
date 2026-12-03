@@ -576,6 +576,9 @@ applies them:
 - ProDG emits a variable first declared earlier in the file first. The definitions
   therefore replace the first file-scope `extern` of their symbols, and are not appended
   after it.
+- When a reachable header declares the object, keep that header declaration and use
+  its element type to size the definition in the owning source. The NuFile buffer
+  array at `0x802005A8` has four 0x408-byte elements.
 - A symbol another unit also reads is global. `-fno-common` gives the same layout.
 - Unreferenced statics are kept.
 - objdiff counts a unit's `.bss` before its `.text` is complete, matching objects by name

@@ -74,7 +74,10 @@ the harder residue. The dry run identifies 14 rolled-back ranges totalling 191,0
 Start with the two NuFile arrays whose externs are in included headers, totalling 4,288 B.
 They have retail bounds, typed element access and a section verifier. Time diagnosis, repair,
 tests and both gates together. The other 103,195 B of uncounted game `.bss` fall outside
-these 14 ranges and need further ownership evidence.
+these 14 ranges and need further ownership evidence. The [first batch](workflow_metrics.md#nufile-header-declarations)
+counted 4,128 B in 79 s and left 186,961 B across 13 rollback candidates. The two
+header cases exhaust that tested repair. Keep the 32,000 B/h planning estimate for
+the remaining game lane until a separate rollback class has a timed batch.
 
 All 13 strict-only functions (7,336 B) are in parked units. Reopen one when its documented
 alias, double-alignment or TU boundary has fresh evidence. COMMON has 618,186 B with one

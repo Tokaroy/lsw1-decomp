@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import bss_owners  # noqa: E402
+from draft_fn import CPP  # noqa: E402
 
 VERSION = "GL5E4F"
 SPLITS = ROOT / "config" / VERSION / "splits.txt"
@@ -126,15 +127,32 @@ def extern_decl(src: str, name: str) -> re.Match | None:
                      src, flags=re.M)
 
 
-def definitions(src: str, syms: list[tuple[str, int, int]], shared: frozenset[str] = frozenset()) \
-        -> list[str] | str:
+def header_externs(source: Path) -> str:
+    """Reachable header declarations, with #line markers distinguishing headers from this TU."""
+    cmd = [arg for arg in CPP if arg != "-P"]
+    result = run(cmd + [str(source)])
+    if result.returncode:
+        return ""
+    lines = []
+    in_header = False
+    for line in result.stdout.splitlines():
+        if line.startswith("#"):
+            marker = re.match(r'^# \d+ "([^"]+)"', line)
+            in_header = bool(marker and marker[1].endswith(".h"))
+        elif in_header and line.startswith("extern ") and line.endswith(";"):
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def definitions(src: str, syms: list[tuple[str, int, int]], shared: frozenset[str] = frozenset(),
+                headers: str = "") -> list[str] | str:
     """One definition per symbol, or a refusal string. A SHARED symbol another unit also names
     is global even when this source never declares it."""
     out = []
     for name, _, size in syms:
         if re.search(rf"^(?!extern\b)[A-Za-z_][\w \t*]*\b{re.escape(name)}\s*(?:\[|;|=)", src, flags=re.M):
             return f"{name} is already defined in the source"
-        m = extern_decl(src, name)
+        m = extern_decl(src, name) or extern_decl(headers, name)
         if m is None:
             if re.search(rf"\b{re.escape(name)}\b", src):
                 return f"{name} is used without a file-scope extern declaration"
@@ -223,7 +241,7 @@ def apply(p: dict) -> tuple[bool, str]:
     if src_path is None:
         return False, "no source file"
     src = src_path.read_text()
-    defs = definitions(src, p["symbols"], frozenset(p.get("global", ())))
+    defs = definitions(src, p["symbols"], frozenset(p.get("global", ())), header_externs(src_path))
     if isinstance(defs, str):
         return False, defs
     before = json.loads(REPORT.read_text())

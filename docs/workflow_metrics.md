@@ -407,6 +407,26 @@ The 14 units it rolls back each name the next manual step:
 
 Tests: `tests/test_bss_promote.py`, `tests/test_verify_unit.py`.
 
+### NuFile header declarations
+
+The first revision 17 game-BSS batch replayed the same two units on `b47dfc3f`.
+Before the header lookup, both stopped before the build. After it, the tool kept
+one of two ranges. Matched data went from **890,202 to 894,330 B (+4,128 B)**.
+The 79 s from batch kickoff through development, focused tests, both attempts,
+rollback and final retail proof gives **188,111 B/h**. The plan investigation,
+full portable suite and hosted CI are outside this timed window.
+
+| Unit | Retail range | Outcome |
+|---|---|---|
+| `auto/nucore/nufile_1` | `0x802005A8..0x802015C8` | The included header declares `struct nufilebuffer_s[]`. Four 0x408-byte elements tile the whole single-owner range. Section proof passed. |
+| `auto/nucore/ngc/nufile_ngc_2` | `0x80207D20..0x80207DC0` | Header lookup succeeded. DTK rejected the link order. The earlier text unit `nufile_ngc_1` owns BSS starting at `0x80207DCC`. This range needs independent allocating-TU evidence. Rolled back, 0 B. |
+
+Reproduce with `python3 tools/bss_promote.py auto/nucore/nufile_1 auto/nucore/ngc/nufile_ngc_2 --apply`
+on the pre-batch splits with the updated tool. `verify_unit.py auto/nucore/nufile_1 --sections .bss`
+passed on the final build. The DOL had zero differing bytes and all 4,318 function scores
+held (889,108 matched code B). Thirteen original rollback candidates remain, totalling
+186,961 B. This two-unit rate applies to the header fix. The remaining classes have separate gates.
+
 ## Yield plan and full sweep coverage
 
 On `fbae95e3`, revision 16 left 30 unmatched functions in nine units outside every item.
