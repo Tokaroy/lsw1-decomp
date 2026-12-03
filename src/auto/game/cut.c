@@ -222,7 +222,7 @@ static inline s32 CutSceneReadFlag(u8 *scene, s32 mask)
 
 extern s32 gDebugLevelStreamingEnabled;
 
-extern f32 lbl_801ACAFC[];
+extern const f32 lbl_801ACAFC[];
 
 extern f32 lbl_80408F00;
 
@@ -336,7 +336,7 @@ typedef struct CutScenePathEntry {
 
 extern CutScenePathEntry lbl_801DF4E0[];
 
-extern char str_Path_CutDir[];
+extern const char str_Path_CutDir[];
 
 typedef struct CutCharacterName {
     u8 pad00[0xC];
@@ -2315,10 +2315,12 @@ static const u32 unk_801ABE28[767] = {
 
 void fn_8011D30C(void *arg0, void *arg1, struct numtx_s *arg2)
 {
+    f32 floorY = 2000000.0f;
+
     if (*(u8 *)((s8 *)arg0 + 0x58) & 0x10) {
         struct nuvec_s *pos = (struct nuvec_s *)&arg2->_30;
         if (fn_8000CD08(pos, lbl_803E0188, 0) < lbl_8040A790) {
-            f32 floorY = fn_8005A470(pos, -1, 0.0f, 5.0f);
+            floorY = fn_8005A470(pos, -1, 0.0f, 5.0f);
             if (floorY != 2000000.0f) {
                 u32 mat = fn_8005A5B0();
                 if (mat <= 0x1EU && lbl_801DCA34[mat].reflect) {
@@ -2353,8 +2355,7 @@ void fn_8011D30C(void *arg0, void *arg1, struct numtx_s *arg2)
     }
 }
 
-/* Retail .rodata 0x801ACA30..0x801ACA38 (4/8B pool gap). */
-static inline const char *unk_801ACA30_stub(void) { return "~p00002"; }
+const char str_Path_CutDir[] __attribute__((section(".rodata"))) = "cut\\";
 
 void fn_8011D4F8(void)
 {
@@ -2808,8 +2809,7 @@ void fn_8011EC3C(u8 *scene) {
     } while (--remaining != 0);
 }
 
-/* Retail .rodata 0x801ACAFC..0x801ACB04 (4/8B pool gap). */
-static inline const char *unk_801ACAFC_stub(void) { return "~p00005"; }
+const f32 lbl_801ACAFC[] __attribute__((section(".rodata"))) = { -0.1f };
 
 void fn_8011EC88(CutSceneState *scene)
 {
