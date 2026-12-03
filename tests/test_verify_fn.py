@@ -831,6 +831,37 @@ class PointerTableTests(unittest.TestCase):
         self.assertTrue(st.startswith("MISMATCH"), st)
 
 
+class RelocatedWordsTests(unittest.TestCase):
+    """Comparer._relocated_words: an unnamed pointer table (a GCC local aggregate
+    initializer) whose word points at a same-section string literal."""
+
+    def run_words(self, retail_word, pointee_status="verified: 4-byte string literal"):
+        sec = vf.Section(1, ".rodata", 1, 2, 0, 12)
+        elf = mock.Mock(symbols=[vf.Symbol(0, "", 0, 0, 0, 0, 0),
+                                 vf.Symbol(1, "", 0, 0, vf.STT_SECTION, 0, 1)],
+                        sections=[None, sec], relocs={1: [vf.RawReloc(8, 1, 1, 0)]})
+        elf.section_bytes.return_value = b"NegX" + bytes(4) + bytes(4)
+        cmp = vf.Comparer(vf.SymbolTable.__new__(vf.SymbolTable), None)
+        with mock.patch.object(cmp, "_object_status", return_value=pointee_status) as obj:
+            got = cmp._relocated_words(elf, sec, 4, 8, 0x80300004,
+                                       bytes(4) + struct.pack(">I", retail_word))
+        return got, obj
+
+    def test_pointer_resolving_to_retail_word_is_patched(self):
+        (status, data), obj = self.run_words(0x80300000)
+        self.assertIsNone(status)
+        self.assertEqual(data, bytes(4) + struct.pack(">I", 0x80300000))
+        self.assertEqual(obj.call_args.args[2:4], (0, 0x80300000))
+
+    def test_pointer_to_another_address_is_a_mismatch(self):
+        (status, _), _ = self.run_words(0x80300004)
+        self.assertTrue(status.startswith("MISMATCH"), status)
+
+    def test_unverified_pointee_fails(self):
+        (status, _), _ = self.run_words(0x80300000, "MISMATCH: data differs")
+        self.assertTrue(status.startswith("MISMATCH"), status)
+
+
 class StringLiteralTests(unittest.TestCase):
     """Comparer._object_status on an unnamed GCC string literal (no sized symbol in mine)."""
 

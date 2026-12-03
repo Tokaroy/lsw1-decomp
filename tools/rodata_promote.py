@@ -495,7 +495,8 @@ def _chunk_kind(chunk: str, fn_names: set[str]) -> str:
     if name:
         if name in fn_names:
             return "def"
-        return "shared" if re.search(r"\binline\b", body[:body.index("{")]) else "def?"
+        # `static __inline__` helpers travel too: `\binline\b` misses the GNU spelling
+        return "shared" if re.search(r"\b(?:__)?inline(?:__)?\b", body[:body.index("{")]) else "def?"
     if body.startswith("#") or body.startswith("extern") or body.startswith("typedef"):
         return "shared"
     if re.match(r"(struct|union|enum)\s+\w+\s*;$", body):  # forward tag declaration

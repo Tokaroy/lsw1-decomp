@@ -251,6 +251,12 @@ class LiteralTests(unittest.TestCase):
     def test_forward_tag_declaration_is_shared(self):
         self.assertEqual(rp._chunk_kind("struct nuscene_s;\n", set()), "shared")
 
+    def test_gnu_inline_helper_is_shared(self):
+        for kw in ("inline", "__inline__", "__inline"):
+            self.assertEqual(rp._chunk_kind(f"static {kw} void *h(void) {{ return 0; }}\n", set()),
+                             "shared", kw)
+        self.assertEqual(rp._chunk_kind("void *h(void) { return 0; }\n", set()), "def?")
+
     def test_prototype_returning_function_pointer_is_shared(self):
         self.assertEqual(rp._chunk_kind("void (*fn_80009948(char *, s32))(char *, ...);\n", set()),
                          "shared")

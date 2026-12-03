@@ -726,6 +726,47 @@ class Comparer:
             return None
         return f"verified: unnamed {size}-byte pool constant identical to retail"
 
+    def _relocated_words(self, elf: Elf, sec: Section, off: int, size: int, taddr: int,
+                         target_bytes: bytes) -> tuple[Optional[str], bytes]:
+        """MINE's SIZE bytes at OFF with each R_PPC_ADDR32 word replaced by the retail word
+        it resolves to, or a status when a pointer cannot be proven.
+
+        A word is replaced only when its pointer resolves to exactly the retail word and the
+        pointee verifies against retail. A pointee in the same section resolves through the
+        OFF -> TADDR binding; any other pointee needs a symbols.txt address. With no
+        relocation in range the bytes come back unchanged."""
+        data = bytearray(elf.section_bytes(sec)[off: off + size])
+        for r in elf.relocs.get(sec.index, []):
+            if not off <= r.offset < off + size:
+                continue
+            rel = r.offset - off
+            if r.rtype != 1 or rel % 4 or rel + 4 > size or r.sym >= len(elf.symbols):
+                return "unverified: referenced data holds non-pointer relocations", bytes(data)
+            ps = elf.symbols[r.sym]
+            if not 0 < ps.shndx < len(elf.sections) or data[rel: rel + 4] != bytes(4):
+                return f"unverified: pointer at +0x{rel:X} targets undefined {ps.name}", bytes(data)
+            ptr_off = ps.value + r.addend
+            if ps.shndx == sec.index:
+                paddr = taddr - off + ptr_off
+            else:
+                named = next((s for s in elf.symbols if s.shndx == ps.shndx and s.size and s.name
+                              and s.sym_type == STT_OBJECT and s.value <= ptr_off < s.value + s.size),
+                             None)
+                base = self.symbols.addr(named.name) if named else None
+                if base is None:
+                    return (f"unverified: pointer at +0x{rel:X} targets {ps.name or 'a section'}"
+                            f"{r.addend:+#x}, which symbols.txt does not place"), bytes(data)
+                paddr = base + ptr_off - named.value
+            want, = struct.unpack(">I", target_bytes[rel: rel + 4])
+            if paddr != want:
+                return (f"MISMATCH: pointer at +0x{rel:X} resolves to 0x{paddr:08X} but retail "
+                        f"holds 0x{want:08X}"), bytes(data)
+            inner = self._object_status(elf, elf.sections[ps.shndx], ptr_off, want, set())
+            if not inner.startswith("verified"):
+                return f"{inner.split(':')[0]}: pointee at +0x{rel:X}: {inner}", bytes(data)
+            data[rel: rel + 4] = target_bytes[rel: rel + 4]
+        return None, bytes(data)
+
     def verify_data(self, mine: Func, report: Report) -> None:
         for (key, mloc, taddr), _ in list(self.pending_data.items()):
             width = mine.data_widths.get(mloc, 0)
@@ -759,6 +800,24 @@ class Comparer:
                 # Pointer words are zero in the object; the complete-unit proof
                 # resolves their relocations against retail.
                 self.mappings[key] = "verified: full unit sections and relocations match retail"
+            elif mine_bytes != target_bytes and sec.sh_type != SHT_NOBITS and any(
+                    mloc[1] <= r.offset < mloc[1] + width for r in mine.elf.relocs.get(sec.index, [])):
+                # A pointer table (a local aggregate initializer GCC keeps in .rodata): every
+                # word of retail's sized object must hold the pointer retail holds, each
+                # pointee verified, and the remaining bytes identical.
+                obj = self.symbols.object_at(taddr)
+                size = max(width, obj.size if obj and obj.addr == taddr else 0)
+                whole = self.dol.read(taddr, size)
+                status, resolved = (("MISMATCH: referenced data runs past the end of mine", b"")
+                                    if whole is None or mloc[1] + size > sec.size else
+                                    self._relocated_words(mine.elf, sec, mloc[1], size, taddr, whole))
+                if status is None and resolved != whole:
+                    status = f"MISMATCH: data {resolved.hex()} != retail {whole.hex()}"
+                if status is None:
+                    status = f"verified: {size}-byte pointer table identical to retail once relocated"
+                self.mappings[key] = status
+                if status.startswith("MISMATCH"):
+                    report.diffs.append(Diff("data", None, None, f"{key}: {status}"))
             elif mine_bytes != target_bytes:
                 report.diffs.append(Diff(
                     "data", None, None,

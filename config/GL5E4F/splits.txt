@@ -421,8 +421,20 @@ auto/game/turret.c:
 	.rodata     start:0x801AEF4C end:0x801AF010
 
 auto/game/chris.c:
-	.text       start:0x8014072C end:0x80146194
-	.rodata     start:0x801AF010 end:0x801AF668
+	.text       start:0x8014072C end:0x80140918
+	.rodata     start:0x801AF010 end:0x801AF020
+
+auto/game/chris_2.c:
+	.text       start:0x80140918 end:0x80141358
+	.rodata     start:0x801AF020 end:0x801AF088
+
+auto/game/chris_3.c:
+	.text       start:0x80141358 end:0x80141E64
+	.rodata     start:0x801AF088 end:0x801AF210
+
+auto/game/chris_4.c:
+	.text       start:0x80141E64 end:0x80146194
+	.rodata     start:0x801AF210 end:0x801AF668
 
 auto/game/podrace.c:
 	.text       start:0x80146194 end:0x801470B8
