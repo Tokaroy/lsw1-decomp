@@ -2101,7 +2101,7 @@ void fn_800AB534(void)
                     s16 end;
                 } req;
                 s32 *memEndPtr = sp220;
-                req.id = (u8)lbl_8040907C;
+                req.id = (u8)(*(__typeof__(lbl_8040907C) *)((u8 *)&lbl_8040907F - 0x3));
                 req.end = -0x100;
                 req.flag = 1;
                 lbl_80408DF4 = 1;
@@ -2654,3 +2654,8 @@ void fn_800AC85C(void) {
     lbl_8040907C = -1;
     lbl_80409080 = tmp;
 }
+
+/* Retail .rodata 0x8019FF18..0x8019FF20 (stripped/unmatched pool). */
+static const u32 __attribute__((section(".rodata"))) unk_8019FF18[2] = {
+    0x2D2FEBFF, 0,
+};
