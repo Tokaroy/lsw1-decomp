@@ -324,6 +324,36 @@ kickoff's sweep command now covers the stale targets: `--all --unit U` per chang
 `--all` after a header or sweep tool change. Before, it printed a plan-only sweep that
 covered 0 targets in stage s7-data. Tests: `tests/test_kickoff.py`, `tests/test_sweep.py`.
 
+## Near-miss sweep repairs (stopped)
+
+The two hand fixes behind the 2026-12-03 near-miss wins became sweep `variants` repairs
+(`tools/sweep_repairs/near_misses.py`):
+- `float_barriers` adds `asm("" : "+f"(x))` after a float assignment, as in #403;
+- `embedded_bases` reads `((s8 *)q + N + k)` through `t = q + N`, as in #402.
+
+The metric is the near-miss count of a full `sweep.py --all` (488 targets, 1f0e472e).
+
+| Metric | Before | After |
+|---|---|---|
+| strict MATCH | 0 | 0 |
+| near misses ≥90% | 1 fn, 76 B | 1 fn, 76 B |
+| drafts ≥80% | 18 fn, 15,372 B | 18 fn, 15,372 B |
+| exact instructions, MISMATCH rows | 56,507 | 56,512 (+5) |
+| sweep time | 97 s | 211 s (first run; the new variants were not cached) |
+
+`float_barriers` applied to 9 of the 18 drafts that get variants and was kept in 2:
+- obstacle_5 `fn_800EF000`, 477 → 478/573;
+- ngc_mtl `fn_800303D8`, 83 → 87/102.
+
+`embedded_bases` applied to none of them. With context, m2c writes those reads as typed
+fields, not casts. On the real pre-#402 draft of `fn_8000F488` it moved 110 → 111/117; the
+rest of #402 was typing the embedded struct.
+
+The item stopped here because the near-miss count did not move. The sweep's near misses
+are down to one, and the two wins were structural typing rather than text rewrites. The
+fixes now reach children through the task-pack prompt (`tools/ls1_task_pack.py`) and the
+[matching brief](sprint_workflow.md#matching-brief). Tests: `tests/test_sweep_repairs.py`.
+
 ## Recording a change
 
 1. Before changing the workflow, find the runs it will affect and note the current value

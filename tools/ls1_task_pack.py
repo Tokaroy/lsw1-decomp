@@ -499,6 +499,20 @@ shows named globals, loops and switches. Neither is matching source.
   for `char` (signed), `u8` for `unsigned char`.
 - Do **not** add comments explaining what the code does.
 - Match control flow exactly — every branch, every loop.
+
+## Near misses
+
+When the instruction stream is one to three instructions off, try the two fixes that
+converted the 2026-12-03 near misses before register tuning or the permuter:
+- **Embedded struct.** When the target forms `addi rX, rBASE, 0xN` once and then reads
+  `0x0(rX)`, `0x4(rX)`, ..., type the region at `+0xN` as an embedded struct and read
+  its fields through a pointer to it (`vis = &scene->vis;`), not as `0xN(rBASE)`
+  (#402, fn_8000F488).
+- **Float barrier.** When a float value is recomputed, folded into a later expression
+  or moved into another register, keep it with `asm("" : "+f"(x));` right after its
+  assignment (#403, fn_800AC8C8: two barriers took it from 130/140 to 140/140).
+The sweep tries both (`tools/sweep_repairs/near_misses.py`); its row flags which one
+it kept.
 {struct_lines}
 {mac_line}
 {dem_line}
